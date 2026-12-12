@@ -1,4 +1,4 @@
-// «Внутренний мир» — желания, страхи, настроение, мечта, черты и первое впечатление персонажей.
+// «Клубок» — желания, страхи, настроение, мечта, черты и первое впечатление персонажей.
 import {
     MODULES, MODEL_MODULES, MODULE_NAMES, normText, mergeSettings, emptyState, parseAnalysis, applyAnalysis, sameName, samePerson, swapPersona, decayState,
     buildSystemPrompt, buildUserPrompt, buildInjection, buildAttrInjection, cleanMessageText, mentioned,
@@ -31,26 +31,43 @@ import { simsTipAt, renderPanel, renderToast, renderGroupToast, renderInfobarHtm
 import { renderSettingsForm, applySettingChange, rangeLabel } from './src/settings-ui.js';
 import { chatRequest, fetchModels, missingFields, rejectedParamsFromError, rejectedParamCacheKey, rememberRejectedParam, stripRejectedParams } from './src/api.js';
 import { logInfo, logWarn, logError, clearLogs, formatLogText } from './src/logger.js';
+import { migrateState } from './src/graph.js';
 
-const VERSION = '1.0.17';
-const UPDATED = '10.12.2026'; // дата последнего обновления — видна внизу дневника и настроек
+const VERSION = '2.0.0';
+const UPDATED = '12.12.2026'; // дата последнего обновления — видна внизу дневника и настроек
 setSignInfo(VERSION, UPDATED);
 const UI_CSS = new URL('./ui.css', import.meta.url).href;
 
-const SETTINGS_KEY = 'innerWorld';
-const META_KEY = 'inner_world';
-const PROMPT_KEY = 'inner_world';
-const ATTR_PROMPT_KEY = 'inner_world_attraction';
-const CLOCK_PROMPT_KEY = 'inner_world_clock';
-const WORLD_PROMPT_KEY = 'inner_world_world';
-const BUY_PROMPT_KEY = 'inner_world_shop';
-const CLOCK_KEY = 'inner_world_clock';
+// Новое расширение живёт в собственном namespace и не пересекается со старым «Внутренним миром».
+const SETTINGS_KEY = 'klubok';
+const META_KEY = 'klubok_meta';
+const PROMPT_KEY = 'klubok_prompt';
+const ATTR_PROMPT_KEY = 'klubok_attraction';
+const CLOCK_PROMPT_KEY = 'klubok_clock';
+const WORLD_PROMPT_KEY = 'klubok_world';
+const BUY_PROMPT_KEY = 'klubok_shop';
+const CLOCK_KEY = 'klubok_clock_state';
+
+// Старые ключи нужны только для конфликт-гарда и импорта. В них никогда не пишем.
+const LEGACY = {
+    settings: 'innerWorld',
+    meta: 'inner_world',
+    prompt: 'inner_world',
+    attrPrompt: 'inner_world_attraction',
+    clockPrompt: 'inner_world_clock',
+    worldPrompt: 'inner_world_world',
+    buyPrompt: 'inner_world_shop',
+    clock: 'inner_world_clock',
+    diag: 'inner_world_diag',
+    wx: 'inner_world_wx',
+};
 const KEEP_SNAPSHOTS = 12;
 const ROSTER_V = 2;        // 2 — в списке НПС есть знакомства по предыстории (knows_main / knows_player)
 const SKIP_TYPES = ['first_message', 'command', 'extension', 'impersonate', 'quiet'];
 
 let busy = false;
 let busyKind = '';         // какая кнопка разбора сейчас крутится: chat | lore | all
+let legacyPause = false;   // старое «Внутренний мир» ещё включено — автоматический разбор не запускаем
 let dreamBusy = false;
 let wishBusy = '';   // кому сейчас придумываются новые желания и страхи
 let noteBusy = '';   // 'ptype:<key>' | 'temper:<key>' — кому сейчас пишется заметка под выбранный тип/темперамент
@@ -74,9 +91,9 @@ let attrMode = 'likes';
 let attrOpen = false;
 let attrMore = {};
 let currentTheme = 'diary';
-let currentDark = false; // тёмный вариант темы («ночь»): та же тема + класс iw-dark
+let currentDark = false; // тёмный вариант темы («ночь»): та же тема + класс kb-dark
 // классы темы для всех окон дневника
-const themeCls = () => `iw-theme-${currentTheme}${currentDark ? " iw-dark" : ""}`;
+const themeCls = () => `kb-theme-${currentTheme}${currentDark ? " kb-dark" : ""}`;
 // Часы сцены: какой месяц открыт в календаре, раскрыт ли листок часов, идёт ли определение календаря.
 let clockMonth = null;
 let clockOpen = false;
@@ -101,7 +118,7 @@ let uiRoot = null;
 function ui() {
     if (uiRoot) return uiRoot;
     const host = document.createElement('div');
-    host.id = 'iw_host';
+    host.id = 'kb_host';
     host.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;z-index:3050;';
     document.body.appendChild(host);
     uiRoot = host.attachShadow({ mode: 'open' });
@@ -133,6 +150,116 @@ function saveSettings() {
 
 function clone(v) {
     return JSON.parse(JSON.stringify(v));
+}
+
+// ---------- Старое расширение: обнаружение и импорт ----------
+// Новый «Клубок» живёт в своём namespace, но если старое «Внутренний мир» всё ещё включено,
+// оба расширения начнут анализировать один чат и вставлять свои промпты. Поэтому:
+// 1) находим старый UI/настройки; 2) предлагаем импорт; 3) не запускаем авторазбор, пока старое живо.
+
+function legacyExtensionMounted() {
+    try {
+        return !!(document.getElementById('iw_fab') || document.getElementById('iw_host'));
+    } catch {
+        return false;
+    }
+}
+
+function legacyDataAvailable() {
+    try {
+        const c = ctx();
+        if (c.extensionSettings && c.extensionSettings[LEGACY.settings]) return true;
+        if (c.chatMetadata && c.chatMetadata[LEGACY.meta]) return true;
+        return (c.chat || []).some(m => m && (
+            (m.extra && m.extra[LEGACY.meta])
+            || ((m.swipe_info || []).some(sw => sw && sw.extra && sw.extra[LEGACY.meta]))
+        ));
+    } catch {
+        return false;
+    }
+}
+
+function newestLegacyState() {
+    try {
+        const c = ctx();
+        const chat = c.chat || [];
+        for (let i = chat.length - 1; i >= 0; i--) {
+            const m = chat[i];
+            const rec = m && m.extra && m.extra[LEGACY.meta];
+            if (rec && rec.state) return rec.state;
+            const sid = m && typeof m.swipe_id === 'number' ? m.swipe_id : 0;
+            const sw = m && Array.isArray(m.swipe_info) && m.swipe_info[sid];
+            const fromSwipe = sw && sw.extra && sw.extra[LEGACY.meta];
+            if (fromSwipe && fromSwipe.state) return fromSwipe.state;
+        }
+        const meta = c.chatMetadata && c.chatMetadata[LEGACY.meta];
+        return meta && meta.base ? meta.base : null;
+    } catch {
+        return null;
+    }
+}
+
+async function importLegacyAll({ silent = false } = {}) {
+    const c = ctx();
+    let gotSettings = false;
+    let gotState = false;
+    try {
+        const old = c.extensionSettings && c.extensionSettings[LEGACY.settings];
+        if (old && typeof old === 'object') {
+            c.extensionSettings[SETTINGS_KEY] = mergeSettings(Object.assign({}, old));
+            settingsReady = true;
+            saveSettings();
+            gotSettings = true;
+        }
+    } catch (e) {
+        logWarn('app', 'Не удалось импортировать старые настройки', { err: e });
+    }
+    try {
+        const st = newestLegacyState();
+        if (st) {
+            chatMeta().base = clone(st);
+            c.saveMetadataDebounced?.();
+            gotState = true;
+        }
+    } catch (e) {
+        logWarn('app', 'Не удалось импортировать старое состояние', { err: e });
+    }
+    try { syncSettingsForm(); } catch { /* форма ещё не построена */ }
+    try { updateInjection(); } catch { /* без промпта */ }
+    renderAll();
+    if (!silent) {
+        if (gotSettings || gotState) notice(`Импортировано из старого «Внутреннего мира»: ${[gotSettings ? 'настройки' : '', gotState ? 'дневник этого чата' : ''].filter(Boolean).join(', ')}.`, 'Клубок');
+        else notice('Старые данные не найдены.', 'Клубок');
+    }
+    return gotSettings || gotState;
+}
+
+// Старый UI появляется не мгновенно — ждём немного и проверяем ещё раз.
+function watchLegacyExtension() {
+    const check = () => {
+        if (!legacyExtensionMounted()) return false;
+        legacyPause = true;
+        setTimeout(async () => {
+            const res = await kbDialog({
+                title: 'Найдено старое расширение',
+                html: `<p class="kb-modal-text">В таверне всё ещё включён старый «Внутренний мир». Пока он работает, «Клубок» не запускает автоматический разбор — иначе оба расширения будут писать в один чат и тратить токены дважды.</p><p class="kb-modal-text">Отключи старое расширение в списке расширений. Если нужно, сначала перенеси его настройки и дневник этого чата.</p>`,
+                buttons: [
+                    { text: 'Импортировать и продолжить', value: 'import', kind: 'main' },
+                    { text: 'Позже', value: null },
+                ],
+            });
+            if (res === 'import') {
+                await importLegacyAll();
+                notice('Теперь отключи старое расширение в списке расширений — и «Клубок» заработает в обычном режиме.', 'Клубок');
+            }
+        }, 900);
+        return true;
+    };
+    if (check()) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+        if (check() || ++tries >= 20) clearInterval(timer);
+    }, 500);
 }
 
 // ---------- НПС из лорбука и карточки ----------
@@ -400,7 +527,7 @@ async function collectLoreSources(onlyBook = '') {
             const isPB = !!(personaBookName && onlyBook === personaBookName);
             if (text) out.push({ title: `${isPB ? 'Лорбук персоны игрока' : 'Лорбук'}: ${onlyBook}`, text, srcKind: isPB ? 'personaBook' : 'book', bookName: onlyBook });
         } catch (e) {
-            console.warn('[Внутренний мир] лорбук не прочитан', onlyBook, e);
+            console.warn('[Клубок] лорбук не прочитан', onlyBook, e);
             logWarn('lore', 'Не удалось прочитать лорбук', { book: onlyBook, err: e });
         }
         return out;
@@ -435,7 +562,7 @@ async function collectLoreSources(onlyBook = '') {
             const rawSize = list.reduce((sum, e) => sum + (e && !e.disable ? String(e.content || '').length : 0), 0);
             loaded.push({ name, entries, rawSize, isPB: !!(personaBookName && name === personaBookName) });
         } catch (e) {
-            console.warn('[Внутренний мир] лорбук не прочитан', name, e);
+            console.warn('[Клубок] лорбук не прочитан', name, e);
             logWarn('lore', 'Не удалось прочитать лорбук', { book: name, err: e });
         }
     }
@@ -576,7 +703,7 @@ async function studyLore({ mode = 'lore', book = '', keepLive = false, fillGaps 
         }
     } catch (err) {
         if ((err && err.cancelled) || my !== runId || (loreChatId && ctx().getCurrentChatId?.() !== loreChatId)) return;
-        console.error('[Внутренний мир]', err);
+        console.error('[Клубок]', err);
         const info = classifyError(err, { raw: lastCall.raw, budget: lastCall.budget, cut: looksCut(lastCall.raw), thinking: settings().thinking });
         logError('lore', `Ошибка изучения: ${info.title}`, { err, kind: info.kind, rawLen: (lastCall.raw || '').length, budget: lastCall.budget });
         status = 'Не получилось изучить: ' + info.title;
@@ -648,7 +775,7 @@ async function studyLore({ mode = 'lore', book = '', keepLive = false, fillGaps 
 }
 
 // ---------- Где хранится состояние ----------
-// Состояние лежит в сообщении, после которого его посчитали (mes.extra.inner_world),
+// Состояние лежит в сообщении, после которого его посчитали (mes.extra.klubok),
 // поэтому свайпы и удаление сообщений сами откатывают дневник. Старые копии переезжают в метаданные чата.
 
 function chatMeta() {
@@ -664,6 +791,9 @@ const sanitizedStates = new WeakSet();
 function ensureSafeState(st) {
     if (st && typeof st === 'object' && !sanitizedStates.has(st)) {
         sanitizeLoadedState(st);
+        // Схема v2: стабильные id актёров, важность, история и «теневые» рёбра.
+        // Пока только дописываем поля — промпты и вид дневника не меняются.
+        try { migrateState(st); } catch (e) { logWarn('app', 'Не удалось перевести состояние в схему v2', { err: e }); }
         sanitizedStates.add(st);
     }
     return st;
@@ -1185,7 +1315,7 @@ async function detectCalendar({ manual = false, onlyCalendar = false } = {}) {
         if (manual) notice(`Календарь: ${CALENDAR_TYPES[ans.calendar.type]}${ans.calendar.name ? ` «${ans.calendar.name}»` : ''}`);
     } catch (err) {
         if (err && err.cancelled) return;
-        console.warn('[Внутренний мир] календарь не определился', err);
+        console.warn('[Клубок] календарь не определился', err);
         logWarn('clock', 'Календарь не определился', { err, rawLen: (lastCall.raw || '').length, budget: lastCall.budget });
         if (manual) showError(classifyError(err, { raw: lastCall.raw, budget: lastCall.budget, cut: looksCut(lastCall.raw), thinking: settings().thinking }), { manual: true, what: 'календарь' });
     } finally {
@@ -1240,20 +1370,20 @@ function syncCalDraftFromDom() {
     if (!clockCalDraft) return;
     const el = panelEl();
     if (!el) return;
-    const cn = el.querySelector('[data-iw-clock-in="cname"]');
+    const cn = el.querySelector('[data-kb-clock-in="cname"]');
     if (cn) clockCalDraft.name = String(cn.value || '');
-    const ce = el.querySelector('[data-iw-clock-in="cera"]');
+    const ce = el.querySelector('[data-kb-clock-in="cera"]');
     if (ce) clockCalDraft.era = String(ce.value || '');
     clockCalDraft.months = (clockCalDraft.months || []).map((m, i) => {
-        const ni = el.querySelector(`[data-iw-clock-in="cm-name-${i}"]`);
-        const di = el.querySelector(`[data-iw-clock-in="cm-days-${i}"]`);
+        const ni = el.querySelector(`[data-kb-clock-in="cm-name-${i}"]`);
+        const di = el.querySelector(`[data-kb-clock-in="cm-days-${i}"]`);
         return {
             name: ni ? String(ni.value || '') : (m && m.name) || '',
             days: di ? (di.value === '' ? '' : Number(di.value)) : (m && m.days) || 30,
         };
     });
     clockCalDraft.weekdays = (clockCalDraft.weekdays || []).map((w, i) => {
-        const wi = el.querySelector(`[data-iw-clock-in="cwd-${i}"]`);
+        const wi = el.querySelector(`[data-kb-clock-in="cwd-${i}"]`);
         return wi ? String(wi.value || '') : String(w || '');
     });
 }
@@ -1399,7 +1529,7 @@ function setClockManual(t, why = 'manual') {
 
 function clockInputs() {
     const el = panelEl();
-    const v = k => { const x = el.querySelector(`[data-iw-clock-in="${k}"]`); return x ? x.value : ''; };
+    const v = k => { const x = el.querySelector(`[data-kb-clock-in="${k}"]`); return x ? x.value : ''; };
     return v;
 }
 
@@ -1647,7 +1777,7 @@ function updateInjection(beforeId) {
     // купленное в лавке — всегда и у самого конца: это выбор игрока на следующий ответ
     let buyText = '';
     if (s.enabled && hasChat() && c.chat && c.chat.length) {
-        try { buyText = buildBuyInjection(liveState(beforeId), c.name1); } catch (e) { console.warn('[Внутренний мир] покупки', e); }
+        try { buyText = buildBuyInjection(liveState(beforeId), c.name1); } catch (e) { console.warn('[Клубок] покупки', e); }
     }
     c.setExtensionPrompt(BUY_PROMPT_KEY, buyText, 1, 0, false, 0);
     // притяжение — своей подсказкой, со своей настойчивостью
@@ -1661,7 +1791,7 @@ function updateInjection(beforeId) {
     // часы сцены модель видит всегда, пока часы включены: даже если «Влияние на ролевую» выключено
     let clockText = '';
     if (s.enabled && hasChat() && c.chat && c.chat.length) {
-        try { clockText = clockPromptText(beforeId); } catch (e) { console.warn('[Внутренний мир] часы', e); }
+        try { clockText = clockPromptText(beforeId); } catch (e) { console.warn('[Клубок] часы', e); }
     }
     // сны и слухи — отдельно от часов и НЕ на глубине 0, а на ближайший 1 ответ бота,
     // чтобы модель не обсасывала один и тот же слух или сон несколько постов подряд
@@ -1695,7 +1825,7 @@ function updateInjection(beforeId) {
 // ---------- Теги влияния в чате (диагностика) ----------
 // Перед ответом бота запоминаем, что расширение отдало модели; после разбора — что изменилось.
 // Всё это живёт в extra сообщения и рисуется под ним; в промпт не попадает.
-const DIAG_KEY = 'inner_world_diag';
+const DIAG_KEY = 'klubok_diag';
 let lastInjected = null;
 let pendingDiag = null;
 
@@ -1757,13 +1887,13 @@ function renderDiagAll() {
     const on = settings().diag === true && hasChat();
     const chatEl = document.getElementById('chat');
     if (!chatEl) return;
-    if (!on) { chatEl.querySelectorAll('.iw-diag').forEach(el => el.remove()); return; }
+    if (!on) { chatEl.querySelectorAll('.kb-diag').forEach(el => el.remove()); return; }
     const chat = ctx().chat || [];
     const cal = calendarOf();
     for (const el of chatEl.querySelectorAll('.mes[mesid]')) {
         const id = Number(el.getAttribute('mesid'));
         const mes = chat[id];
-        let box = el.querySelector(':scope .iw-diag');
+        let box = el.querySelector(':scope .kb-diag');
         const d = mes ? diagOf(mes) : null;
         const rec = mes ? clockRecOf(mes) : null;
         if (!mes || (!d && !(rec && rec.t))) { if (box) box.remove(); continue; }
@@ -1777,12 +1907,12 @@ function renderDiagAll() {
         if (!html) { if (box) box.remove(); continue; }
         if (!box) {
             box = document.createElement('div');
-            box.className = 'iw-diag';
+            box.className = 'kb-diag';
             const anchor = el.querySelector('.mes_text');
             if (!anchor) continue;
             anchor.after(box);
         }
-        box.className = `iw-diag iw-diag-${currentTheme}`;
+        box.className = `kb-diag kb-diag-${currentTheme}`;
         diagSigs.set(box, sig);
         if (box.dataset.sig !== html.length + ':' + id) {
             const open = box.querySelector('details[open]');
@@ -1797,7 +1927,7 @@ function diagHtml(mes, id) {
     const d = diagOf(mes);
     const rec = clockRecOf(mes);
     const chips = [];
-    const chip = (kind, label, text, title = '') => chips.push(`<span class="iw-dg iw-dg-${kind}"${title ? ` title="${esc(title)}"` : ''}><i>${esc(label)}</i>${esc(text)}</span>`);
+    const chip = (kind, label, text, title = '') => chips.push(`<span class="kb-dg kb-dg-${kind}"${title ? ` title="${esc(title)}"` : ''}><i>${esc(label)}</i>${esc(text)}</span>`);
     // часы: какое время у этого сообщения и почему
     if (rec && rec.t) {
         const cal = calendarOf() || normCalendar({ type: 'greg' });
@@ -1846,10 +1976,10 @@ function diagHtml(mes, id) {
     const tok = t => Math.round(String(t || '').length / 3.6);
     const sentTxt = d && d.sent ? [['Купленное в лавке', d.sent.shop], ['Эмоции, желания, отношение', d.sent.mood], ['Притяжение', d.sent.attr], ['Сон и слух вокруг', d.sent.world], ['Часы сцены', d.sent.clock]].filter(([, t]) => t) : [];
     const total = sentTxt.reduce((n, [, t]) => n + tok(t), 0);
-    return `<div class="iw-dg-row"><b class="iw-dg-head" title="Теги влияния «Внутреннего мира» — видны только тебе">ВМ</b>${chips.join('')}${after.length ? `<span class="iw-dg iw-dg-after"><i>после разбора</i>${after.length} ${plural(after.length, 'перемена', 'перемены', 'перемен')}</span>` : ''}</div>`
-        + (sentTxt.length || after.length ? `<details class="iw-dg-more"><summary>${sentTxt.length ? `что ушло модели · ≈${total} ток.` : ''}${sentTxt.length && after.length ? ' · ' : ''}${after.length ? 'что изменилось' : ''}</summary>`
-            + (after.length ? `<ul class="iw-dg-after-list">${after.map(a => `<li class="iw-dg-k-${esc(a.kind)}"><b>${esc(a.who)}</b> ${esc(a.text)}</li>`).join('')}</ul>` : '')
-            + sentTxt.map(([n, t]) => `<div class="iw-dg-sent"><div class="iw-dg-sent-h">${esc(n)} · ≈${tok(t)} ток.</div><pre>${esc(t)}</pre></div>`).join('')
+    return `<div class="kb-dg-row"><b class="kb-dg-head" title="Теги влияния «Внутреннего мира» — видны только тебе">ВМ</b>${chips.join('')}${after.length ? `<span class="kb-dg kb-dg-after"><i>после разбора</i>${after.length} ${plural(after.length, 'перемена', 'перемены', 'перемен')}</span>` : ''}</div>`
+        + (sentTxt.length || after.length ? `<details class="kb-dg-more"><summary>${sentTxt.length ? `что ушло модели · ≈${total} ток.` : ''}${sentTxt.length && after.length ? ' · ' : ''}${after.length ? 'что изменилось' : ''}</summary>`
+            + (after.length ? `<ul class="kb-dg-after-list">${after.map(a => `<li class="kb-dg-k-${esc(a.kind)}"><b>${esc(a.who)}</b> ${esc(a.text)}</li>`).join('')}</ul>` : '')
+            + sentTxt.map(([n, t]) => `<div class="kb-dg-sent"><div class="kb-dg-sent-h">${esc(n)} · ≈${tok(t)} ток.</div><pre>${esc(t)}</pre></div>`).join('')
             + '</details>' : '');
 }
 
@@ -1954,7 +2084,7 @@ function fillBornFromCards(state) {
             }
             if (lore.length) fix(ch, loreSectionsFor(lore, names, others));
         }
-    } catch (e) { console.warn('[Внутренний мир] дата рождения из карточки', e); }
+    } catch (e) { console.warn('[Клубок] дата рождения из карточки', e); }
 }
 
 // Ориентация из карточки, описания персоны и разобранного лорбука: если там прямо написано (на любом языке,
@@ -2000,7 +2130,7 @@ function fillOrientFromCards(state) {
             if (!ch.orient && isBot && !(ros && ros.multi) && card) set(ch, card);
             if (!ch.orient && lore.length) set(ch, loreSectionsFor(lore, names, others));
         }
-    } catch (e) { console.warn('[Внутренний мир] ориентация из карточки', e); }
+    } catch (e) { console.warn('[Клубок] ориентация из карточки', e); }
 }
 
 function cardText(c) {
@@ -2072,7 +2202,7 @@ async function callModel(system, user, s, onText = null) {
     }
     if (my !== runId) throw cancelledError();
     lastCall.raw = typeof res === 'string' ? res : '';
-    try { window.__innerWorldLast = { raw: lastCall.raw, budget: lastCall.budget, at: Date.now() }; } catch { /* нет окна */ }
+    try { window.__klubokLast = { raw: lastCall.raw, budget: lastCall.budget, at: Date.now() }; } catch { /* нет окна */ }
     return res;
 }
 
@@ -2142,35 +2272,35 @@ async function onMultiAction(d) {
     const r = rawRoster(true);
     const cur = () => (Array.isArray(r.pickedMain) ? r.pickedMain.slice() : mainNames());
     const has = (list, n) => list.some(x => namesMatch(x, n));
-    if (d.iwMulti !== undefined) {
-        r.multi = d.iwMulti === '1';
+    if (d.kbMulti !== undefined) {
+        r.multi = d.kbMulti === '1';
         r.modeSet = true;
         if (r.multi) { r.picked = false; if (!Array.isArray(r.pickedMain)) r.pickedMain = (r.main || []).slice(); }
         notice(r.multi ? (r.at ? 'Мультибот включён: отметь в плашке, кто здесь главные герои. НПС можно сделать главными и обратно.' : 'Мультибот: после разбора лорбука выбери, кто здесь главные герои. НПС можно сделать главными и обратно.') : 'Обычный бот: главный — персонаж карточки, остальные — НПС.');
-    } else if (d.iwMainpick !== undefined) {
+    } else if (d.kbMainpick !== undefined) {
         const list = cur();
-        const n = d.iwMainpick;
+        const n = d.kbMainpick;
         r.pickedMain = has(list, n) ? list.filter(x => !namesMatch(x, n)) : list.concat(n);
-    } else if (d.iwMainsave !== undefined) {
+    } else if (d.kbMainsave !== undefined) {
         if (!cur().length) return notice('Отметь хотя бы одного главного героя.');
         r.pickedMain = cur();
         r.picked = true;
         await upgradePromotedMains(r.pickedMain);
-    } else if (d.iwPromote !== undefined) {
+    } else if (d.kbPromote !== undefined) {
         const list = cur();
-        if (!has(list, d.iwPromote)) list.push(d.iwPromote);
+        if (!has(list, d.kbPromote)) list.push(d.kbPromote);
         r.pickedMain = list; r.picked = true;
-        await upgradePromotedMains([d.iwPromote]);
+        await upgradePromotedMains([d.kbPromote]);
         // остаёмся на странице того же персонажа — теперь это его страница главного героя
-        if (view === 'npc:' + d.iwPromote) view = 'main:' + d.iwPromote;
-        notice(`${d.iwPromote} — теперь главный герой`);
-    } else if (d.iwDemote !== undefined) {
-        const list = cur().filter(x => !namesMatch(x, d.iwDemote));
+        if (view === 'npc:' + d.kbPromote) view = 'main:' + d.kbPromote;
+        notice(`${d.kbPromote} — теперь главный герой`);
+    } else if (d.kbDemote !== undefined) {
+        const list = cur().filter(x => !namesMatch(x, d.kbDemote));
         if (!list.length) return notice('Должен остаться хотя бы один главный герой.');
         r.pickedMain = list; r.picked = true;
         // остаёмся на странице того же персонажа — теперь это его страница в НПС
-        if (view === 'main:' + d.iwDemote || view === 'shop:' + d.iwDemote) view = 'npc:' + d.iwDemote;
-        notice(`${d.iwDemote} — теперь в НПС`);
+        if (view === 'main:' + d.kbDemote || view === 'shop:' + d.kbDemote) view = 'npc:' + d.kbDemote;
+        notice(`${d.kbDemote} — теперь в НПС`);
     }
     historyCache.key = '';
     saveChatRoster(r);
@@ -2291,7 +2421,7 @@ async function callModelRaw(system, user, s, signal, onText = null) {
     // поток не получился ещё до первого слова — тихо пробуем обычным запросом (но не на 400/401/403)
     const fallback = err => {
         if (signal.aborted || got || isClientErr(err)) throw err;
-        console.warn('[Внутренний мир] поток не получился, пишу без него', err);
+        console.warn('[Клубок] поток не получился, пишу без него', err);
     };
     if (s.source === 'custom') {
         const missing = missingFields(s);
@@ -2373,7 +2503,7 @@ async function callModelRaw(system, user, s, signal, onText = null) {
             if (text) return text;
         } catch (err) {
             if (signal.aborted || isClientErr(err)) throw err;
-            console.warn('[Внутренний мир] запрос без потока не получился, пробую обычной генерацией', err);
+            console.warn('[Клубок] запрос без потока не получился, пробую обычной генерацией', err);
         }
     }
     return await c.generateRaw({ systemPrompt: system, prompt: user, responseLength: max, trimNames: false });
@@ -2389,13 +2519,13 @@ function setLive(next) {
         liveTimer = setInterval(() => {
             const panel = panelEl();
             if (!panel || panel.hidden || !live) return;
-            const el = panel.querySelector('.iw-live-secs');
+            const el = panel.querySelector('.kb-live-secs');
             if (el) el.textContent = String(Math.round((Date.now() - live.t0) / 1000));
             // Симс: подсказка на листке сменяется сама
-            const tip = panel.querySelector('.iw-sims-tip');
+            const tip = panel.querySelector('.kb-sims-tip');
             if (tip) {
                 const nextTip = simsTipAt(live.t0);
-                if (tip.textContent !== nextTip) { tip.textContent = nextTip; tip.classList.remove('iw-tip-in'); void tip.offsetWidth; tip.classList.add('iw-tip-in'); }
+                if (tip.textContent !== nextTip) { tip.textContent = nextTip; tip.classList.remove('kb-tip-in'); void tip.offsetWidth; tip.classList.add('kb-tip-in'); }
             }
         }, 1000);
     }
@@ -2842,7 +2972,7 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
         if (my !== runId || (chatId && c.getCurrentChatId && ctx().getCurrentChatId() !== chatId)) return; // чат сменился или разбор остановлен
         if (looksCut(raw)) {
             cutBoost = Math.min(TOKENS_MAX, cutBoost + 8000);
-            console.warn('[Внутренний мир] ответ модели оборвался', String(raw || '').slice(-300));
+            console.warn('[Клубок] ответ модели оборвался', String(raw || '').slice(-300));
             logWarn('analyze', 'Ответ модели оборвался, увеличиваю запас для следующих запросов', { budget, cutBoost, rawLen: (raw || '').length });
             showError(classifyError(null, { cut: true, budget, thinking: settings().thinking }), { manual });
         }
@@ -2960,8 +3090,8 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
                     .sort((a, b) => a.w - b.w).slice(0, extra).map(x => x.k);
                 for (const k of drop) { delete state.characters[k]; state.order = state.order.filter(x => x !== k); }
             }
-        } catch (e) { console.warn('[Внутренний мир] лимит НПС', e); }
-        if (info.love) try { syncLove(state, info.love); } catch (e) { console.warn('[Внутренний мир] Love Score', e); }
+        } catch (e) { console.warn('[Клубок] лимит НПС', e); }
+        if (info.love) try { syncLove(state, info.love); } catch (e) { console.warn('[Клубок] Love Score', e); }
         const relLog = {};
         for (const k of splitCast(state).mains) {
             const b = base.characters && base.characters[k] && base.characters[k].rel;
@@ -2970,13 +3100,13 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
         }
         logInfo('analyze', `Анализ завершён (${kind})`, { mesId: messageId, sid: startSid, chars: fresh.map(x => x.name), rel: relLog, rawLen: (raw || '').length, budget, ms: Date.now() - t0 });
         if ((info.clockNow || info.clockMissing) && messageId >= 0) applySceneTime(messageId, raw);
-        if (!isLoreOnly && info.hasGifts) try { takeGifts(raw, state); } catch (e) { console.warn('[Внутренний мир] подарок', e); }
-        if (!isLoreOnly) try { takeAchievement(raw, messageId); } catch (e) { console.warn('[Внутренний мир] достижение', e); }
-        if (!isLoreOnly) try { takeExtras(raw, state, messageId); } catch (e) { console.warn('[Внутренний мир] погода, сны, слухи', e); }
+        if (!isLoreOnly && info.hasGifts) try { takeGifts(raw, state); } catch (e) { console.warn('[Клубок] подарок', e); }
+        if (!isLoreOnly) try { takeAchievement(raw, messageId); } catch (e) { console.warn('[Клубок] достижение', e); }
+        if (!isLoreOnly) try { takeExtras(raw, state, messageId); } catch (e) { console.warn('[Клубок] погода, сны, слухи', e); }
         const targetMesId = isFillGaps ? holder.index : messageId;
         const targetSid = isFillGaps ? (holder.index >= 0 ? holderSid : null) : startSid;
-        try { pinAges(state, targetMesId); } catch (e) { console.warn('[Внутренний мир] возраст', e); }
-        try { pinMeetings(state, targetMesId); } catch (e) { console.warn('[Внутренний мир] знакомство', e); }
+        try { pinAges(state, targetMesId); } catch (e) { console.warn('[Клубок] возраст', e); }
+        try { pinMeetings(state, targetMesId); } catch (e) { console.warn('[Клубок] знакомство', e); }
         writeRecord(targetMesId, state, targetSid);
         invalidateCardFillCache();
         if (isLoreOnly && targetMesId === 0 && (chat || []).length <= 1) {
@@ -3023,7 +3153,7 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
         const extra = evBatch || [];
         evBatch = null;
         if (!catchUp && !isLoreOnly && settings().diag === true) {
-            try { writeDiag(messageId, { after: diagChanges(base, state, events, extra.filter(x => x.type !== 'achievement')) }); saveChatSoon(); } catch (e) { console.warn('[Внутренний мир] теги', e); }
+            try { writeDiag(messageId, { after: diagChanges(base, state, events, extra.filter(x => x.type !== 'achievement')) }); saveChatSoon(); } catch (e) { console.warn('[Клубок] теги', e); }
         }
         if (!catchUp && !isLoreOnly) {
             if (s.toasts) flushEvents([...events, ...extra]);
@@ -3035,7 +3165,7 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
         if (evBatch && evBatch.length) { const left = evBatch; evBatch = null; flushEvents(left); }
         evBatch = null;
         if (err && err.cancelled) return;
-        console.error('[Внутренний мир]', err);
+        console.error('[Клубок]', err);
         const info = classifyError(err, { raw, budget, cut: looksCut(raw) && /JSON|испорчен|персонаж/.test(String(err && err.message)), thinking: settings().thinking });
         logError('analyze', `Ошибка анализа (${kind}): ${info.title}`, { err, kind: info.kind, rawLen: (raw || '').length, budget, ms: Date.now() - t0 });
         status = 'Не получилось: ' + info.title;
@@ -3067,14 +3197,14 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
 }
 
 function toastBox() {
-    let box = byId('iw_toasts');
+    let box = byId('kb_toasts');
     if (!box) {
         box = document.createElement('div');
-        box.id = 'iw_toasts';
+        box.id = 'kb_toasts';
         box.setAttribute('aria-live', 'polite');
         ui().appendChild(box);
     }
-    box.className = `iw-toasts iw-toasts-${settings().toastPos === 'bottom' ? 'bottom' : 'top'} ${themeCls()}${settings().animations === false ? ' iw-noanim' : ''}`;
+    box.className = `kb-toasts kb-toasts-${settings().toastPos === 'bottom' ? 'bottom' : 'top'} ${themeCls()}${settings().animations === false ? ' kb-noanim' : ''}`;
     return box;
 }
 
@@ -3090,17 +3220,17 @@ function replaySmiles(el) {
     if (!smilePlay || Date.now() > smilePlay.until) { smilePlay = null; return; }
     const left = smilePlay.until - Date.now();
     const v = smilePlay.view;
-    const sel = [`[data-iw-view="${CSS.escape(v)}"]`];
-    if (v.startsWith('npc:') || v.startsWith('main:') || v.startsWith('me:')) sel.push('.iw-dossier-face', '.iw-title-face', '.iw-tab.on', '.iw-tab-persona.on');
+    const sel = [`[data-kb-view="${CSS.escape(v)}"]`];
+    if (v.startsWith('npc:') || v.startsWith('main:') || v.startsWith('me:')) sel.push('.kb-dossier-face', '.kb-title-face', '.kb-tab.on', '.kb-tab-persona.on');
     for (const host of el.querySelectorAll(sel.join(', '))) playSmiles(host, left);
 }
 
 function playSmiles(el, ms = 3500) {
-    const list = el.classList && el.classList.contains('iw-smile') ? [el] : [...el.querySelectorAll('.iw-smile')];
+    const list = el.classList && el.classList.contains('kb-smile') ? [el] : [...el.querySelectorAll('.kb-smile')];
     for (const sm of list) {
-        sm.classList.add('iw-play');
-        clearTimeout(sm._iwPlay);
-        sm._iwPlay = setTimeout(() => sm.classList.remove('iw-play'), ms);
+        sm.classList.add('kb-play');
+        clearTimeout(sm._kbPlay);
+        sm._kbPlay = setTimeout(() => sm.classList.remove('kb-play'), ms);
     }
 }
 
@@ -3125,27 +3255,27 @@ function showGroup(items) {
     const sorted = [...items].sort((a, b) => evRank(a.type) - evRank(b.type));
     const box = toastBox();
     const wrap = document.createElement('div');
-    wrap.className = 'iw-toast-wrap';
+    wrap.className = 'kb-toast-wrap';
     wrap.innerHTML = renderGroupToast(sorted, currentTheme);
     let timer = null;
     const close = () => {
         if (timer) clearTimeout(timer);
-        wrap.classList.add('iw-out');
+        wrap.classList.add('kb-out');
         setTimeout(() => wrap.remove(), 350);
     };
     wrap.addEventListener('click', e => {
-        if (e.target.closest('.iw-toast-close')) return close();
-        if (e.target.closest('.iw-group-more')) {
+        if (e.target.closest('.kb-toast-close')) return close();
+        if (e.target.closest('.kb-group-more')) {
             // раскрыли — больше не закрываем сами: человек читает
-            const card = wrap.querySelector('.iw-toast-group');
-            card.classList.toggle('iw-open');
-            const btn = wrap.querySelector('.iw-group-more');
-            btn.textContent = card.classList.contains('iw-open') ? 'свернуть' : btn.dataset.label;
+            const card = wrap.querySelector('.kb-toast-group');
+            card.classList.toggle('kb-open');
+            const btn = wrap.querySelector('.kb-group-more');
+            btn.textContent = card.classList.contains('kb-open') ? 'свернуть' : btn.dataset.label;
             if (timer) { clearTimeout(timer); timer = null; }
             return;
         }
-        const row = e.target.closest('[data-iw-ev]');
-        const ev = row ? sorted[Number(row.dataset.iwEv)] : sorted[0];
+        const row = e.target.closest('[data-kb-ev]');
+        const ev = row ? sorted[Number(row.dataset.kbEv)] : sorted[0];
         const st = currentState();
         const key = ev && st.order.find(k => sameName(k, ev.who));
         if (key) {
@@ -3171,14 +3301,14 @@ function showEvent(ev, delay = 0) {
     setTimeout(() => {
         const box = toastBox();
         const wrap = document.createElement('div');
-        wrap.className = 'iw-toast-wrap';
+        wrap.className = 'kb-toast-wrap';
         wrap.innerHTML = renderToast(ev, currentTheme);
         const close = () => {
-            wrap.classList.add('iw-out');
+            wrap.classList.add('kb-out');
             setTimeout(() => wrap.remove(), 350);
         };
         wrap.addEventListener('click', e => {
-            if (e.target.closest('.iw-toast-close')) return close();
+            if (e.target.closest('.kb-toast-close')) return close();
             if (ev.type === 'achievement') {
                 if (view !== 'showcase') { viewBefore = view; caseSel = ''; }
                 view = 'showcase';
@@ -3212,14 +3342,14 @@ function showError(info, { manual = false, what = '' } = {}) {
     lastErrShown[info.kind] = now;
     const box = toastBox();
     const wrap = document.createElement('div');
-    wrap.className = 'iw-toast-wrap';
+    wrap.className = 'kb-toast-wrap';
     wrap.innerHTML = renderErrorToast(Object.assign({}, info, { what }), currentTheme);
     const close = () => {
-        wrap.classList.add('iw-out');
+        wrap.classList.add('kb-out');
         setTimeout(() => wrap.remove(), 350);
     };
     wrap.addEventListener('click', e => {
-        if (e.target.closest('.iw-toast-close')) return close();
+        if (e.target.closest('.kb-toast-close')) return close();
         if (info.settings) {
             sectionOpen.diary.connect = true; sectionOpen.diary['connect-g0'] = true;
             view = 'settings';
@@ -3235,12 +3365,14 @@ function showError(info, { manual = false, what = '' } = {}) {
 async function onMessageReceived(messageId, type) {
     const s = settings();
     if (!s.enabled || !hasChat()) return;
+    // Старое расширение ещё работает — не тратим токены и не пишем состояние дважды.
+    if (legacyPause) { renderAll(); return; }
     const id = Number(messageId);
     if (!isFreshReply(id, type)) {
         renderAll();
         return;
     }
-    try { stepClock(id); } catch (e) { console.warn('[Внутренний мир] часы', e); }
+    try { stepClock(id); } catch (e) { console.warn('[Клубок] часы', e); }
     if (pendingDiag) { try { writeDiag(id, { sent: pendingDiag, after: [] }); } catch { /* без тегов */ } pendingDiag = null; }
     updateInjection();
     // режим «пока бот пишет»: дневник уже разобран в начале генерации — здесь только часы
@@ -3302,12 +3434,13 @@ function stepUserClock(messageId) {
 
 function onGenerationStarted(type, _options, dryRun) {
     if (dryRun) return;
+    if (legacyPause) return;
     if (type !== 'swipe' && type !== 'regenerate' && hasChat()) {
         try {
             const chat = ctx().chat || [];
             const lastId = chat.length - 1;
             if (chat[lastId] && chat[lastId].is_user && !isIgnoredChatMessage(chat[lastId]) && stepUserClock(lastId)) saveChatSoon();
-        } catch (e) { console.warn('[Внутренний мир] часы по сообщению игрока', e); }
+        } catch (e) { console.warn('[Клубок] часы по сообщению игрока', e); }
     }
     // При свайпе и перегенерации прячем то, что было посчитано по заменяемому ответу,
     // и очищаем extra от чужого свайпа, чтобы таверна не скопировала старую запись в новый слот.
@@ -3352,17 +3485,17 @@ function refreshTheme() {
     setVolume(settings().volume ?? 50);
     setSilentMode(false, () => settings().sound !== false); // на айфоне — только «фоновый» режим: музыку не глушим, беззвучный режим уважаем
     loadFonts(currentTheme);
-    const fab = document.getElementById('iw_fab');
+    const fab = document.getElementById('kb_fab');
     if (fab) setFabTheme(fab);
 }
 
 // Меняем только класс темы: чужие классы (например, «спрятано в папку» от STFolder) не трогаем.
 function setFabTheme(fab) {
-    fab.classList.add('iw-fab');
-    for (const cls of [...fab.classList]) if (cls.startsWith('iw-theme-') && cls !== `iw-theme-${currentTheme}`) fab.classList.remove(cls);
-    fab.classList.add(`iw-theme-${currentTheme}`);
-    fab.classList.toggle('iw-dark', currentDark);
-    fab.classList.toggle('iw-noanim', settings().animations === false);
+    fab.classList.add('kb-fab');
+    for (const cls of [...fab.classList]) if (cls.startsWith('kb-theme-') && cls !== `kb-theme-${currentTheme}`) fab.classList.remove(cls);
+    fab.classList.add(`kb-theme-${currentTheme}`);
+    fab.classList.toggle('kb-dark', currentDark);
+    fab.classList.toggle('kb-noanim', settings().animations === false);
 }
 
 function loadFonts(theme) {
@@ -3372,7 +3505,7 @@ function loadFonts(theme) {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = href;
-        link.dataset.iwFonts = theme;
+        link.dataset.kbFonts = theme;
         document.head.appendChild(link);
     }
 }
@@ -3406,22 +3539,22 @@ function avatarFor(name) {
 }
 
 function panelEl() {
-    let el = byId('iw_panel');
+    let el = byId('kb_panel');
     if (!el) {
         el = document.createElement('div');
-        el.id = 'iw_panel';
-        el.className = 'iw-panel';
+        el.id = 'kb_panel';
+        el.className = 'kb-panel';
         el.setAttribute('role', 'dialog');
-        el.setAttribute('aria-label', 'Внутренний мир');
+        el.setAttribute('aria-label', 'Клубок');
         el.setAttribute('lang', 'ru');
         el.hidden = true;
-        const toasts = byId('iw_toasts');
+        const toasts = byId('kb_toasts');
         if (toasts) ui().insertBefore(el, toasts);
         else ui().appendChild(el);
         el.addEventListener('click', onPanelClick);
         el.addEventListener('keydown', e => {
             if (e.key !== 'Enter' && e.key !== ' ') return;
-            const sp = e.target.closest && e.target.closest('[data-iw-peel], [data-iw-repeel]');
+            const sp = e.target.closest && e.target.closest('[data-kb-peel], [data-kb-repeel]');
             if (sp && sp.tagName !== 'BUTTON') { e.preventDefault(); sp.click(); }
         });
         el.addEventListener('pointerdown', onBlockDragStart);
@@ -3431,9 +3564,9 @@ function panelEl() {
             rememberSection('diary', e.target);
             // витрина: какие разделы свёрнуты — запоминаем
             const d = e.target;
-            if (d && d.matches && d.matches('details[data-iw-hist]')) histOpen[d.dataset.iwHist] = d.open;
-            if (d && d.matches && d.matches('details[data-iw-tile]')) { if (d.open) caseSel = d.dataset.iwTile; else if (caseSel === d.dataset.iwTile) caseSel = ''; }
-            if (d && d.matches && d.matches('details[data-iw-case]')) { const s = settings(); s.caseFold = Object.assign({}, s.caseFold || {}, { [d.dataset.iwCase]: d.open }); saveSettings(); }
+            if (d && d.matches && d.matches('details[data-kb-hist]')) histOpen[d.dataset.kbHist] = d.open;
+            if (d && d.matches && d.matches('details[data-kb-tile]')) { if (d.open) caseSel = d.dataset.kbTile; else if (caseSel === d.dataset.kbTile) caseSel = ''; }
+            if (d && d.matches && d.matches('details[data-kb-case]')) { const s = settings(); s.caseFold = Object.assign({}, s.caseFold || {}, { [d.dataset.kbCase]: d.open }); saveSettings(); }
             fitOpenPopup(d);
             requestAnimationFrame(() => fitOpenPopup(d));
             masonrySoon();
@@ -3446,7 +3579,7 @@ function panelEl() {
 }
 
 function isOpen() {
-    const el = byId('iw_panel');
+    const el = byId('kb_panel');
     return !!el && !el.hidden;
 }
 
@@ -3456,17 +3589,17 @@ let blockDrag = null;
 let carDir = '';
 let dragRenderPending = false;
 function onBlockDragStart(e) {
-    const grip = e.target.closest && e.target.closest('.iw-drag');
+    const grip = e.target.closest && e.target.closest('.kb-drag');
     if (!grip || (e.button !== undefined && e.button > 0)) return;
-    const block = grip.closest('.iw-block');
-    const grid = block && block.closest('.iw-grid');
+    const block = grip.closest('.kb-block');
+    const grid = block && block.closest('.kb-grid');
     if (!block || !grid) return;
     e.preventDefault();
-    const scroller = isPhone() ? panelEl().querySelector('.iw-book') : panelEl().querySelector('.iw-body');
-    const d = blockDrag = { kind: grip.dataset.iwDrag, block, grid, x0: e.clientX, y0: e.clientY, s0: scroller ? scroller.scrollTop : 0, target: null, after: false, x: e.clientX, y: e.clientY, raf: 0 };
-    block.classList.add('iw-block-dragging');
+    const scroller = isPhone() ? panelEl().querySelector('.kb-book') : panelEl().querySelector('.kb-body');
+    const d = blockDrag = { kind: grip.dataset.kbDrag, block, grid, x0: e.clientX, y0: e.clientY, s0: scroller ? scroller.scrollTop : 0, target: null, after: false, x: e.clientX, y: e.clientY, raf: 0 };
+    block.classList.add('kb-block-dragging');
     try { grip.setPointerCapture(e.pointerId); } catch { /* старые браузеры */ }
-    const clearMarks = () => grid.querySelectorAll('.iw-drop-before, .iw-drop-after').forEach(x => x.classList.remove('iw-drop-before', 'iw-drop-after', 'iw-drop-side'));
+    const clearMarks = () => grid.querySelectorAll('.kb-drop-before, .kb-drop-after').forEach(x => x.classList.remove('kb-drop-before', 'kb-drop-after', 'kb-drop-side'));
     const paint = () => {
         d.raf = 0;
         const ds = scroller ? scroller.scrollTop - d.s0 : 0;
@@ -3477,7 +3610,7 @@ function onBlockDragStart(e) {
         const cx = me.left + me.width / 2, cy = me.top + me.height / 2;
         let tgt = null, bestOver = 0, bestDist = Infinity, near = null;
         for (const b of grid.children) {
-            if (b === block || !b.classList.contains('iw-block')) continue;
+            if (b === block || !b.classList.contains('kb-block')) continue;
             const r = b.getBoundingClientRect();
             const ox = Math.max(0, Math.min(me.right, r.right) - Math.max(me.left, r.left));
             const oy = Math.max(0, Math.min(me.bottom, r.bottom) - Math.max(me.top, r.top));
@@ -3496,8 +3629,8 @@ function onBlockDragStart(e) {
         const kids = [...grid.children];
         d.after = kids.indexOf(block) < kids.indexOf(tgt);
         d.target = tgt;
-        tgt.classList.add(d.after ? 'iw-drop-after' : 'iw-drop-before');
-        tgt.classList.toggle('iw-drop-side', half);
+        tgt.classList.add(d.after ? 'kb-drop-after' : 'kb-drop-before');
+        tgt.classList.toggle('kb-drop-side', half);
         // у краёв — листаем дневник
         if (scroller) {
             const sr = scroller.getBoundingClientRect();
@@ -3516,10 +3649,10 @@ function onBlockDragStart(e) {
         grip.removeEventListener('pointercancel', up);
         if (d.raf) cancelAnimationFrame(d.raf);
         clearMarks();
-        block.classList.remove('iw-block-dragging');
+        block.classList.remove('kb-block-dragging');
         block.style.transform = '';
         blockDrag = null;
-        const kindOf = el => ((el && el.className || '').match(/iw-b-([a-z]+)/) || [])[1] || '';
+        const kindOf = el => ((el && el.className || '').match(/kb-b-([a-z]+)/) || [])[1] || '';
         const to = kindOf(d.target);
         if (to && to !== d.kind) {
             const order0 = orderOfBlocks(settings().blockOrder);
@@ -3591,7 +3724,7 @@ function renderPanelNow() {
     if (blockDrag) { dragRenderPending = true; return; }
     const s = settings();
     if (!hasChat() && view !== 'settings') {
-        el.className = `iw-panel ${themeCls()}${s.animations === false ? ' iw-noanim' : ''}`;
+        el.className = `kb-panel ${themeCls()}${s.animations === false ? ' kb-noanim' : ''}`;
         el.lang = 'ru';
         el.innerHTML = renderPanel({ state: emptyState(), settings: s, theme: currentTheme, view: '', busy: false, status: '', mains: [], npcKeys: [], roster: null, noChat: true });
         watchHead(el);
@@ -3616,17 +3749,17 @@ function renderPanelNow() {
         || (showNpc && view === 'npc')
         || (showNpc && view.startsWith('npc:') && npcKeys.includes(view.slice(4)));
     if (!valid) view = mains.length ? 'main:' + mains[0] : (showNpc ? 'npc' : '');
-    el.className = `iw-panel ${themeCls()}${s.animations === false ? ' iw-noanim' : ''}`;
+    el.className = `kb-panel ${themeCls()}${s.animations === false ? ' kb-noanim' : ''}`;
     const keepScroll = readScroll(el);
     // анимированные стикеры ВК при загрузке: переносим живые узлы в новую разметку, иначе анимация начиналась бы заново при каждой перерисовке
-    const keepStickers = [...el.querySelectorAll('.iw-vk-st')];
+    const keepStickers = [...el.querySelectorAll('.kb-vk-st')];
     const hs = showNpc ? historySeen() : { seen: [], pending: [] };
     const seenOnly = hs.seen.filter(e => !isIgnored(e.name))
         .filter(e => !npcKeys.some(k => namesMatch(k, e.name) || rosterFind(roster(), k) === e))
         .map(e => Object.assign({}, e, { checked: !hs.pending.includes(e) }));
     el.innerHTML = renderPanel({ state, settings: s, theme: currentTheme, view, busy, busyKind, dreamBusy, shopBusy, status, avatarFor, mains, npcKeys, persona, roster: roster(), rosterBusy, seenOnly, settingsHtml: view === 'settings' ? settingsFormHtml('diary') : '', books: worldNames, picked: pickedBooks(), linked: linkedBooks, off: offBooks(), live, attrMode, attrOpen, attrMore, working: busy || rosterBusy || dreamBusy || shopBusy || !!wishBusy, wishBusy: wishBusy && wishBusy === viewKey() ? wishBusy : '', noteBusy, mobile: isPhone(), clock: safeClockView(), nextIn: nextAnalysisIn(), showcase: showcaseModel(), ignored: hasChat() ? ignoredNames() : [], giftTo, love: loveScoreInfo(), rumors: hasChat() && settings().rumors !== false ? (chatMeta().rumors || []) : null, memes: hasChat() && settings().memes !== false ? { list: chatMeta().memes || [], rerolling: [...memeRerolling], every: Math.max(1, Number(settings().memeEvery) || 6) } : null, nights: settings().dreams !== false, histOpen, carDir, spoilersOpen: hasChat() ? (chatMeta().spoilersOpen || {}) : {}, isGroup: !!ctx().groupId });
     carDir = '';
-    for (const n of el.querySelectorAll('.iw-vk-st')) {
+    for (const n of el.querySelectorAll('.kb-vk-st')) {
         const i = keepStickers.findIndex(o => o.className === n.className);
         if (i >= 0) { n.replaceWith(keepStickers[i]); keepStickers.splice(i, 1); }
     }
@@ -3640,10 +3773,10 @@ function renderPanelNow() {
 let headObs = null;
 function watchHead(el) {
     if (headObs) { headObs.disconnect(); headObs = null; }
-    const head = el && el.querySelector('.iw-head');
-    if (!head || typeof IntersectionObserver === 'undefined') { if (el) el.classList.remove('iw-head-gone'); return; }
+    const head = el && el.querySelector('.kb-head');
+    if (!head || typeof IntersectionObserver === 'undefined') { if (el) el.classList.remove('kb-head-gone'); return; }
     headObs = new IntersectionObserver(es => {
-        for (const e of es) el.classList.toggle('iw-head-gone', !e.isIntersecting);
+        for (const e of es) el.classList.toggle('kb-head-gone', !e.isIntersecting);
     }, { threshold: 0 });
     headObs.observe(head);
 }
@@ -3658,13 +3791,13 @@ let lastMasonryAt = 0;
 function masonry(el) {
     if (!el) return;
     lastMasonryAt = Date.now();
-    for (const grid of el.querySelectorAll('.iw-grid')) {
-        const kids = [...grid.children].filter(k => k.classList.contains('iw-block'));
-        const reset = () => { grid.classList.remove('iw-masonry'); for (const k of kids) { k.style.gridRowStart = ''; k.style.gridRowEnd = ''; k.style.gridColumn = ''; k.style.minHeight = ''; } };
+    for (const grid of el.querySelectorAll('.kb-grid')) {
+        const kids = [...grid.children].filter(k => k.classList.contains('kb-block'));
+        const reset = () => { grid.classList.remove('kb-masonry'); for (const k of kids) { k.style.gridRowStart = ''; k.style.gridRowEnd = ''; k.style.gridColumn = ''; k.style.minHeight = ''; } };
         if (isPhone() || kids.length < 3 || !grid.getClientRects().length || grid.getBoundingClientRect().width < 500) { reset(); continue; }
         reset();
-        grid.classList.add('iw-masonry');
-        const kind = k => (k.className.match(/iw-b-([a-z]+)/) || [])[1] || '';
+        grid.classList.add('kb-masonry');
+        const kind = k => (k.className.match(/kb-b-([a-z]+)/) || [])[1] || '';
         // высоту меряем уже на ширине одной колонки: на всю ширину блок ниже, и потом текст вылезал бы за рамку
         const rows = k => { if (k.style.gridColumn !== '1 / -1') k.style.gridColumn = k.style.gridColumn || '1'; return Math.max(1, Math.ceil((k.offsetHeight + MASONRY_GAP) / MASONRY_ROW)); };
         const col = [1, 1]; // следующая свободная строка в каждой колонке
@@ -3672,8 +3805,8 @@ function masonry(el) {
             const k = kids[i];
             // широкие блоки (во всю ширину по стилю темы или одиночки) так и остаются широкими
             const cs = getComputedStyle(k);
-            const stackable = ['life', 'nights', 'rumors', 'memes'].includes(kind(k)) && !k.classList.contains('iw-collapsed');
-            const solo = !stackable && (k.classList.contains('iw-solo') || cs.gridColumnEnd === '-1' || /span\s*2/.test(cs.gridColumnEnd) || cs.gridColumnStart === 'span 2');
+            const stackable = ['life', 'nights', 'rumors', 'memes'].includes(kind(k)) && !k.classList.contains('kb-collapsed');
+            const solo = !stackable && (k.classList.contains('kb-solo') || cs.gridColumnEnd === '-1' || /span\s*2/.test(cs.gridColumnEnd) || cs.gridColumnStart === 'span 2');
             if (solo) {
                 const at = Math.max(col[0], col[1]);
                 k.style.gridColumn = '1 / -1';
@@ -3684,7 +3817,7 @@ function masonry(el) {
                 continue;
             }
             const next = kids[i + 1];
-            const paired = next && !next.classList.contains('iw-solo') && MASONRY_PAIRS.some(([x, y]) => (kind(k) === x && kind(next) === y) || (kind(k) === y && kind(next) === x));
+            const paired = next && !next.classList.contains('kb-solo') && MASONRY_PAIRS.some(([x, y]) => (kind(k) === x && kind(next) === y) || (kind(k) === y && kind(next) === x));
             if (paired) {
                 const at = Math.max(col[0], col[1]);
                 const span = Math.max(rows(k), rows(next));
@@ -3704,10 +3837,10 @@ function masonry(el) {
             const run = [k];
             while (i + run.length < kids.length) {
                 const n = kids[i + run.length];
-                if (!['life', 'nights', 'rumors', 'memes'].includes(kind(n)) || n.classList.contains('iw-collapsed')) break;
+                if (!['life', 'nights', 'rumors', 'memes'].includes(kind(n)) || n.classList.contains('kb-collapsed')) break;
                 run.push(n);
             }
-            if (run.length >= 2 && run.length <= 8 && run.every(b => ['life', 'nights', 'rumors', 'memes'].includes(kind(b)) && !b.classList.contains('iw-collapsed'))) {
+            if (run.length >= 2 && run.length <= 8 && run.every(b => ['life', 'nights', 'rumors', 'memes'].includes(kind(b)) && !b.classList.contains('kb-collapsed'))) {
                 const h = run.map(rows);
                 let best = null;
                 for (let mask = 0; mask < (1 << run.length); mask++) {
@@ -3735,8 +3868,8 @@ function masonry(el) {
         }
         // если содержимое блока потом выросло (картинка, шрифт, новая запись) — раскладываем заново
         if (typeof ResizeObserver === 'function') {
-            if (!grid._iwRO) grid._iwRO = new ResizeObserver(list => { if (list.some(e => e.target.isConnected && Math.abs(e.target.offsetHeight - (Number(e.target.dataset.iwH) || 0)) > 4)) masonrySoon(); });
-            for (const k of kids) { k.dataset.iwH = String(k.offsetHeight); grid._iwRO.observe(k); }
+            if (!grid._kbRO) grid._kbRO = new ResizeObserver(list => { if (list.some(e => e.target.isConnected && Math.abs(e.target.offsetHeight - (Number(e.target.dataset.kbH) || 0)) > 4)) masonrySoon(); });
+            for (const k of kids) { k.dataset.kbH = String(k.offsetHeight); grid._kbRO.observe(k); }
         }
     }
 }
@@ -3805,7 +3938,7 @@ async function drawItemArt(key, i, { quiet = false } = {}) {
         await saveEditedState(st);
     } catch (err) {
         if (err && err.cancelled) return;
-        console.warn('[Внутренний мир] картинка вещи', err);
+        console.warn('[Клубок] картинка вещи', err);
         if (!quiet) notice('Картинка не нарисовалась — попробуй ещё раз');
     } finally {
         if (my === runId || artBusy) { artBusy = ''; renderAll(); }
@@ -4017,7 +4150,7 @@ async function rerollMeme(at) {
         renderInfobar();
     } catch (err) {
         if (err && err.cancelled) return;
-        console.warn('[Внутренний мир] мем', err);
+        console.warn('[Клубок] мем', err);
         notice(`${fresh ? 'Мем' : 'Другой мем'} не получился: ${String(err && err.message || err).slice(0, 160)}`);
     } finally {
         memeRerolling.delete(at);
@@ -4045,7 +4178,7 @@ function takeAchievement(raw, messageId) {
 }
 
 function safeClockView() {
-    try { return clockView(); } catch (e) { console.warn('[Внутренний мир] часы', e); return null; }
+    try { return clockView(); } catch (e) { console.warn('[Клубок] часы', e); return null; }
 }
 
 // ---------- Инфоблок внутри чата ----------
@@ -4055,7 +4188,7 @@ function safeClockView() {
 const ibOpen = new Set();
 const ibTab = new Map(); // какой герой открыт в развёрнутом инфоблоке
 const WEIGHT_RANK_IB = { deep: 3, medium: 2, light: 1 };
-const WX_KEY = 'inner_world_wx';
+const WX_KEY = 'klubok_wx';
 
 // Погода на момент сообщения: ближайшая записанная до него (или общая погода чата).
 function weatherAt(id) {
@@ -4082,7 +4215,7 @@ function infobarModelFor(id) {
                 const ev = upcoming(cal, t, people, 14).map(e => Object.assign(e, { dateText: evDateText(cal, e), inDaysText: `${e.inDays} ${daysWord(e.inDays)}` }));
                 clock = { t, time: fmtTime(t), part: partOfDay(t.h), date: cal.type === 'days' ? '' : fmtDate(cal, t), wx: weatherChip(cal, t, weatherAt(id)), today: ev.filter(e => e.inDays === 0), upcoming: ev };
             }
-        } catch (e) { console.warn('[Внутренний мир] инфоблок: часы', e); }
+        } catch (e) { console.warn('[Клубок] инфоблок: часы', e); }
     }
     const cast = [];
     const spoilersOpen = hasChat() ? (chatMeta().spoilersOpen || {}) : {};
@@ -4120,7 +4253,7 @@ function infobarModelFor(id) {
                 life: c.life ? lifeTextIb(c.life) : '',
             });
         }
-    } catch (e) { console.warn('[Внутренний мир] инфоблок: герои', e); }
+    } catch (e) { console.warn('[Клубок] инфоблок: герои', e); }
     // что изменилось в дневнике после этого ответа (сравнение с записью до него)
     const changes = [];
     try {
@@ -4151,7 +4284,7 @@ function infobarModelFor(id) {
                 if ((c.lifeLog || []).length > (o.lifeLog || []).length) changes.push({ who, kind: 'life', sign: '~', text: (c.lifeLog[c.lifeLog.length - 1] || {}).why || 'взгляды на брак и детей' });
             }
         }
-    } catch (e) { console.warn('[Внутренний мир] инфоблок: изменения', e); }
+    } catch (e) { console.warn('[Клубок] инфоблок: изменения', e); }
     const show = { time: s.ibTime, date: s.ibDate, weather: s.ibWeather && s.weather !== false, events: s.ibEvents, moods: s.ibMoods };
     for (const f of ['Wants', 'Fears', 'Attitude', 'Night', 'Soon', 'Feels', 'Dream', 'Traits', 'Life', 'Rumor', 'Meme']) show[f.toLowerCase()] = !!s['ib' + f];
     if (s.modules && s.modules.dream === false) show.dream = false;
@@ -4212,7 +4345,7 @@ function rememberTypes(state) {
         const names = Object.keys(cache);
         if (names.length > 300) names.sort((a, b) => (cache[a].at || 0) - (cache[b].at || 0)).slice(0, names.length - 300).forEach(n => delete cache[n]);
         if (changed) { s.typeCache = cache; saveSettings(); }
-    } catch (e) { console.warn('[Внутренний мир] типы личности', e); }
+    } catch (e) { console.warn('[Клубок] типы личности', e); }
 }
 
 function typeHintsFor(names) {
@@ -4271,9 +4404,9 @@ function renderInfobar() {
     const s = settings();
     const chatEl = document.getElementById('chat');
     if (!chatEl) return;
-    document.getElementById('iw_infobar')?.remove(); // старая плашка над чатом
+    document.getElementById('kb_infobar')?.remove(); // старая плашка над чатом
     const on = s.enabled && s.infobar !== false && hasChat();
-    if (!on) { chatEl.querySelectorAll('.iw-ib-host').forEach(el => el.remove()); return; }
+    if (!on) { chatEl.querySelectorAll('.kb-ib-host').forEach(el => el.remove()); return; }
     const chat = ctx().chat || [];
     const lastBot = lastBotMessageId();
     // общая часть подписи: если у сообщения не поменялись ни записи дневника до него, ни часы, ни настройки —
@@ -4287,7 +4420,7 @@ function renderInfobar() {
     const lastOnly = s.infobarWhere === 'last';
     let targets;
     if (lastOnly) {
-        for (const oldHost of chatEl.querySelectorAll('.iw-ib-host')) {
+        for (const oldHost of chatEl.querySelectorAll('.kb-ib-host')) {
             const mEl = oldHost.closest('.mes');
             const mid = mEl ? Number(mEl.getAttribute('mesid')) : -1;
             if (mid !== lastBot || !chat[mid] || chat[mid].is_user || isIgnoredChatMessage(chat[mid])) {
@@ -4348,7 +4481,7 @@ function renderInfobar() {
     for (const el of targets) {
         const id = Number(el.getAttribute('mesid'));
         const mes = chat[id];
-        let host = el.querySelector(':scope .iw-ib-host');
+        let host = el.querySelector(':scope .kb-ib-host');
         const want = mes && !mes.is_user && !isIgnoredChatMessage(mes) && (!lastOnly || id === lastBot);
         if (!want) {
             if (host) {
@@ -4361,7 +4494,7 @@ function renderInfobar() {
         if (!anchor) continue;
         if (!host) {
             host = document.createElement('div');
-            host.className = 'iw-ib-host';
+            host.className = 'kb-ib-host';
             const root = host.attachShadow({ mode: 'open' });
             const sheet = getSharedUiSheet();
             if (sheet && 'adoptedStyleSheets' in root) {
@@ -4374,27 +4507,27 @@ function renderInfobar() {
                 if ('adoptedStyleSheets' in root) pendingInfobarRoots.add(root);
             }
             const wrap = document.createElement('div');
-            wrap.className = 'iw-ib-wrap';
+            wrap.className = 'kb-ib-wrap';
             root.appendChild(wrap);
             const toggle = e => {
                 if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
-                const tabEl = e.composedPath().find(n => n.dataset && n.dataset.iwIbTab);
+                const tabEl = e.composedPath().find(n => n.dataset && n.dataset.kbIbTab);
                 if (tabEl) {
                     e.preventDefault();
                     e.stopPropagation();
                     const mid = Number(host.closest('.mes')?.getAttribute('mesid'));
-                    ibTab.set(mid, tabEl.dataset.iwIbTab);
+                    ibTab.set(mid, tabEl.dataset.kbIbTab);
                     renderInfobar();
                     return;
                 }
-                const go = e.composedPath().find(n => n.dataset && n.dataset.iwIbOpen);
+                const go = e.composedPath().find(n => n.dataset && n.dataset.kbIbOpen);
                 if (go) {
                     e.preventDefault();
                     e.stopPropagation();
-                    openDiaryAt(go.dataset.iwIbOpen);
+                    openDiaryAt(go.dataset.kbIbOpen);
                     return;
                 }
-                if (!e.composedPath().some(n => n.classList && n.classList.contains('iw-ib-bar'))) return;
+                if (!e.composedPath().some(n => n.classList && n.classList.contains('kb-ib-bar'))) return;
                 e.preventDefault();
                 e.stopPropagation();
                 const mid = Number(host.closest('.mes')?.getAttribute('mesid'));
@@ -4417,8 +4550,8 @@ function renderInfobar() {
         if (old && old.length === sig.length && old.every((v, i) => v === sig[i])) continue;
         ibSigs.set(host, sig);
         const html = renderInfobarHtml(infobarModelFor(id), currentTheme, ibOpen.has(id), ibTab.get(id) || '');
-        const wrap = host.shadowRoot.querySelector('.iw-ib-wrap');
-        wrap.className = `iw-ib-wrap iw-ib-in ${themeCls()}${s.animations === false ? ' iw-noanim' : ''}`;
+        const wrap = host.shadowRoot.querySelector('.kb-ib-wrap');
+        wrap.className = `kb-ib-wrap kb-ib-in ${themeCls()}${s.animations === false ? ' kb-noanim' : ''}`;
         host.hidden = !html;
         if (wrap.dataset.html !== html) {
             wrap.innerHTML = html;
@@ -4441,30 +4574,30 @@ if (PHONE_QUERY) {
 // На компьютере листается тело дневника, на телефоне — вся страница дневника целиком: запоминаем обе прокрутки.
 // Живой листок тоже листается: если читатель был внизу списка (или только открыл), держим его на последних строках.
 function readScroll(el) {
-    const lv = el?.querySelector('.iw-live-scroll');
+    const lv = el?.querySelector('.kb-live-scroll');
     return {
-        body: el?.querySelector('.iw-body')?.scrollTop || 0,
-        book: el?.querySelector('.iw-book')?.scrollTop || 0,
+        body: el?.querySelector('.kb-body')?.scrollTop || 0,
+        book: el?.querySelector('.kb-book')?.scrollTop || 0,
         live: lv ? lv.scrollTop : null,
         liveEnd: lv ? lv.scrollTop + lv.clientHeight >= lv.scrollHeight - 12 : true,
     };
 }
 
 function writeScroll(el, keep) {
-    const body = el?.querySelector('.iw-body');
-    const book = el?.querySelector('.iw-book');
+    const body = el?.querySelector('.kb-body');
+    const book = el?.querySelector('.kb-book');
     if (body) body.scrollTop = keep.body;
     if (book) book.scrollTop = keep.book;
     fitLiveCard(el);
-    const lv = el?.querySelector('.iw-live-scroll');
+    const lv = el?.querySelector('.kb-live-scroll');
     if (lv) lv.scrollTop = keep.liveEnd !== false || keep.live == null ? lv.scrollHeight : keep.live;
 }
 
 // Листок не выше видимой части дневника: всё, что не влезло, листается внутри него.
 function fitLiveCard(el) {
-    const card = el?.querySelector('.iw-live-card');
-    const body = el?.querySelector('.iw-body');
-    const book = el?.querySelector('.iw-book');
+    const card = el?.querySelector('.kb-live-card');
+    const body = el?.querySelector('.kb-body');
+    const book = el?.querySelector('.kb-book');
     if (!card || !body || !book) return;
     const top = card.getBoundingClientRect().top;
     const bottom = Math.min(body.getBoundingClientRect().bottom, book.getBoundingClientRect().bottom);
@@ -4473,11 +4606,11 @@ function fitLiveCard(el) {
 }
 
 function renderAll() {
-    const fab = document.getElementById('iw_fab');
-    if (fab) fab.classList.toggle('iw-noanim', settings().animations === false);
+    const fab = document.getElementById('kb_fab');
+    if (fab) fab.classList.toggle('kb-noanim', settings().animations === false);
     renderPanelNow();
-    try { renderDiagAll(); } catch (e) { console.warn('[Внутренний мир] теги', e); }
-    try { renderInfobar(); } catch (e) { console.warn('[Внутренний мир] инфоблок', e); }
+    try { renderDiagAll(); } catch (e) { console.warn('[Клубок] теги', e); }
+    try { renderInfobar(); } catch (e) { console.warn('[Клубок] инфоблок', e); }
 }
 
 async function openPanel() {
@@ -4508,14 +4641,14 @@ function fitPanel() {
 
 // Выпадающие окна в шапке и часах (валюта, звук, лорбуки, месяц/часы/минуты) никогда не уезжают за края экрана или книги.
 function fitOpenPopup(d) {
-    if (!d || !d.matches || !d.matches('details.iw-wallet, details.iw-vol, details.iw-books, details.iw-pick')) return;
-    const menu = d.querySelector(':scope > .iw-wallet-info, :scope > .iw-wallet-list, :scope > .iw-vol-menu, :scope > .iw-books-menu, :scope > .iw-pick-list');
+    if (!d || !d.matches || !d.matches('details.kb-wallet, details.kb-vol, details.kb-books, details.kb-pick')) return;
+    const menu = d.querySelector(':scope > .kb-wallet-info, :scope > .kb-wallet-list, :scope > .kb-vol-menu, :scope > .kb-books-menu, :scope > .kb-pick-list');
     if (!menu) return;
     menu.style.transform = '';
     menu.style.maxWidth = '';
     if (!d.open) return;
     const vw = Math.min(window.innerWidth || 9999, document.documentElement.clientWidth || 9999);
-    const book = panelEl()?.querySelector('.iw-book');
+    const book = panelEl()?.querySelector('.kb-book');
     const br = book ? book.getBoundingClientRect() : { left: 0, right: vw };
     const minL = Math.max(8, br.left + 6);
     const maxR = Math.min(vw - 8, br.right - 6);
@@ -4548,22 +4681,22 @@ function closePanel() {
 // buttons: [{ text, value, kind: 'main' | 'danger' | '' }]; input — подпись и значение поля; Esc и клик мимо — отмена (null).
 // Подтверждение перед любым удалением в дневнике
 async function confirmDelete(what, note = '') {
-    const ok = await iwDialog({ title: 'Точно удалить?', html: `<p class="iw-modal-text">${what ? `«${esc(String(what).slice(0, 120))}» пропадёт из дневника.` : 'Запись пропадёт из дневника.'}${note ? ` ${esc(note)}` : ''}</p>`, buttons: [{ text: 'Удалить', value: true, kind: 'danger' }, { text: 'Отмена', value: null }] });
+    const ok = await kbDialog({ title: 'Точно удалить?', html: `<p class="kb-modal-text">${what ? `«${esc(String(what).slice(0, 120))}» пропадёт из дневника.` : 'Запись пропадёт из дневника.'}${note ? ` ${esc(note)}` : ''}</p>`, buttons: [{ text: 'Удалить', value: true, kind: 'danger' }, { text: 'Отмена', value: null }] });
     return !!ok;
 }
 
-function iwDialog({ title = '', text = '', html = '', input = null, withExtra = false, buttons = [{ text: 'Хорошо', value: true, kind: 'main' }, { text: 'Отмена', value: null }], onReady = null } = {}) {
+function kbDialog({ title = '', text = '', html = '', input = null, withExtra = false, buttons = [{ text: 'Хорошо', value: true, kind: 'main' }, { text: 'Отмена', value: null }], onReady = null } = {}) {
     return new Promise(resolve => {
         const root = ui();
         const wrap = document.createElement('div');
-        wrap.className = `iw-modal ${themeCls()}${settings().animations === false ? ' iw-noanim' : ''}`;
+        wrap.className = `kb-modal ${themeCls()}${settings().animations === false ? ' kb-noanim' : ''}`;
         wrap.innerHTML = `
-<div class="iw-modal-back"></div>
-<div class="iw-modal-paper"><span class="iw-tape" aria-hidden="true"></span><div class="iw-modal-card iw-block" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-  ${title ? `<div class="iw-modal-title iw-label">${esc(title)}</div>` : ''}
-  ${text ? `<p class="iw-modal-text">${esc(text)}</p>` : ''}${html}
-  ${input ? `<label class="iw-modal-field${input.inline ? ' iw-modal-field-inline' : ''}"><span class="iw-muted">${esc(input.label || '')}</span><input type="text" class="iw-modal-input" value="${esc(input.value || '')}" placeholder="${esc(input.placeholder || '')}" autocomplete="off"></label>` : ''}
-  <div class="iw-modal-btns">${buttons.map((b, i) => `<button type="button" class="iw-btn iw-modal-btn${b.kind ? ' iw-modal-' + b.kind : ''}" data-i="${i}">${esc(b.text)}</button>`).join('')}</div>
+<div class="kb-modal-back"></div>
+<div class="kb-modal-paper"><span class="kb-tape" aria-hidden="true"></span><div class="kb-modal-card kb-block" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+  ${title ? `<div class="kb-modal-title kb-label">${esc(title)}</div>` : ''}
+  ${text ? `<p class="kb-modal-text">${esc(text)}</p>` : ''}${html}
+  ${input ? `<label class="kb-modal-field${input.inline ? ' kb-modal-field-inline' : ''}"><span class="kb-muted">${esc(input.label || '')}</span><input type="text" class="kb-modal-input" value="${esc(input.value || '')}" placeholder="${esc(input.placeholder || '')}" autocomplete="off"></label>` : ''}
+  <div class="kb-modal-btns">${buttons.map((b, i) => `<button type="button" class="kb-btn kb-modal-btn${b.kind ? ' kb-modal-' + b.kind : ''}" data-i="${i}">${esc(b.text)}</button>`).join('')}</div>
 </div></div>`;
         const panelOpen = isOpen();
         raiseLayer(true);
@@ -4580,7 +4713,7 @@ function iwDialog({ title = '', text = '', html = '', input = null, withExtra = 
             if (Math.abs(r2.left) > 1) wrap.style.left = (-Math.round(r2.left)) + 'px';
             if (Math.abs(r2.top) > 1) wrap.style.top = (-Math.round(r2.top)) + 'px';
         }
-        const field = wrap.querySelector('input.iw-modal-input');
+        const field = wrap.querySelector('input.kb-modal-input');
         const done = v => {
             document.removeEventListener('keydown', onKey, true);
             wrap.remove();
@@ -4591,7 +4724,7 @@ function iwDialog({ title = '', text = '', html = '', input = null, withExtra = 
             const b = buttons[i];
             if (!b) return done(null);
             const extra = {};
-            for (const x of wrap.querySelectorAll('[data-iw-dlg]')) extra[x.dataset.iwDlg] = x.value;
+            for (const x of wrap.querySelectorAll('[data-kb-dlg]')) extra[x.dataset.kbDlg] = x.value;
             done((input || withExtra) ? (b.value === null || b.value === undefined ? null : { value: b.value, input: field ? field.value : '', extra }) : b.value);
         };
         const onKey = ev => {
@@ -4600,12 +4733,12 @@ function iwDialog({ title = '', text = '', html = '', input = null, withExtra = 
         };
         document.addEventListener('keydown', onKey, true);
         wrap.addEventListener('click', ev => {
-            const b = ev.target.closest('.iw-modal-btn');
+            const b = ev.target.closest('.kb-modal-btn');
             if (b) return pick(Number(b.dataset.i));
-            if (ev.target.classList.contains('iw-modal-back')) done(null);
+            if (ev.target.classList.contains('kb-modal-back')) done(null);
         });
         if (typeof onReady === 'function') try { onReady(wrap, field); } catch { /* без доп. полей */ }
-        setTimeout(() => (field || wrap.querySelector('.iw-modal-main') || wrap.querySelector('.iw-modal-btn')).focus(), 30);
+        setTimeout(() => (field || wrap.querySelector('.kb-modal-main') || wrap.querySelector('.kb-modal-btn')).focus(), 30);
     });
 }
 
@@ -4628,12 +4761,12 @@ async function pickMainsDialog(r) {
     }
     const pre = (Array.isArray(r.pickedMain) && r.pickedMain.length ? r.pickedMain : (r.main || []).map(nm)).filter(Boolean);
     const sel = new Set(pre);
-    const html = `<p class="iw-modal-text">Это мультибот. Отметь героев, которых ведёт карточка: они будут на главной странице, остальные уйдут в НПС. Любого можно сделать главным героем и наоборот.</p>
-<div class="iw-mainpick" role="group" aria-label="Главные герои">${names.map(n => `<button type="button" class="iw-mainpick-chip${sel.has(n) ? ' on' : ''}" data-n="${esc(n)}" aria-pressed="${sel.has(n)}">${esc(n)}</button>`).join('')}</div>`;
-    const res = await iwDialog({
+    const html = `<p class="kb-modal-text">Это мультибот. Отметь героев, которых ведёт карточка: они будут на главной странице, остальные уйдут в НПС. Любого можно сделать главным героем и наоборот.</p>
+<div class="kb-mainpick" role="group" aria-label="Главные герои">${names.map(n => `<button type="button" class="kb-mainpick-chip${sel.has(n) ? ' on' : ''}" data-n="${esc(n)}" aria-pressed="${sel.has(n)}">${esc(n)}</button>`).join('')}</div>`;
+    const res = await kbDialog({
         title: 'Кто здесь главные герои?', html,
         buttons: [{ text: 'Готово', value: 'ok', kind: 'main' }, { text: 'Отмена', value: null }],
-        onReady: w => w.querySelector('.iw-mainpick').addEventListener('click', e => {
+        onReady: w => w.querySelector('.kb-mainpick').addEventListener('click', e => {
             const b = e.target.closest('[data-n]');
             if (!b) return;
             const on = !b.classList.contains('on');
@@ -4659,10 +4792,10 @@ async function pickMainsDialog(r) {
 }
 
 function raiseLayer(on) {
-    const host = document.getElementById('iw_host');
+    const host = document.getElementById('kb_host');
     if (host) {
         host.style.setProperty('z-index', on ? '2147483150' : '3050', 'important');
-        host.dataset.iwOpen = on ? '1' : '0';
+        host.dataset.kbOpen = on ? '1' : '0';
     }
 }
 
@@ -4673,11 +4806,11 @@ function togglePanel() {
 
 // В настройках на кнопке списка лорбуков — «Отмечено: N из M»; обновляем на месте.
 function updateBooksCount(el) {
-    const wrap = el.closest('.iw-books-wide');
-    const text = wrap && wrap.querySelector('.iw-books-field-text');
+    const wrap = el.closest('.kb-books-wide');
+    const text = wrap && wrap.querySelector('.kb-books-field-text');
     if (!text) return;
-    const all = wrap.querySelectorAll('.iw-book-opt').length;
-    const on = wrap.querySelectorAll('.iw-book-opt.on').length;
+    const all = wrap.querySelectorAll('.kb-book-opt').length;
+    const on = wrap.querySelectorAll('.kb-book-opt.on').length;
     text.textContent = `Отмечено: ${on} из ${all}`;
 }
 
@@ -4688,43 +4821,43 @@ function writeSound() {
 
 async function onPanelClick(e) {
     // всплывающие меню (кошелёк, звук, лорбуки) закрываются, если нажать мимо них
-    for (const d of panelEl().querySelectorAll('details.iw-wallet[open], details.iw-vol[open], details.iw-books[open], details.iw-clock[open], details.iw-pick[open]')) {
+    for (const d of panelEl().querySelectorAll('details.kb-wallet[open], details.kb-vol[open], details.kb-books[open], details.kb-clock[open], details.kb-pick[open]')) {
         if (d.contains(e.target)) continue;
         d.open = false;
-        if (d.classList.contains('iw-clock')) { clockOpen = false; clockDraft = null; clockMonth = null; }
+        if (d.classList.contains('kb-clock')) { clockOpen = false; clockDraft = null; clockMonth = null; }
     }
     // свернуть / развернуть блок: стрелка или заголовок; свёрнутый — кликом в любом его месте
     // сворачивается только кнопкой «−/+» (заголовок занят ручкой перетаскивания)
-    const fold = e.target.closest('button[data-iw-fold]');
+    const fold = e.target.closest('button[data-kb-fold]');
     if (fold) {
         const s0 = settings();
-        const k = fold.dataset.iwFold;
+        const k = fold.dataset.kbFold;
         s0.collapsed = Object.assign({}, s0.collapsed, { [k]: !(s0.collapsed && s0.collapsed[k]) });
         if (!s0.collapsed[k]) delete s0.collapsed[k];
         saveSettings();
         return renderAll();
     }
-    const attrSum = e.target.closest('summary.iw-attr-add');
+    const attrSum = e.target.closest('summary.kb-attr-add');
     if (attrSum) attrOpen = !attrSum.parentElement.open;
     // листок часов и раздел «Календарь» помнят, раскрыты ли они, между перерисовками
-    const clockSum = e.target.closest('summary.iw-clock-bar');
+    const clockSum = e.target.closest('summary.kb-clock-bar');
     if (clockSum) clockOpen = !clockSum.parentElement.open;
-    const calSum = e.target.closest('.iw-clock-cal > summary');
+    const calSum = e.target.closest('.kb-clock-cal > summary');
     if (calSum) clockCalOpen = !calSum.parentElement.open;
     // день рождения, тип личности, темперамент и стикер «Спойлер» — своя кнопка внутри карточки, карточку при этом не открываем
-    const bornTag = e.target.closest('[data-iw-born], [data-iw-ptype], [data-iw-temper], [data-iw-npcx], [data-iw-cheat], [data-iw-peel], [data-iw-repeel]');
+    const bornTag = e.target.closest('[data-kb-born], [data-kb-ptype], [data-kb-temper], [data-kb-npcx], [data-kb-cheat], [data-kb-peel], [data-kb-repeel]');
     const t = bornTag && bornTag.tagName !== 'BUTTON' ? bornTag : e.target.closest('button');
     if (bornTag) { e.preventDefault(); e.stopPropagation(); }
     if (!t) return;
     const s = settings();
-    if (t.dataset.iwPeel) {
-        const id = t.dataset.iwPeel;
+    if (t.dataset.kbPeel) {
+        const id = t.dataset.kbPeel;
         const meta = chatMeta();
         meta.spoilersOpen = Object.assign({}, meta.spoilersOpen, { [id]: true });
         ctx().saveMetadataDebounced?.();
-        const box = t.closest('.iw-spoiler');
+        const box = t.closest('.kb-spoiler');
         if (box && s.animations !== false) {
-            box.classList.add('iw-peeling');
+            box.classList.add('kb-peeling');
             setTimeout(() => { renderPanelNow(); renderInfobar(); }, 260);
             return;
         }
@@ -4732,8 +4865,8 @@ async function onPanelClick(e) {
         renderInfobar();
         return;
     }
-    if (t.dataset.iwRepeel) {
-        const id = t.dataset.iwRepeel;
+    if (t.dataset.kbRepeel) {
+        const id = t.dataset.kbRepeel;
         const meta = chatMeta();
         if (meta.spoilersOpen) {
             const next = Object.assign({}, meta.spoilersOpen);
@@ -4745,20 +4878,20 @@ async function onPanelClick(e) {
         renderInfobar();
         return;
     }
-    if (t.classList.contains('iw-close')) return closePanel();
-    if (t.classList.contains('iw-gear')) {
+    if (t.classList.contains('kb-close')) return closePanel();
+    if (t.classList.contains('kb-gear')) {
         view = view === 'settings' ? lastView || '' : (lastView = view, 'settings');
         return renderPanelNow();
     }
-    if (t.dataset.iwAction) return onSettingsAction(t.dataset.iwAction, t);
-    if (t.dataset.iwLang) return setLanguage(t.dataset.iwLang);
-    if (t.classList.contains('iw-anim')) {
+    if (t.dataset.kbAction) return onSettingsAction(t.dataset.kbAction, t);
+    if (t.dataset.kbLang) return setLanguage(t.dataset.kbLang);
+    if (t.classList.contains('kb-anim')) {
         s.animations = s.animations === false;
         saveSettings();
         syncSettingsForm();
         return renderAll();
     }
-    if (t.classList.contains('iw-popups')) {
+    if (t.classList.contains('kb-popups')) {
         s.popups = s.popups === false;
         s.toasts = s.popups;
         saveSettings();
@@ -4769,13 +4902,13 @@ async function onPanelClick(e) {
         if (s.popups) showEvent({ type: 'note', who: 'Дневник', text: 'Всплывающие уведомления снова включены.' });
         return;
     }
-    if (t.classList.contains('iw-sound')) {
+    if (t.classList.contains('kb-sound')) {
         s.sound = s.sound === false;
         saveSettings();
         if (s.sound) playSound('trait_up', currentTheme);
         syncSettingsForm();
         // меню громкости не закрываем: обновляем его на месте
-        const vol = t.closest('.iw-vol');
+        const vol = t.closest('.kb-vol');
         if (vol && view !== 'settings') {
             vol.classList.toggle('off', !s.sound);
             t.classList.toggle('off', !s.sound);
@@ -4783,59 +4916,59 @@ async function onPanelClick(e) {
             t.innerHTML = `${iconHtml(s.sound ? 'sound' : 'mute')}<span>${s.sound ? 'Звук включён' : 'Звук выключен'}</span>`;
             const sum = vol.querySelector('summary');
             if (sum) sum.innerHTML = iconHtml(s.sound ? 'sound' : 'mute');
-            const range = vol.querySelector('[data-iw-volume]');
+            const range = vol.querySelector('[data-kb-volume]');
             if (range) range.disabled = !s.sound;
             return;
         }
         return renderAll();
     }
-    if (t.dataset.iwOrderReset !== undefined) {
+    if (t.dataset.kbOrderReset !== undefined) {
         settings().blockOrder = null;
         saveSettings();
         notice('Блоки вернулись на свои места');
         return renderAll();
     }
-    if (t.dataset.iwStop !== undefined) return stopAnalysis(t.dataset.iwStop === 'dream' ? 'Остановлено: мечта осталась прежней' : t.dataset.iwStop === 'wishes' ? 'Остановлено: желания и страхи остались прежними' : '');
-    if (t.dataset.iwAttr) return onAttrAction(t.dataset.iwAttr, t);
-    if (t.dataset.iwLifePin) return onLifeEdit(null, null);
-    if (t.dataset.iwLifeUnlock) return onLifeEdit('unlock:' + t.dataset.iwLifeUnlock, null);
-    if (t.dataset.iwVkmusic) {
+    if (t.dataset.kbStop !== undefined) return stopAnalysis(t.dataset.kbStop === 'dream' ? 'Остановлено: мечта осталась прежней' : t.dataset.kbStop === 'wishes' ? 'Остановлено: желания и страхи остались прежними' : '');
+    if (t.dataset.kbAttr) return onAttrAction(t.dataset.kbAttr, t);
+    if (t.dataset.kbLifePin) return onLifeEdit(null, null);
+    if (t.dataset.kbLifeUnlock) return onLifeEdit('unlock:' + t.dataset.kbLifeUnlock, null);
+    if (t.dataset.kbVkmusic) {
         settings().vkMusic = false;
         saveSettings();
         notice('Песня скрыта. Вернуть — в настройках, раздел «Оформление»');
         return renderAll();
     }
-    if (t.dataset.iwNpcStudy) return studyNpc(t.dataset.iwNpcStudy);
-    if (t.dataset.iwLiveHide !== undefined) {
+    if (t.dataset.kbNpcStudy) return studyNpc(t.dataset.kbNpcStudy);
+    if (t.dataset.kbLiveHide !== undefined) {
         if (live) live.hidden = true;
         return renderPanelNow();
     }
-    if (t.dataset.iwLiveShow !== undefined) {
+    if (t.dataset.kbLiveShow !== undefined) {
         if (live) { live.hidden = false; flushLivePreview(); }
         return renderPanelNow();
     }
-    if (t.dataset.iwSkipBook) {
+    if (t.dataset.kbSkipBook) {
         if (!hasChat()) return notice('Сначала открой чат с персонажем.');
-        const on = toggleOffBook(t.dataset.iwSkipBook);
+        const on = toggleOffBook(t.dataset.kbSkipBook);
         t.classList.toggle('on', on);
         t.setAttribute('aria-pressed', String(on));
         updateBooksCount(t);
         return;
     }
-    if (t.dataset.iwPickBook) {
+    if (t.dataset.kbPickBook) {
         if (!hasChat()) return notice('Сначала открой чат с персонажем.');
         // галочка ставится на месте, меню не закрывается
-        const on = togglePickedBook(t.dataset.iwPickBook);
+        const on = togglePickedBook(t.dataset.kbPickBook);
         t.classList.toggle('on', on);
         t.setAttribute('aria-pressed', String(on));
-        const menu = t.closest('.iw-books-menu');
-        const n = menu ? menu.querySelectorAll('.iw-book-opt.on:not(.linked)').length : 0;
-        const cnt = menu && menu.querySelector('.iw-books-count');
+        const menu = t.closest('.kb-books-menu');
+        const n = menu ? menu.querySelectorAll('.kb-book-opt.on:not(.linked)').length : 0;
+        const cnt = menu && menu.querySelector('.kb-books-count');
         if (cnt) cnt.textContent = n ? `ещё отмечено: ${n}` : '';
         updateBooksCount(t);
         return;
     }
-    if (t.dataset.iwPickMain) {
+    if (t.dataset.kbPickMain) {
         if (!hasChat() || ctx().groupId) return;
         if (busy || rosterBusy) return notice('Дождись окончания текущего разбора');
         const r = rawRoster(true);
@@ -4860,12 +4993,12 @@ async function onPanelClick(e) {
         }
         return;
     }
-    if (t.dataset.iwMultiToggle) {
+    if (t.dataset.kbMultiToggle) {
         if (!hasChat() || ctx().groupId) return;
         if (busy || rosterBusy) return notice('Дождись окончания текущего разбора');
         const r = rawRoster(true);
         if (!r.multi) {
-            const choice = await iwDialog({
+            const choice = await kbDialog({
                 title: 'Превратить эту карточку в мультибота?',
                 text: 'В мультиботе можно выбрать сразу несколько главных героев — их карточки встанут наверху, остальные останутся в НПС. Уже записанная информация о персонажах сохранится — допишутся только недостающие блоки у новых главных героев (потом любого всегда можно перенести из НПС в главные и обратно).',
                 buttons: [
@@ -4893,7 +5026,7 @@ async function onPanelClick(e) {
             renderAll();
             return;
         }
-        const choice = await iwDialog({
+        const choice = await kbDialog({
             title: 'Вернуть в обычную карточку?',
             text: 'В обычной карточке главный герой один — персонаж карточки, остальные перейдут в НПС. Уже записанная информация сохранится — допишутся только недостающие блоки, если чего-то не хватало.',
             buttons: [
@@ -4924,14 +5057,14 @@ async function onPanelClick(e) {
         renderAll();
         return;
     }
-    if (t.dataset.iwMulti !== undefined || t.dataset.iwMainpick !== undefined || t.dataset.iwMainsave !== undefined || t.dataset.iwPromote !== undefined || t.dataset.iwDemote !== undefined) {
+    if (t.dataset.kbMulti !== undefined || t.dataset.kbMainpick !== undefined || t.dataset.kbMainsave !== undefined || t.dataset.kbPromote !== undefined || t.dataset.kbDemote !== undefined) {
         return onMultiAction(t.dataset);
     }
-    if (t.dataset.iwAnalyze) {
+    if (t.dataset.kbAnalyze) {
         if (!hasChat()) return notice('Сначала открой чат с персонажем.');
         const menu = t.closest('details');
         if (menu) menu.open = false;
-        const kind = t.dataset.iwAnalyze;
+        const kind = t.dataset.kbAnalyze;
         // первая генерация для этой карточки — сначала спрашиваем: обычный бот или мультибот
         if (!(await askCardMode())) return;
         if (kind === 'chat') {
@@ -4958,41 +5091,41 @@ async function onPanelClick(e) {
         renderAll();
         return;
     }
-    if (t.dataset.iwTheme) {
-        s.theme = t.dataset.iwTheme;
+    if (t.dataset.kbTheme) {
+        s.theme = t.dataset.kbTheme;
         saveSettings();
         refreshTheme();
         syncSettingsForm();
         return renderAll();
     }
-    if (t.dataset.iwWishes) {
+    if (t.dataset.kbWishes) {
         if (!wishBusy) writeSound();
         return regenWishes();
     }
-    if (t.dataset.iwDreamPick !== undefined) {
+    if (t.dataset.kbDreamPick !== undefined) {
         if (dreamBusy) return;
-        return pickNewDream(viewKey(), Number(t.dataset.iwDreamPick));
+        return pickNewDream(viewKey(), Number(t.dataset.kbDreamPick));
     }
-    if (t.dataset.iwDream) {
-        if (t.dataset.iwDream === 'regen' && !dreamBusy) writeSound();
-        return onDreamAction(t.dataset.iwDream);
+    if (t.dataset.kbDream) {
+        if (t.dataset.kbDream === 'regen' && !dreamBusy) writeSound();
+        return onDreamAction(t.dataset.kbDream);
     }
-    if (t.dataset.iwShop) {
+    if (t.dataset.kbShop) {
         if (!shopBusy) writeSound();
         return regenShop();
     }
-    if (t.dataset.iwWantPin !== undefined) return toggleWantPin(Number(t.dataset.iwWantPin));
-    if (t.dataset.iwShopPin) return toggleShopPin(t.dataset.iwShopPin);
-    if (t.dataset.iwWantClaimAll !== undefined) return claimAllWantRewards();
-    if (t.dataset.iwWantClaim !== undefined) return claimWantReward(Number(t.dataset.iwWantClaim));
-    if (t.dataset.iwFearCross !== undefined) return crossFear(Number(t.dataset.iwFearCross));
-    if (t.dataset.iwTrait) return onTraitAction(t.dataset.iwTrait);
-    if (t.dataset.iwCheat) return enterCheat();
-    if (t.dataset.iwBuy) return buy(t.dataset.iwBuy);
-    if (t.dataset.iwGiftto) { giftTo = t.dataset.iwGiftto; return renderPanelNow(); }
-    if (t.dataset.iwUnbuy) {
-        const i = t.dataset.iwUnbuy.indexOf(':');
-        const key = t.dataset.iwUnbuy.slice(0, i), id = t.dataset.iwUnbuy.slice(i + 1);
+    if (t.dataset.kbWantPin !== undefined) return toggleWantPin(Number(t.dataset.kbWantPin));
+    if (t.dataset.kbShopPin) return toggleShopPin(t.dataset.kbShopPin);
+    if (t.dataset.kbWantClaimAll !== undefined) return claimAllWantRewards();
+    if (t.dataset.kbWantClaim !== undefined) return claimWantReward(Number(t.dataset.kbWantClaim));
+    if (t.dataset.kbFearCross !== undefined) return crossFear(Number(t.dataset.kbFearCross));
+    if (t.dataset.kbTrait) return onTraitAction(t.dataset.kbTrait);
+    if (t.dataset.kbCheat) return enterCheat();
+    if (t.dataset.kbBuy) return buy(t.dataset.kbBuy);
+    if (t.dataset.kbGiftto) { giftTo = t.dataset.kbGiftto; return renderPanelNow(); }
+    if (t.dataset.kbUnbuy) {
+        const i = t.dataset.kbUnbuy.indexOf(':');
+        const key = t.dataset.kbUnbuy.slice(0, i), id = t.dataset.kbUnbuy.slice(i + 1);
         const st = currentState();
         const ch = st.characters[key];
         const back = cancelReward(ch, id, st);
@@ -5002,60 +5135,60 @@ async function onPanelClick(e) {
         notice(`«${(ch && ch.name) || ''}»: отменено, вернулось ${back} ${plural(back, 'монета', 'монеты', 'монет')}.`);
         return renderAll();
     }
-    if (t.dataset.iwModSet) {
+    if (t.dataset.kbModSet) {
         // сны, слухи, мемы, погода — переключаются из «Что вести в дневнике»
-        const k = t.dataset.iwModSet;
+        const k = t.dataset.kbModSet;
         s[k] = s[k] === false;
         saveSettings();
         syncSettingsForm();
         updateInjection();
         return renderAll();
     }
-    if (t.dataset.iwTk) {
-        const k = t.dataset.iwTk;
+    if (t.dataset.kbTk) {
+        const k = t.dataset.kbTk;
         s.toastKinds = Object.assign({}, s.toastKinds);
         if (s.toastKinds[k] === false) delete s.toastKinds[k]; else s.toastKinds[k] = false;
         saveSettings();
         syncSettingsForm();
         return renderAll();
     }
-    if (t.dataset.iwMod) {
-        const m = t.dataset.iwMod;
+    if (t.dataset.kbMod) {
+        const m = t.dataset.kbMod;
         s.modules[m] = s.modules[m] === false;
         saveSettings();
         syncSettingsForm();
         updateInjection();
         return renderAll();
     }
-    if (t.dataset.iwView) {
-        carDir = t.dataset.iwCardir || '';
-        const next = t.dataset.iwView === 'back' ? (viewBefore || '') : t.dataset.iwView;
+    if (t.dataset.kbView) {
+        carDir = t.dataset.kbCardir || '';
+        const next = t.dataset.kbView === 'back' ? (viewBefore || '') : t.dataset.kbView;
         if (next === 'showcase' && view !== 'showcase') { viewBefore = view; caseSel = ''; seenAchievements(); }
         view = next;
         writeScroll(panelEl(), { body: 0, book: 0 });
         return renderPanelNow();
     }
-    if (t.dataset.iwStudy) {
+    if (t.dataset.kbStudy) {
         if (!(await askCardMode())) return;
         if (!rosterBusy && !busy) writeSound();
         return studyLore({ mode: 'lore' });
     }
-    if (t.dataset.iwTok) {
+    if (t.dataset.kbTok) {
         // токены: готовое значение из меню
-        const i = t.dataset.iwTok.indexOf(':');
-        setTokens(t.dataset.iwTok.slice(0, i), t.dataset.iwTok.slice(i + 1));
+        const i = t.dataset.kbTok.indexOf(':');
+        setTokens(t.dataset.kbTok.slice(0, i), t.dataset.kbTok.slice(i + 1));
         return;
     }
-    if (t.dataset.iwQuick) return onQuickSetting(t.dataset.iwQuick);
-    if (t.dataset.iwQuickOpen) return openSettingsAt(t.dataset.iwQuickOpen);
-    if (t.dataset.iwCaseview) {
-        settings().caseView = t.dataset.iwCaseview === 'grid' ? 'grid' : 'list';
+    if (t.dataset.kbQuick) return onQuickSetting(t.dataset.kbQuick);
+    if (t.dataset.kbQuickOpen) return openSettingsAt(t.dataset.kbQuickOpen);
+    if (t.dataset.kbCaseview) {
+        settings().caseView = t.dataset.kbCaseview === 'grid' ? 'grid' : 'list';
         saveSettings();
         return renderPanelNow();
     }
-    if (t.dataset.iwArtAll) return drawAllArt(t.dataset.iwArtAll);
-    if (t.dataset.iwMemeDel) {
-        const at = Number(t.dataset.iwMemeDel);
+    if (t.dataset.kbArtAll) return drawAllArt(t.dataset.kbArtAll);
+    if (t.dataset.kbMemeDel) {
+        const at = Number(t.dataset.kbMemeDel);
         const meta = chatMeta();
         const m = (meta.memes || []).find(x => x.at === at);
         if (!m || !(await confirmDelete(memePlain(m) || 'мем'))) return;
@@ -5063,9 +5196,9 @@ async function onPanelClick(e) {
         ctx().saveMetadataDebounced?.();
         return renderAll();
     }
-    if (t.dataset.iwMemeAgain) return rerollMeme(t.dataset.iwMemeAgain === 'new' ? 'new' : Number(t.dataset.iwMemeAgain));
-    if (t.dataset.iwRumorDel) {
-        const id = decodeURIComponent(t.dataset.iwRumorDel);
+    if (t.dataset.kbMemeAgain) return rerollMeme(t.dataset.kbMemeAgain === 'new' ? 'new' : Number(t.dataset.kbMemeAgain));
+    if (t.dataset.kbRumorDel) {
+        const id = decodeURIComponent(t.dataset.kbRumorDel);
         const meta = chatMeta();
         const r = (meta.rumors || []).find(x => String(x.at || x.text) === id);
         if (!r || !(await confirmDelete(r.text))) return;
@@ -5074,38 +5207,38 @@ async function onPanelClick(e) {
         updateInjection();
         return renderAll();
     }
-    if (t.dataset.iwArt) {
-        const at = t.dataset.iwArt.lastIndexOf(':');
-        const k = t.dataset.iwArt.slice(0, at), i = t.dataset.iwArt.slice(at + 1);
+    if (t.dataset.kbArt) {
+        const at = t.dataset.kbArt.lastIndexOf(':');
+        const k = t.dataset.kbArt.slice(0, at), i = t.dataset.kbArt.slice(at + 1);
         drawItemArt(k, i.startsWith('b') ? i : Number(i));
         return;
     }
-    if (t.dataset.iwAchdel) {
+    if (t.dataset.kbAchdel) {
         const meta = chatMeta();
-        const a0 = (meta.achList || []).find(x => x.id === t.dataset.iwAchdel);
+        const a0 = (meta.achList || []).find(x => x.id === t.dataset.kbAchdel);
         if (!(await confirmDelete(a0 && a0.title, 'Достижение уйдёт с витрины.'))) return;
-        meta.achList = (meta.achList || []).filter(x => x.id !== t.dataset.iwAchdel);
+        meta.achList = (meta.achList || []).filter(x => x.id !== t.dataset.kbAchdel);
         ctx().saveMetadataDebounced?.();
         caseSel = '';
         return renderPanelNow();
     }
-    if (t.dataset.iwCase) {
-        caseSel = caseSel === t.dataset.iwCase ? '' : t.dataset.iwCase;
+    if (t.dataset.kbCase) {
+        caseSel = caseSel === t.dataset.kbCase ? '' : t.dataset.kbCase;
         return renderPanelNow();
     }
-    if (t.dataset.iwClock === 'evmore') {
+    if (t.dataset.kbClock === 'evmore') {
         e.preventDefault();
         clockEvOpen = !clockEvOpen;
         return renderPanelNow();
     }
-    if (t.dataset.iwClock) {
+    if (t.dataset.kbClock) {
         e.preventDefault();
-        return onClockAction(t.dataset.iwClock);
+        return onClockAction(t.dataset.kbClock);
     }
-    if (t.dataset.iwPtype || t.dataset.iwTemper) {
-        const isPtype = !!t.dataset.iwPtype;
+    if (t.dataset.kbPtype || t.dataset.kbTemper) {
+        const isPtype = !!t.dataset.kbPtype;
         const kind = isPtype ? 'ptype' : 'temper';
-        const key = isPtype ? t.dataset.iwPtype : t.dataset.iwTemper;
+        const key = isPtype ? t.dataset.kbPtype : t.dataset.kbTemper;
         const state = currentState();
         const ch = state.characters[key];
         if (!ch) return;
@@ -5131,10 +5264,10 @@ async function onPanelClick(e) {
                     + `<option value="${cd}-T"${curVal === `${cd}-T` ? ' selected' : ''}>${cd}-T · ${esc(PTYPES[cd])} (${byG(PTYPE_TAIL.T, g)[0]})</option>`
                 ).join('')}</optgroup>`;
             }).join('');
-            selHtml = `<label class="iw-modal-field"><span class="iw-muted">Тип личности (16 типов)</span><select class="iw-modal-input iw-modal-select" data-iw-dlg="ptype"><option value=""${!curVal ? ' selected' : ''}>${esc(autoLabel)}</option>${bare}${grpOpts}</select></label><p class="iw-modal-preview iw-muted" data-iw-preview></p>`;
+            selHtml = `<label class="kb-modal-field"><span class="kb-muted">Тип личности (16 типов)</span><select class="kb-modal-input kb-modal-select" data-kb-dlg="ptype"><option value=""${!curVal ? ' selected' : ''}>${esc(autoLabel)}</option>${bare}${grpOpts}</select></label><p class="kb-modal-preview kb-muted" data-kb-preview></p>`;
         } else {
             const tmOpts = Object.entries(TEMPERS).map(([k, v]) => `<option value="${k}"${curVal === k ? ' selected' : ''}>${esc(capW(v))}</option>`).join('');
-            selHtml = `<label class="iw-modal-field"><span class="iw-muted">Темперамент</span><select class="iw-modal-input iw-modal-select" data-iw-dlg="temper"><option value=""${!curVal ? ' selected' : ''}>${esc(autoLabel)}</option>${tmOpts}</select></label><p class="iw-modal-preview iw-muted" data-iw-preview></p>`;
+            selHtml = `<label class="kb-modal-field"><span class="kb-muted">Темперамент</span><select class="kb-modal-input kb-modal-select" data-kb-dlg="temper"><option value=""${!curVal ? ' selected' : ''}>${esc(autoLabel)}</option>${tmOpts}</select></label><p class="kb-modal-preview kb-muted" data-kb-preview></p>`;
         }
         const previewFor = v => {
             if (!v) {
@@ -5157,15 +5290,15 @@ async function onPanelClick(e) {
             }
             return byG(TEMPER_TEXT[v], g);
         };
-        const got = await iwDialog({
+        const got = await kbDialog({
             title: `${isPtype ? 'Тип личности' : 'Темперамент'}: ${ch.name}`,
             text: `Выбери ${isPtype ? 'тип личности' : 'темперамент'} из списка — описание подстроится под персонажа, а модель больше не будет его менять.`,
             html: selHtml,
             withExtra: true,
             buttons: [{ text: 'Сохранить', value: 'ok', kind: 'main' }, { text: 'Отмена', value: null }],
             onReady: wrap => {
-                const sel = wrap.querySelector(`[data-iw-dlg="${kind}"]`);
-                const prevEl = wrap.querySelector('[data-iw-preview]');
+                const sel = wrap.querySelector(`[data-kb-dlg="${kind}"]`);
+                const prevEl = wrap.querySelector('[data-kb-preview]');
                 if (!sel || !prevEl) return;
                 const syncPrev = () => { prevEl.textContent = previewFor(sel.value); };
                 syncPrev();
@@ -5188,8 +5321,8 @@ async function onPanelClick(e) {
         if (res.needNote) refreshPersonaNote(key, kind, res.value);
         return;
     }
-    if (t.dataset.iwBorn) {
-        const key = t.dataset.iwBorn;
+    if (t.dataset.kbBorn) {
+        const key = t.dataset.kbBorn;
         const state = currentState();
         const ch = state.characters[key];
         if (!ch) return;
@@ -5199,11 +5332,11 @@ async function onPanelClick(e) {
         const calNow = (() => { try { const n = clockNow(); return n && n.cal ? n.cal : null; } catch { return null; } })();
         const zOf = (d, m) => zodiacOn(calNow, d, m);
         const zNow = ch.zodiac || (ch.born && ch.born.d && ch.born.m ? zOf(ch.born.d, ch.born.m) : '');
-        const zSel = `<label class="iw-modal-field"><span class="iw-muted">Знак зодиака — если точной даты нет, дата встанет примерно, по середине знака</span><select class="iw-modal-input iw-modal-select" data-iw-dlg="zodiac"><option value="">— по дате —</option>${Object.entries(ZODIAC).map(([k, z]) => `<option value="${k}"${k === zNow ? ' selected' : ''}>${z.glyph} ${esc(z.name)}</option>`).join('')}</select></label>`;
-        const got = await iwDialog({ title: `День рождения: ${ch.name}`, text: 'Дата — 20.08.1969, просто 20.08 или только год рождения — 1969. Или возраст на сегодня по часам сцены — например 27, дальше он будет расти сам. Оставь пустым, чтобы убрать.', html: zSel, input: { label: 'Дата или возраст', value: cur, placeholder: '20.08.1969' }, buttons: [{ text: 'Сохранить', value: 'ok', kind: 'main' }, { text: 'Отмена', value: null }],
+        const zSel = `<label class="kb-modal-field"><span class="kb-muted">Знак зодиака — если точной даты нет, дата встанет примерно, по середине знака</span><select class="kb-modal-input kb-modal-select" data-kb-dlg="zodiac"><option value="">— по дате —</option>${Object.entries(ZODIAC).map(([k, z]) => `<option value="${k}"${k === zNow ? ' selected' : ''}>${z.glyph} ${esc(z.name)}</option>`).join('')}</select></label>`;
+        const got = await kbDialog({ title: `День рождения: ${ch.name}`, text: 'Дата — 20.08.1969, просто 20.08 или только год рождения — 1969. Или возраст на сегодня по часам сцены — например 27, дальше он будет расти сам. Оставь пустым, чтобы убрать.', html: zSel, input: { label: 'Дата или возраст', value: cur, placeholder: '20.08.1969' }, buttons: [{ text: 'Сохранить', value: 'ok', kind: 'main' }, { text: 'Отмена', value: null }],
             onReady: (wrap, field) => {
                 // выбрала знак — дата подстраивается: середина знака, год сохраняется
-                const sel = wrap.querySelector('[data-iw-dlg="zodiac"]');
+                const sel = wrap.querySelector('[data-kb-dlg="zodiac"]');
                 if (!sel || !field) return;
                 sel.addEventListener('change', () => {
                     const mid = zodiacMidOn(calNow, sel.value);
@@ -5264,10 +5397,10 @@ async function onPanelClick(e) {
         notice(ch.born ? `${ch.name}: ${bornText(ch.born, calNow)}` : `${ch.name}: дата рождения убрана`);
         return renderAll();
     }
-    if (t.dataset.iwDead) {
+    if (t.dataset.kbDead) {
         // игрок сам отмечает: персонажа нет в живых — или он всё-таки жив
-        const i = t.dataset.iwDead.lastIndexOf(':');
-        const key = t.dataset.iwDead.slice(0, i), dead = t.dataset.iwDead.slice(i + 1) === '1';
+        const i = t.dataset.kbDead.lastIndexOf(':');
+        const key = t.dataset.kbDead.slice(0, i), dead = t.dataset.kbDead.slice(i + 1) === '1';
         const state = currentState();
         const ch = state.characters[key];
         if (!ch) return;
@@ -5279,10 +5412,10 @@ async function onPanelClick(e) {
         notice(dead ? `${ch.name}: нет в живых` : `${ch.name}: снова среди живых — заполнится при следующем разборе`);
         return renderAll();
     }
-    if (t.dataset.iwMet) {
+    if (t.dataset.kbMet) {
         // игрок сам поправляет: знакомы лично или только понаслышке
-        const i = t.dataset.iwMet.lastIndexOf(':');
-        const key = t.dataset.iwMet.slice(0, i), met = t.dataset.iwMet.slice(i + 1) === '1';
+        const i = t.dataset.kbMet.lastIndexOf(':');
+        const key = t.dataset.kbMet.slice(0, i), met = t.dataset.kbMet.slice(i + 1) === '1';
         const state = currentState();
         const ch = state.characters[key];
         if (!ch) return;
@@ -5293,8 +5426,8 @@ async function onPanelClick(e) {
         notice(met ? `${ch.name}: знакомы лично — заполнится при следующем разборе` : `${ch.name}: только понаслышке`);
         return renderAll();
     }
-    if (t.dataset.iwDel) {
-        const [kind, idx] = t.dataset.iwDel.split(':');
+    if (t.dataset.kbDel) {
+        const [kind, idx] = t.dataset.kbDel.split(':');
         const state = currentState();
         const key = view.includes(':') ? view.slice(view.indexOf(':') + 1) : null;
         const ch = key && state.characters[key];
@@ -5311,10 +5444,10 @@ async function onPanelClick(e) {
         updateInjection();
         return renderAll();
     }
-    if (t.dataset.iwNpcx || t.dataset.iwForget) {
+    if (t.dataset.kbNpcx || t.dataset.kbForget) {
         // убрать персонажа: разобранного — из дневника, неразобранного — из списка НПС / ростера.
         // Одинаково из списка НПС и из настроек «Этот чат»; экран, где был игрок, не меняется.
-        const key = t.dataset.iwNpcx || t.dataset.iwForget;
+        const key = t.dataset.kbNpcx || t.dataset.kbForget;
         const state = currentState();
         const ch = state.characters[key];
         if (!ch) {
@@ -5323,9 +5456,9 @@ async function onPanelClick(e) {
             const entry = rObj && (rObj.npc || []).find(e => sameName(e.name, key));
             const name = (entry && entry.name) || key;
             if (!entry) return;
-            const res = await iwDialog({
+            const res = await kbDialog({
                 title: `Убрать ${name} из списка НПС?`,
-                html: `<p class="iw-modal-text"><b>Скрыть в этом чате</b> — ${esc(name)} уйдёт в «Забыты навсегда» и больше не будет показываться здесь (можно вернуть внизу списка НПС).</p><p class="iw-modal-text"><b>Удалить из ростера</b> — убрать ${esc(name)} из изученного списка лорбука целиком (полезно, если модель выдумала лишнее имя или неправильную фамилию).</p>`,
+                html: `<p class="kb-modal-text"><b>Скрыть в этом чате</b> — ${esc(name)} уйдёт в «Забыты навсегда» и больше не будет показываться здесь (можно вернуть внизу списка НПС).</p><p class="kb-modal-text"><b>Удалить из ростера</b> — убрать ${esc(name)} из изученного списка лорбука целиком (полезно, если модель выдумала лишнее имя или неправильную фамилию).</p>`,
                 buttons: [{ text: 'Скрыть в этом чате', value: 1, kind: 'main' }, { text: 'Удалить из ростера', value: 2, kind: 'danger' }, { text: 'Отмена', value: null }],
             });
             if (res !== 1 && res !== 2) return;
@@ -5343,7 +5476,7 @@ async function onPanelClick(e) {
             notice(res === 2 ? `${name}: удалён из списка лорбука` : `${name}: скрыт в этом чате`);
             return renderAll();
         }
-        const res = await iwDialog({ title: `Убрать ${ch.name} из дневника?`, html: `<p class="iw-modal-text"><b>Только сейчас</b> — запись пропадёт, но если ${esc(ch.name)} снова появится в сцене, она заведётся заново.</p><p class="iw-modal-text"><b>Навсегда</b> — в этом чате ${esc(ch.name)} больше не попадёт ни в записи, ни в списки. Вернуть можно внизу списка НПС или в настройках, раздел «Этот чат», — с чистого листа.</p>`, buttons: [{ text: 'Только сейчас', value: 1, kind: 'main' }, { text: 'Навсегда', value: 2, kind: 'danger' }, { text: 'Отмена', value: null }] });
+        const res = await kbDialog({ title: `Убрать ${ch.name} из дневника?`, html: `<p class="kb-modal-text"><b>Только сейчас</b> — запись пропадёт, но если ${esc(ch.name)} снова появится в сцене, она заведётся заново.</p><p class="kb-modal-text"><b>Навсегда</b> — в этом чате ${esc(ch.name)} больше не попадёт ни в записи, ни в списки. Вернуть можно внизу списка НПС или в настройках, раздел «Этот чат», — с чистого листа.</p>`, buttons: [{ text: 'Только сейчас', value: 1, kind: 'main' }, { text: 'Навсегда', value: 2, kind: 'danger' }, { text: 'Отмена', value: null }] });
         if (res !== 1 && res !== 2) return;
         delete state.characters[key];
         state.order = state.order.filter(k => k !== key);
@@ -5361,8 +5494,8 @@ async function onPanelClick(e) {
         notice(res === 2 ? `${ch.name}: забыт навсегда` : `${ch.name}: убран, вернётся, если снова придёт в сцену`);
         return renderAll();
     }
-    if (t.dataset.iwUnignore) {
-        const name = t.dataset.iwUnignore;
+    if (t.dataset.kbUnignore) {
+        const name = t.dataset.kbUnignore;
         chatMeta().ignored = ignoredNames().filter(n => !sameName(n, name));
         ctx().saveMetadataDebounced?.();
         syncSettingsForm();
@@ -5537,7 +5670,7 @@ async function onDreamAction(action) {
             if (settings().sound !== false) playSound('dream_change', currentTheme);
         } catch (err) {
             if (err && err.cancelled) return;
-            console.error('[Внутренний мир]', err);
+            console.error('[Клубок]', err);
             showError(classifyError(err, { raw: lastCall.raw, budget: lastCall.budget, cut: looksCut(lastCall.raw), thinking: settings().thinking }), { manual: true, what: 'Мечта не придумалась' });
         } finally {
             if (my === runId) {
@@ -5620,7 +5753,7 @@ async function chooseNewDream(key) {
         await saveEditedState(st);
     } catch (err) {
         if (err && err.cancelled) return;
-        console.error('[Внутренний мир]', err);
+        console.error('[Клубок]', err);
         showError(classifyError(err, { raw: lastCall.raw, budget: lastCall.budget, cut: looksCut(lastCall.raw), thinking: settings().thinking }), { manual: true, what: 'Новые мечты не придумались' });
     } finally {
         if (my === runId) { dreamBusy = false; renderAll(); }
@@ -5684,7 +5817,7 @@ async function fillAttractionGaps() {
             renderAll();
         }
     } catch (err) {
-        console.warn('[Внутренний мир] что привлекает', err);
+        console.warn('[Клубок] что привлекает', err);
     } finally { attrFilling = false; }
 }
 
@@ -5716,7 +5849,7 @@ async function refreshPersonaNote(key, kind, chosenVal) {
         ch[`${kind}Note`] = note;
         await saveEditedState(st, anchor);
     } catch (err) {
-        console.warn('[Внутренний мир] заметка к типу личности', err);
+        console.warn('[Клубок] заметка к типу личности', err);
     } finally {
         if (my === runId && myNote === noteSeq) { noteBusy = ''; renderAll(); }
     }
@@ -5761,7 +5894,7 @@ async function regenWishes() {
         if (await saveEditedState(st, anchor)) updateInjection();
     } catch (err) {
         if (err && err.cancelled) return;
-        console.error('[Внутренний мир]', err);
+        console.error('[Клубок]', err);
         showError(classifyError(err, { raw: lastCall.raw, budget: lastCall.budget, cut: looksCut(lastCall.raw), thinking: settings().thinking }), { manual: true, what: 'Желания и страхи не придумались' });
     } finally {
         if (my === runId) { wishBusy = ''; renderAll(); }
@@ -5811,7 +5944,7 @@ async function regenShop(forKey = null, { quiet = false } = {}) {
         await saveEditedState(st, anchor);
     } catch (err) {
         if (err && err.cancelled) return;
-        console.error('[Внутренний мир]', err);
+        console.error('[Клубок]', err);
         if (!quiet) showError(classifyError(err, { raw: lastCall.raw, budget: lastCall.budget, cut: looksCut(lastCall.raw), thinking: settings().thinking }), { manual: true, what: 'Награды не подобрались' });
     } finally {
         if (my === runId) {
@@ -5843,7 +5976,7 @@ async function onAttrAction(spec, btn) {
         if (!(await confirmDelete(arr[Number(rest[0])]))) return;
         arr.splice(Number(rest[0]), 1);
     } else {
-        let tag = act === 'own' ? String((btn.closest('.iw-attr-own') && btn.closest('.iw-attr-own').querySelector('.iw-attr-input') || {}).value || '') : rest.join(':');
+        let tag = act === 'own' ? String((btn.closest('.kb-attr-own') && btn.closest('.kb-attr-own').querySelector('.kb-attr-input') || {}).value || '') : rest.join(':');
         tag = tag.trim().replace(/\s+/g, ' ').slice(0, 40).toLowerCase();
         if (!tag) return;
         const at = arr.findIndex(x => x.toLowerCase() === tag);
@@ -5997,8 +6130,8 @@ const CHEAT_LINES = [
 ];
 async function enterCheat() {
     if (!hasChat()) return;
-    for (const d of panelEl().querySelectorAll('details.iw-wallet[open]')) d.open = false;
-    const got = await iwDialog({ title: 'Консоль', text: CHEAT_LINES[Math.floor(Math.random() * CHEAT_LINES.length)], input: { label: '>', inline: true, value: '', placeholder: '' }, buttons: [{ text: 'Ввести', value: 'ok', kind: 'main' }, { text: 'Закрыть', value: null }] });
+    for (const d of panelEl().querySelectorAll('details.kb-wallet[open]')) d.open = false;
+    const got = await kbDialog({ title: 'Консоль', text: CHEAT_LINES[Math.floor(Math.random() * CHEAT_LINES.length)], input: { label: '>', inline: true, value: '', placeholder: '' }, buttons: [{ text: 'Ввести', value: 'ok', kind: 'main' }, { text: 'Закрыть', value: null }] });
     if (!got) return;
     const code = String(got.input || '').toLowerCase().replace(/[^a-z]/g, '');
     const add = CHEATS[code];
@@ -6095,7 +6228,7 @@ function setLanguage(lang) {
 // Ползунок громкости: двигаешь — громкость меняется сразу, отпустил — слышно, как звучит.
 function onPanelInput(e) {
     const el = e.target;
-    const clkIn = el && el.dataset && el.dataset.iwClockIn;
+    const clkIn = el && el.dataset && el.dataset.kbClockIn;
     if (clkIn && (clkIn === 'cname' || clkIn === 'cera' || /^cm-(?:name|days)-\d+$/.test(clkIn) || /^cwd-\d+$/.test(clkIn))) {
         const now = clockNow();
         const workCal = (now && now.cal) || normCalendar({ type: 'greg', source: 'user' });
@@ -6114,12 +6247,12 @@ function onPanelInput(e) {
         }
         return;
     }
-    if (el && el.matches && el.matches('[data-iw-clock-in="vy"], [data-iw-clock-in="dd"]')) {
+    if (el && el.matches && el.matches('[data-kb-clock-in="vy"], [data-kb-clock-in="dd"]')) {
         const now = clockNow();
         const workCal = (now && now.cal) || normCalendar({ type: 'greg', source: 'user' });
         const draft = normTime(workCal, clockDraft || (now && now.t) || defaultDraftTime(workCal));
         const raw = String(el.value || '').trim();
-        if (el.matches('[data-iw-clock-in="vy"]')) {
+        if (el.matches('[data-kb-clock-in="vy"]')) {
             if (!/^-?\d{1,5}$/.test(raw)) return;
             const y = Number(raw);
             const view = clockMonth || { y: draft.y, m: draft.m };
@@ -6131,30 +6264,30 @@ function onPanelInput(e) {
             clockDraft = Object.assign({}, draft, { d: Math.floor(d) });
         }
         clockOpen = true;
-        const box = el.closest('.iw-clock-pop');
+        const box = el.closest('.kb-clock-pop');
         if (box) {
-            const chosen = box.querySelector('.iw-clock-chosen');
+            const chosen = box.querySelector('.kb-clock-chosen');
             if (chosen && workCal.type !== 'days') {
                 chosen.textContent = fmtDate(workCal, clockDraft);
-                chosen.classList.add('iw-changed');
+                chosen.classList.add('kb-changed');
             }
-            const applyBtn = box.querySelector('.iw-clock-apply');
+            const applyBtn = box.querySelector('.kb-clock-apply');
             if (applyBtn) applyBtn.disabled = false;
         }
         return;
     }
     // ползунки со словами (частота ачивок): подпись меняется сразу
-    if (el && el.matches && el.matches('[data-iw-fmt]')) {
-        const out = el.closest('label') && el.closest('label').querySelector('.iw-range-val');
-        if (out) out.textContent = rangeLabel(el.dataset.iwFmt, el.value);
+    if (el && el.matches && el.matches('[data-kb-fmt]')) {
+        const out = el.closest('label') && el.closest('label').querySelector('.kb-range-val');
+        if (out) out.textContent = rangeLabel(el.dataset.kbFmt, el.value);
         return;
     }
-    if (!el || !(el.matches('[data-iw-volume]') || el.dataset.iwSet === 'volume')) return;
+    if (!el || !(el.matches('[data-kb-volume]') || el.dataset.kbSet === 'volume')) return;
     const v = Number(el.value) || 0;
     settings().volume = v;
     setVolume(v);
-    const box = el.closest('.iw-vol-menu, label');
-    const out = box && box.querySelector('.iw-range-val');
+    const box = el.closest('.kb-vol-menu, label');
+    const out = box && box.querySelector('.kb-range-val');
     if (out) out.textContent = v + '%';
 }
 
@@ -6171,17 +6304,17 @@ function setTokens(key, raw) {
 
 async function onPanelChange(e) {
     const el = e.target;
-    if (el && el.matches && el.matches('[data-iw-life]')) return onLifeEdit(el.dataset.iwLife, el.value);
-    if (el && el.matches && el.matches('[data-iw-orient]')) {
+    if (el && el.matches && el.matches('[data-kb-life]')) return onLifeEdit(el.dataset.kbLife, el.value);
+    if (el && el.matches && el.matches('[data-kb-orient]')) {
         const state = currentState();
-        const ch = state.characters[el.dataset.iwOrient];
+        const ch = state.characters[el.dataset.kbOrient];
         if (!ch) return;
         if (el.value) ch.orient = el.value; else delete ch.orient;
         ch.orientManual = true;
         await saveEditedState(state);
         return renderAll();
     }
-    if (el && el.matches && el.matches('[data-iw-clock-in="vy"]')) {
+    if (el && el.matches && el.matches('[data-kb-clock-in="vy"]')) {
         const now = clockNow();
         const workCal = (now && now.cal) || normCalendar({ type: 'greg', source: 'user' });
         const draft = normTime(workCal, clockDraft || (now && now.t) || defaultDraftTime(workCal));
@@ -6193,7 +6326,7 @@ async function onPanelChange(e) {
         clockOpen = true;
         return;
     }
-    if (el && el.matches && el.matches('[data-iw-clock-in="dd"]')) {
+    if (el && el.matches && el.matches('[data-kb-clock-in="dd"]')) {
         const now = clockNow();
         const workCal = (now && now.cal) || normCalendar({ type: 'days', source: 'user' });
         const draft = normTime(workCal, clockDraft || (now && now.t) || defaultDraftTime(workCal));
@@ -6201,11 +6334,11 @@ async function onPanelChange(e) {
         clockOpen = true;
         return;
     }
-    if (el && el.matches && el.matches('[data-iw-tok-in]')) {
-        if (String(el.value).trim()) setTokens(el.dataset.iwTokIn, el.value);
+    if (el && el.matches && el.matches('[data-kb-tok-in]')) {
+        if (String(el.value).trim()) setTokens(el.dataset.kbTokIn, el.value);
         return;
     }
-    if (el && el.matches && el.matches('[data-iw-volume]')) {
+    if (el && el.matches && el.matches('[data-kb-volume]')) {
         settings().volume = Number(el.value) || 0;
         setVolume(settings().volume);
         saveSettings();
@@ -6213,7 +6346,7 @@ async function onPanelChange(e) {
         syncSettingsForm();
         return;
     }
-    if (el.closest && el.closest('.iw-form')) {
+    if (el.closest && el.closest('.kb-form')) {
         const keep = readScroll(panelEl());
         await onSettingsChanged(el);
         writeScroll(panelEl(), keep);
@@ -6237,7 +6370,7 @@ function placeFab(btn) {
 // расширения-«папки» вроде STFolder, которые собирают плавающие кнопки в одну.
 // Стили у неё в style.css и привязаны к id — темы таверны их не перебивают.
 function addFab() {
-    let btn = document.getElementById('iw_fab');
+    let btn = document.getElementById('kb_fab');
     const s = settings();
     if (!s.fab) {
         if (btn) btn.remove();
@@ -6245,10 +6378,10 @@ function addFab() {
     }
     if (btn) return;
     btn = document.createElement('button');
-    btn.id = 'iw_fab';
+    btn.id = 'kb_fab';
     btn.type = 'button';
-    btn.title = 'Внутренний мир (можно перетащить)';
-    btn.setAttribute('aria-label', 'Внутренний мир');
+    btn.title = 'Клубок (можно перетащить)';
+    btn.setAttribute('aria-label', 'Клубок');
     btn.innerHTML = renderFab();
     document.body.appendChild(btn);
     setFabTheme(btn);
@@ -6274,7 +6407,7 @@ function addFab() {
         const dx = e.clientX - drag.sx;
         const dy = e.clientY - drag.sy;
         if (!drag.moved && Math.hypot(dx, dy) < 6) return;
-        if (!drag.moved) btn.classList.add('iw-dragging');
+        if (!drag.moved) btn.classList.add('kb-dragging');
         drag.moved = true;
         drag.x = Math.min(Math.max(drag.bx + dx, 4), window.innerWidth - drag.w - 4);
         drag.y = Math.min(Math.max(drag.by + dy, 4), window.innerHeight - drag.h - 4);
@@ -6287,7 +6420,7 @@ function addFab() {
         drag = null;
         if (frame) cancelAnimationFrame(frame);
         frame = 0;
-        btn.classList.remove('iw-dragging');
+        btn.classList.remove('kb-dragging');
         if (moved) {
             lastToggle = Date.now(); // после перетаскивания браузер шлёт click — его не считаем нажатием
             btn.style.transform = '';
@@ -6313,26 +6446,26 @@ function addFab() {
     btn.addEventListener('pointercancel', end);
     // Enter и пробел на <button> сами дают click — отдельный обработчик клавиш не нужен.
     window.addEventListener('resize', () => {
-        const b = document.getElementById('iw_fab');
+        const b = document.getElementById('kb_fab');
         if (b) placeFab(b);
     });
 }
 
 // Точка на кнопке: что-то случилось, а дневник закрыт.
 function markFab(on) {
-    const dot = document.querySelector('#iw_fab .iw-fab-dot');
+    const dot = document.querySelector('#kb_fab .kb-fab-dot');
     if (dot) dot.hidden = !on;
 }
 
 function addButtons() {
     addFab();
     const menu = document.getElementById('extensionsMenu');
-    if (menu && !document.getElementById('iw_menu_item')) {
+    if (menu && !document.getElementById('kb_menu_item')) {
         const item = document.createElement('div');
-        item.id = 'iw_menu_item';
+        item.id = 'kb_menu_item';
         item.className = 'list-group-item flex-container flexGap5 interactable';
         item.tabIndex = 0;
-        item.innerHTML = '<div class="fa-solid fa-book-open extensionsMenuExtensionButton"></div>💭 Внутренний мир';
+        item.innerHTML = '<div class="fa-solid fa-book-open extensionsMenuExtensionButton"></div>💭 Клубок';
         item.addEventListener('click', openPanel);
         menu.appendChild(item);
     }
@@ -6341,7 +6474,7 @@ function addButtons() {
 
 // Пункт в меню расширений (волшебная палочка у поля ввода) — только когда плавающая кнопка выключена.
 function syncMenuItem() {
-    const item = document.getElementById('iw_menu_item');
+    const item = document.getElementById('kb_menu_item');
     if (item) item.style.display = settings().fab ? 'none' : '';
 }
 
@@ -6360,7 +6493,7 @@ function profileList() {
 const sectionOpen = { st: {}, diary: {} };
 
 function rememberSection(variant, el) {
-    if (el && el.matches && el.matches('details[data-iw-sec]')) sectionOpen[variant][el.dataset.iwSec] = el.open;
+    if (el && el.matches && el.matches('details[data-kb-sec]')) sectionOpen[variant][el.dataset.kbSec] = el.open;
 }
 
 let apiStatus = '';
@@ -6447,9 +6580,9 @@ function settingsFormHtml(variant) {
     let forgetHtml = '';
     if (variant === 'diary' && hasChat()) {
         const st = currentState();
-        forgetHtml = (st.order || []).filter(k => st.characters[k]).map(k => `<button type="button" class="iw-btn iw-forget-chip" data-iw-forget="${esc(k)}" title="Забыть ${esc(st.characters[k].name)}">${esc(st.characters[k].name)} <span aria-hidden="true">×</span></button>`).join('');
+        forgetHtml = (st.order || []).filter(k => st.characters[k]).map(k => `<button type="button" class="kb-btn kb-forget-chip" data-kb-forget="${esc(k)}" title="Забыть ${esc(st.characters[k].name)}">${esc(st.characters[k].name)} <span aria-hidden="true">×</span></button>`).join('');
         const ign = ignoredNames();
-        if (ign.length) forgetHtml += `<div class="iw-forget-ignored"><span class="iw-muted">Забыты навсегда:</span> ${ign.map(n => `<button type="button" class="iw-btn iw-forget-chip iw-unignore" data-iw-unignore="${esc(n)}" title="Вернуть: дневник снова будет замечать ${esc(n)}">${esc(n)} <span aria-hidden="true">↺</span></button>`).join('')}</div>`;
+        if (ign.length) forgetHtml += `<div class="kb-forget-ignored"><span class="kb-muted">Забыты навсегда:</span> ${ign.map(n => `<button type="button" class="kb-btn kb-forget-chip kb-unignore" data-kb-unignore="${esc(n)}" title="Вернуть: дневник снова будет замечать ${esc(n)}">${esc(n)} <span aria-hidden="true">↺</span></button>`).join('')}</div>`;
     }
     return renderSettingsForm(s, { variant, profiles: profileList(), apiStatus, books: worldNames, studied: studiedBooks(), open: sectionOpen[variant], booksHtml, forgetHtml, version: VERSION, updated: UPDATED });
 }
@@ -6462,25 +6595,25 @@ function refreshForms() {
 // Блок в панели расширений таверны.
 function settingsHtml() {
     return `
-<div class="iw-settings">
+<div class="kb-settings">
   <div class="inline-drawer">
     <div class="inline-drawer-toggle inline-drawer-header">
-      <b class="iw-drawer-title"><span class="iw-dt-spark" aria-hidden="true">✦</span><span class="iw-dt-main">Внутренний</span><span class="iw-dt-main iw-dt-sub">мир</span><svg class="iw-dt-ico" viewBox="0 0 40 32" aria-hidden="true"><defs><linearGradient id="iwDtGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c77dff"/><stop offset=".55" stop-color="#ff6fae"/><stop offset="1" stop-color="#ffa46b"/></linearGradient></defs><path d="M11 22.5c-4.6 0-8-3-8-6.9 0-3.6 2.9-6.4 6.6-6.8C10.7 5 14.3 2.6 18.6 2.6c3.7 0 6.9 1.8 8.4 4.6 4.6-.2 8.4 3.2 8.4 7.4 0 4.4-3.8 7.9-8.6 7.9z" fill="url(#iwDtGrad)" opacity=".22"/><path d="M11 22.5c-4.6 0-8-3-8-6.9 0-3.6 2.9-6.4 6.6-6.8C10.7 5 14.3 2.6 18.6 2.6c3.7 0 6.9 1.8 8.4 4.6 4.6-.2 8.4 3.2 8.4 7.4 0 4.4-3.8 7.9-8.6 7.9z" fill="none" stroke="url(#iwDtGrad)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.4 18.4c-3.1-2.1-5-3.8-5-6 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.5 1.4.7-.9 1.6-1.4 2.5-1.4 1.4 0 2.5 1.1 2.5 2.6 0 2.2-1.9 3.9-5 6z" fill="url(#iwDtGrad)"/><circle cx="8" cy="26.5" r="2.2" fill="url(#iwDtGrad)"/><circle cx="4" cy="30" r="1.3" fill="url(#iwDtGrad)"/></svg></b>
+      <b class="kb-drawer-title"><span class="kb-dt-spark" aria-hidden="true">✦</span><span class="kb-dt-main">Внутренний</span><span class="kb-dt-main kb-dt-sub">мир</span><svg class="kb-dt-ico" viewBox="0 0 40 32" aria-hidden="true"><defs><linearGradient id="kbDtGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c77dff"/><stop offset=".55" stop-color="#ff6fae"/><stop offset="1" stop-color="#ffa46b"/></linearGradient></defs><path d="M11 22.5c-4.6 0-8-3-8-6.9 0-3.6 2.9-6.4 6.6-6.8C10.7 5 14.3 2.6 18.6 2.6c3.7 0 6.9 1.8 8.4 4.6 4.6-.2 8.4 3.2 8.4 7.4 0 4.4-3.8 7.9-8.6 7.9z" fill="url(#kbDtGrad)" opacity=".22"/><path d="M11 22.5c-4.6 0-8-3-8-6.9 0-3.6 2.9-6.4 6.6-6.8C10.7 5 14.3 2.6 18.6 2.6c3.7 0 6.9 1.8 8.4 4.6 4.6-.2 8.4 3.2 8.4 7.4 0 4.4-3.8 7.9-8.6 7.9z" fill="none" stroke="url(#kbDtGrad)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.4 18.4c-3.1-2.1-5-3.8-5-6 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.5 1.4.7-.9 1.6-1.4 2.5-1.4 1.4 0 2.5 1.1 2.5 2.6 0 2.2-1.9 3.9-5 6z" fill="url(#kbDtGrad)"/><circle cx="8" cy="26.5" r="2.2" fill="url(#kbDtGrad)"/><circle cx="4" cy="30" r="1.3" fill="url(#kbDtGrad)"/></svg></b>
       <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
     </div>
     <div class="inline-drawer-content">
-      <div class="iw-settings-intro">
+      <div class="kb-settings-intro">
         <span>Дневник персонажей: настроение, желания, страхи, мечта, черты и отношение к тебе.</span>
-        <button type="button" class="menu_button" id="iw_set_open"><i class="fa-solid fa-book-open"></i> Открыть дневник</button>
+        <button type="button" class="menu_button" id="kb_set_open"><i class="fa-solid fa-book-open"></i> Открыть дневник</button>
       </div>
-      <div class="iw-settings-form">${settingsFormHtml('st')}</div>
+      <div class="kb-settings-form">${settingsFormHtml('st')}</div>
     </div>
   </div>
 </div>`;
 }
 
 function syncSettingsForm() {
-    const holder = document.querySelector('.iw-settings-form');
+    const holder = document.querySelector('.kb-settings-form');
     if (!holder) return;
     holder.innerHTML = settingsFormHtml('st');
 }
@@ -6518,7 +6651,7 @@ async function onSettingsChanged(el) {
     const s = settings();
     const before = `${s.apiKind}|${s.apiEndpoint}`;
     if (!applySettingChange(s, el)) return false;
-    if (el.dataset.iwSet === 'volume') {
+    if (el.dataset.kbSet === 'volume') {
         setVolume(s.volume);
         if (s.sound !== false) playSound('want_done', currentTheme);
     }
@@ -6539,6 +6672,20 @@ async function onSettingsChanged(el) {
 
 async function onSettingsAction(action, el) {
     const s = settings();
+    if (action === 'importLegacy') {
+        if (!legacyDataAvailable()) {
+            notice('Старые данные «Внутреннего мира» не найдены: ни настроек, ни дневника в этом чате.', 'Клубок');
+            return;
+        }
+        const ok = await kbDialog({
+            title: 'Импорт из старого расширения',
+            html: '<p class="kb-modal-text">Перенести настройки и дневник текущего чата из старого «Внутреннего мира»? Старые данные останутся на месте.</p>',
+            buttons: [{ text: 'Импортировать', value: true, kind: 'main' }, { text: 'Отмена', value: null }],
+        });
+        if (!ok) return;
+        await importLegacyAll();
+        return refreshForms();
+    }
     if (action === 'loadModels') {
         apiStatus = 'Загружаю список моделей…';
         refreshForms();
@@ -6566,8 +6713,8 @@ async function onSettingsAction(action, el) {
         return refreshForms();
     }
     if (action === 'studyBook') {
-        const form = el && el.closest('.iw-form');
-        const sel = form && form.querySelector('select[data-iw-book]');
+        const form = el && el.closest('.kb-form');
+        const sel = form && form.querySelector('select[data-kb-book]');
         const book = sel ? sel.value : '';
         if (!busy && settings().sound !== false) playSound('write', currentTheme);
         await studyLore({ mode: 'lore', book });
@@ -6634,34 +6781,34 @@ function safeLogMeta() {
 
 function addSettings() {
     const host = document.getElementById('extensions_settings2') || document.getElementById('extensions_settings');
-    if (!host || document.querySelector('.iw-settings')) return;
+    if (!host || document.querySelector('.kb-settings')) return;
     host.insertAdjacentHTML('beforeend', settingsHtml());
     // шрифты для названия расширения в списке расширений таверны и общие для всех тем (записки слухов, мемы) — локально, без запросов к Google
-    if (!document.querySelector('link[data-iw-title-font]')) {
+    if (!document.querySelector('link[data-kb-title-font]')) {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = new URL('./fonts/common.css', import.meta.url).href;
-        link.dataset.iwTitleFont = '1';
+        link.dataset.kbTitleFont = '1';
         document.head.appendChild(link);
     }
-    const root = host.querySelector('.iw-settings');
+    const root = host.querySelector('.kb-settings');
     root.addEventListener('change', e => onSettingsChanged(e.target));
     root.addEventListener('input', onPanelInput);
     root.addEventListener('toggle', e => rememberSection('st', e.target), true);
     root.addEventListener('click', e => {
-        const b = e.target.closest('[data-iw-action]');
-        if (b) onSettingsAction(b.dataset.iwAction, b);
-        const l = e.target.closest('[data-iw-lang]');
-        if (l) setLanguage(l.dataset.iwLang);
+        const b = e.target.closest('[data-kb-action]');
+        if (b) onSettingsAction(b.dataset.kbAction, b);
+        const l = e.target.closest('[data-kb-lang]');
+        if (l) setLanguage(l.dataset.kbLang);
     });
-    root.querySelector('#iw_set_open').addEventListener('click', openPanel);
+    root.querySelector('#kb_set_open').addEventListener('click', openPanel);
 }
 
 // Все настройки — к начальным, как при установке. Записи дневников живут в чатах и не трогаются;
 // изученные лорбуки и найденные НПС (rosters) — тоже записи, их оставляем.
 async function resetAllSettings() {
     const c = ctx();
-    const ok = await iwDialog({ title: 'Сбросить все настройки?', text: 'Тема, звуки, подключение и ключ API вернутся как были при установке. Записи дневников в чатах останутся.', buttons: [{ text: 'Сбросить', value: true, kind: 'danger' }, { text: 'Отмена', value: null }] });
+    const ok = await kbDialog({ title: 'Сбросить все настройки?', text: 'Тема, звуки, подключение и ключ API вернутся как были при установке. Записи дневников в чатах останутся.', buttons: [{ text: 'Сбросить', value: true, kind: 'danger' }, { text: 'Отмена', value: null }] });
     if (!ok) return;
     const old = settings();
     const fresh = mergeSettings({});
@@ -6682,7 +6829,7 @@ async function resetAllSettings() {
 async function resetChat() {
     const c = ctx();
     if (!hasChat()) return;
-    const choice = await iwDialog({
+    const choice = await kbDialog({
         title: 'Очистить дневник этого чата?',
         text: 'Сообщения чата не пострадают. Можешь оставить настроенный календарь или сбросить всё целиком.',
         buttons: [
@@ -6718,7 +6865,7 @@ function registerCommands() {
         SlashCommandParser.addCommandObject(SlashCommand.fromProps({
             name: 'innerworld',
             callback: async () => { await openPanel(); return ''; },
-            helpString: 'Открыть дневник «Внутренний мир».',
+            helpString: 'Открыть дневник «Клубок».',
         }));
         SlashCommandParser.addCommandObject(SlashCommand.fromProps({
             name: 'innerworld-update',
@@ -6727,7 +6874,7 @@ function registerCommands() {
                 if (id >= 0) await analyze(id, { manual: true });
                 return '';
             },
-            helpString: 'Обновить «Внутренний мир» по последнему ответу.',
+            helpString: 'Обновить «Клубок» по последнему ответу.',
         }));
         const timeCmd = {
             callback: async (_args, value) => {
@@ -6745,9 +6892,9 @@ function registerCommands() {
             },
             helpString: 'Часы сцены «Внутреннего мира»: /время +2ч, /время +3д, /время 14:30, /время 1996-10-08, /время утро. Без аргумента — показать время.',
         };
-        SlashCommandParser.addCommandObject(SlashCommand.fromProps(Object.assign({ name: 'время', aliases: ['iw-time'] }, timeCmd)));
+        SlashCommandParser.addCommandObject(SlashCommand.fromProps(Object.assign({ name: 'время', aliases: ['kb-time'] }, timeCmd)));
     } catch (e) {
-        console.warn('[Внутренний мир] команды не добавлены', e);
+        console.warn('[Клубок] команды не добавлены', e);
     }
 }
 
@@ -6819,7 +6966,7 @@ function init() {
     for (const name of ['CHARACTER_MESSAGE_RENDERED', 'USER_MESSAGE_RENDERED', 'MORE_MESSAGES_LOADED', 'MESSAGE_EDITED', 'MESSAGE_UPDATED', 'CHAT_LOADED']) {
         if (ev[name]) c.eventSource.on(ev[name], redrawChatBits);
     }
-    document.querySelectorAll('#chat .iw-badge').forEach(b => b.remove());
+    document.querySelectorAll('#chat .kb-badge').forEach(b => b.remove());
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) closePanel(); });
     // «Аська» на телефоне: наведения нет, поэтому смайлик оживает от касания
     // (дневник живёт в теневом DOM — настоящий элемент под пальцем берём из composedPath)
@@ -6827,21 +6974,22 @@ function init() {
         if (e.pointerType === 'mouse') return;
         const t0 = (e.composedPath && e.composedPath()[0]) || e.target;
         if (!t0 || !t0.closest) return;
-        const host = t0.closest('.iw-smile, .iw-npc, .iw-tab, .iw-npc-sticker, .iw-feel, .iw-toast-card, .iw-mood-word, .iw-dossier-face, .iw-panel li');
+        const host = t0.closest('.kb-smile, .kb-npc, .kb-tab, .kb-npc-sticker, .kb-feel, .kb-toast-card, .kb-mood-word, .kb-dossier-face, .kb-panel li');
         if (!host) return;
         playSmiles(host);
         // нажали на вкладку или карточку НПС — страница сейчас перерисуется: оживим смайлик и на новой
-        const v = host.closest('[data-iw-view]');
-        if (v) smilePlay = { view: v.dataset.iwView, until: Date.now() + 3500 };
+        const v = host.closest('[data-kb-view]');
+        if (v) smilePlay = { view: v.dataset.kbView, until: Date.now() + 3500 };
     }, { passive: true, capture: true });
     onChatChanged();
+    watchLegacyExtension();
 }
 
 jQuery(() => {
     try {
         init();
     } catch (e) {
-        console.error('[Внутренний мир] не запустилось', e);
+        console.error('[Клубок] не запустилось', e);
         logError('app', 'Ошибка запуска расширения', { err: e });
     }
 });

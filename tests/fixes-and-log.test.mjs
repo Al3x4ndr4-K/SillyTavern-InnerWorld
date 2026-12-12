@@ -106,13 +106,13 @@ test('settingsSchema: вкладка «Лог ошибок» стоит сраз
 
     const htmlDiary = renderSettingsForm(DEFAULT_SETTINGS, { variant: 'diary' });
     assert.ok(htmlDiary.includes('Лог ошибок'));
-    assert.ok(htmlDiary.includes('data-iw-action="downloadLog"'));
-    assert.ok(htmlDiary.includes('data-iw-action="copyLog"'));
-    assert.ok(htmlDiary.includes('data-iw-action="clearLog"'));
+    assert.ok(htmlDiary.includes('data-kb-action="downloadLog"'));
+    assert.ok(htmlDiary.includes('data-kb-action="copyLog"'));
+    assert.ok(htmlDiary.includes('data-kb-action="clearLog"'));
 
     const htmlSt = renderSettingsForm(DEFAULT_SETTINGS, { variant: 'st' });
     assert.ok(htmlSt.includes('Лог ошибок'));
-    assert.ok(htmlSt.includes('data-iw-action="downloadLog"'));
+    assert.ok(htmlSt.includes('data-kb-action="downloadLog"'));
 });
 
 // 5. Персона не путается с созвучным псевдонимом НПС (Diana vs Даня) + цвет Слоппи в Аське
@@ -122,10 +122,10 @@ test('samePerson: Diana совпадает с Diana Rakitina, но НЕ с Да�
     assert.equal(samePerson('Даня', 'Diana'), false);
 });
 
-test('ui.css: в теме Аськи задан контрастный цвет для .iw-sign-nick', () => {
+test('ui.css: в теме Аськи задан контрастный цвет для .kb-sign-nick', () => {
     const css = fs.readFileSync(new URL('../ui.css', import.meta.url), 'utf8');
-    assert.ok(css.includes('.iw-panel.iw-theme-icq .iw-sign-nick'));
-    assert.ok(css.includes('.iw-panel.iw-theme-icq.iw-dark .iw-sign-nick'));
+    assert.ok(css.includes('.kb-panel.kb-theme-icq .kb-sign-nick'));
+    assert.ok(css.includes('.kb-panel.kb-theme-icq.kb-dark .kb-sign-nick'));
 });
 
 // 6. Склейка дубликатов НПС на английском и русском
@@ -160,17 +160,17 @@ test('parseRoster и applyAnalysis: не создают дубликаты од�
     assert.equal(state.order.length, 3);
 });
 
-// 7. Мемы (.iw-mr-row без white-space: nowrap), удаление неразобранных НПС и запрет выдумывать фамилии
-test('ui.css: .iw-mr-row b переносит длинный текст и не сплющивает левую колонку', () => {
+// 7. Мемы (.kb-mr-row без white-space: nowrap), удаление неразобранных НПС и запрет выдумывать фамилии
+test('ui.css: .kb-mr-row b переносит длинный текст и не сплющивает левую колонку', () => {
     const css = fs.readFileSync(new URL('../ui.css', import.meta.url), 'utf8');
-    const rowB = css.match(/\.iw-mr-row b\s*\{[^}]*\}/);
+    const rowB = css.match(/\.kb-mr-row b\s*\{[^}]*\}/);
     assert.ok(rowB && rowB[0].includes('white-space: normal') && rowB[0].includes('max-width:'));
 });
 
 test('render.js и core.js: у неразобранных НПС есть крестик удаления, а промпт запрещает выдумывать фамилии', () => {
     const renderSrc = fs.readFileSync(new URL('../src/render.js', import.meta.url), 'utf8');
     const seenBlock = renderSrc.slice(renderSrc.indexOf('for (const e of seenOnly)'), renderSrc.indexOf('const unknownTiles'));
-    assert.ok((seenBlock.match(/data-iw-npcx=/g) || []).length >= 2);
+    assert.ok((seenBlock.match(/data-kb-npcx=/g) || []).length >= 2);
     const { system } = buildRosterPrompt([{ title: 'Карточка: Витя', text: 'x' }], 'Ева');
     assert.ok(system.includes('НИКОГДА не выдумывай'));
 });
@@ -207,8 +207,8 @@ test('release integrity: баланс скобок в ui.css/style.css и клю
         assert.equal(opens, closes, `Несовпадение скобок в ${rel}: {=${opens}, }=${closes}`);
     }
     const uiCss = fs.readFileSync(new URL('ui.css', root), 'utf8');
-    assert.ok(uiCss.includes('.iw-panel:is(.iw-theme-sims, .iw-theme-vk, .iw-theme-icq)'));
-    assert.ok(uiCss.includes('.iw-range-val'));
+    assert.ok(uiCss.includes('.kb-panel:is(.kb-theme-sims, .kb-theme-vk, .kb-theme-icq)'));
+    assert.ok(uiCss.includes('.kb-range-val'));
     assert.ok(uiCss.includes('scrollbar-gutter: stable'));
 });
 
@@ -225,8 +225,8 @@ test('cleanMeme: длинные подписи до 320 символов не о
 
 test('memeBody: в мемах с картинкой рисуется HTML/CSS/SVG-сцена вместо голых эмодзи', () => {
     const html = memeBody({ format: 'when', top: 'Поставь лайк, если в 2007-м кипятил чайник', emoji: '🖤🔥🍵', at: 1 });
-    assert.ok(html.includes('iw-meme-scene'));
-    assert.ok(html.includes('iw-meme-doodle'));
+    assert.ok(html.includes('kb-meme-scene'));
+    assert.ok(html.includes('kb-meme-doodle'));
     assert.ok(!html.includes('🖤🔥🍵'));
 });
 
@@ -260,17 +260,17 @@ test('release integrity: файлы js/css из manifest.json реально с�
 
 test('memeBody: эмодзи в сценках выбирают разные настроения, а не всегда love', () => {
     const cases = [
-        ['🔥', 'iw-ms-fire'],
-        ['💀', 'iw-ms-cringe'],
-        ['😂', 'iw-ms-joy'],
-        ['☕', 'iw-ms-cozy'],
-        ['😱', 'iw-ms-panic'],
-        ['🤔', 'iw-ms-think'],
+        ['🔥', 'kb-ms-fire'],
+        ['💀', 'kb-ms-cringe'],
+        ['😂', 'kb-ms-joy'],
+        ['☕', 'kb-ms-cozy'],
+        ['😱', 'kb-ms-panic'],
+        ['🤔', 'kb-ms-think'],
     ];
     for (const [emoji, cls] of cases) {
         const html = memeBody({ format: 'when', top: 'Нейтральная строка', emoji, at: 1 });
         assert.ok(html.includes(cls), `Для эмодзи ${emoji} ожидался класс ${cls}`);
-        assert.ok(!html.includes('iw-ms-love'), `Для эмодзи ${emoji} ошибочно выбрался love`);
+        assert.ok(!html.includes('kb-ms-love'), `Для эмодзи ${emoji} ошибочно выбрался love`);
     }
 });
 
@@ -334,9 +334,9 @@ test('settings-ui: npcLimit есть в форме, budgetCap зажимаетс
     const allFields = settingsSchema(DEFAULT_SETTINGS).flatMap(sec => sec.fields);
     assert.ok(allFields.some(f => f.key === 'npcLimit'), 'Нет поля npcLimit в settingsSchema');
     const s = mergeSettings({});
-    applySettingChange(s, { dataset: { iwSet: 'budgetCap' }, type: 'number', value: '9999999' });
+    applySettingChange(s, { dataset: { kbSet: 'budgetCap' }, type: 'number', value: '9999999' });
     assert.equal(s.budgetCap, TOKENS_MAX);
-    applySettingChange(s, { dataset: { iwSet: 'toasts' }, type: 'checkbox', checked: false });
+    applySettingChange(s, { dataset: { kbSet: 'toasts' }, type: 'checkbox', checked: false });
     assert.equal(s.toasts, false);
     assert.equal(s.popups, false);
 });
@@ -351,8 +351,8 @@ test('settings-ui & core: тумблеры влияния слухов и сно
     const s = mergeSettings({ rumorInject: false, dreamInject: false });
     assert.equal(s.rumorInject, false);
     assert.equal(s.dreamInject, false);
-    applySettingChange(s, { dataset: { iwSet: 'rumorInject' }, type: 'checkbox', checked: true });
-    applySettingChange(s, { dataset: { iwSet: 'dreamInject' }, type: 'checkbox', checked: true });
+    applySettingChange(s, { dataset: { kbSet: 'rumorInject' }, type: 'checkbox', checked: true });
+    applySettingChange(s, { dataset: { kbSet: 'dreamInject' }, type: 'checkbox', checked: true });
     assert.equal(s.rumorInject, true);
     assert.equal(s.dreamInject, true);
 });
@@ -375,8 +375,8 @@ test('spoilers: настройки, первый экран, стикеры на
 
     // Пустой чат до первого разбора: переключатель спойлеров есть на стартовой, а в шапке нет глазика и тестовых кнопок
     const waitHtml = renderPanel({ state: emptyState(), settings: sOn, theme: 'diary', view: 'main:Виктор', mains: ['Виктор'], npcKeys: [], roster: null });
-    assert.ok(waitHtml.includes('iw-quick-spoilers') && waitHtml.includes('data-iw-quick="spoilers:on" aria-pressed="true"'));
-    assert.ok(!waitHtml.includes('iw-tool iw-spoilers') && !waitHtml.includes('iw-vol-test') && !waitHtml.includes('data-iw-test'));
+    assert.ok(waitHtml.includes('kb-quick-spoilers') && waitHtml.includes('data-kb-quick="spoilers:on" aria-pressed="true"'));
+    assert.ok(!waitHtml.includes('kb-tool kb-spoilers') && !waitHtml.includes('kb-vol-test') && !waitHtml.includes('data-kb-test'));
 
     const bot = {
         name: 'Виктор',
@@ -393,25 +393,25 @@ test('spoilers: настройки, первый экран, стикеры на
 
     // При выключенных спойлерах ни одного стикера нет
     const offHtml = renderCharacter(bot, mods, 'diary', { key: 'Виктор', spoilers: false });
-    assert.ok(!offHtml.includes('iw-spoiler-sticker'));
+    assert.ok(!offHtml.includes('kb-spoiler-sticker'));
 
     // При включённых спойлерах закрыты life.why, dream и ptypeNote, но НЕ страхи и черты
     const onHtml = renderCharacter(bot, mods, 'diary', { key: 'Виктор', spoilers: true });
-    assert.ok(onHtml.includes('data-iw-peel="life_why:виктор"'));
-    assert.ok(onHtml.includes('data-iw-peel="dream:виктор"'));
-    assert.ok(onHtml.includes('data-iw-peel="ptype_note:виктор"'));
-    assert.ok(onHtml.includes('Потерять её') && !onHtml.includes('data-iw-peel="fears:'));
-    assert.ok(onHtml.includes('Скрытный') && !onHtml.includes('data-iw-peel="traits:'));
+    assert.ok(onHtml.includes('data-kb-peel="life_why:виктор"'));
+    assert.ok(onHtml.includes('data-kb-peel="dream:виктор"'));
+    assert.ok(onHtml.includes('data-kb-peel="ptype_note:виктор"'));
+    assert.ok(onHtml.includes('Потерять её') && !onHtml.includes('data-kb-peel="fears:'));
+    assert.ok(onHtml.includes('Скрытный') && !onHtml.includes('data-kb-peel="traits:'));
 
     // На вкладке персоны игрока стикеры не лепятся
     const pcHtml = renderCharacter(bot, mods, 'diary', { key: 'Ева', persona: true, spoilers: true });
-    assert.ok(!pcHtml.includes('iw-spoiler-sticker'));
+    assert.ok(!pcHtml.includes('kb-spoiler-sticker'));
 
     // При spoilersOpen стикер отдирается и появляется кнопка повторного закрытия
     const peeledHtml = renderCharacter(bot, mods, 'diary', { key: 'Виктор', spoilers: true, spoilersOpen: { 'life_why:виктор': true } });
-    assert.ok(!peeledHtml.includes('data-iw-peel="life_why:виктор"'));
-    assert.ok(peeledHtml.includes('data-iw-repeel="life_why:виктор"'));
-    assert.ok(peeledHtml.includes('data-iw-peel="dream:виктор"'));
+    assert.ok(!peeledHtml.includes('data-kb-peel="life_why:виктор"'));
+    assert.ok(peeledHtml.includes('data-kb-repeel="life_why:виктор"'));
+    assert.ok(peeledHtml.includes('data-kb-peel="dream:виктор"'));
 
     // Список НПС: компактные стикеры, скрытие статуса «нет в живых», фильтрация неупомянутых knownBefore бота
     const katya = { name: 'Катя', g: 'f', dead: true, who: 'Погибшая студентка', met: true };
@@ -427,13 +427,13 @@ test('spoilers: настройки, первый экран, стикеры на
         find: k => rosterMock.npc.find(x => x.name === k) || null,
     };
     const npcOn = renderNpcList({ state: npcState, npcKeys: ['Катя', 'Слава'], roster: rosterMock, spoilers: true });
-    assert.ok(npcOn.includes('data-iw-peel="npc_who:катя"'));
-    assert.ok(npcOn.includes('data-iw-peel="npc_who:слава"'));
+    assert.ok(npcOn.includes('data-kb-peel="npc_who:катя"'));
+    assert.ok(npcOn.includes('data-kb-peel="npc_who:слава"'));
     assert.ok(!npcOn.includes('нет в живых'), 'При закрытом стикере у НПС статус «нет в живых» должен быть скрыт');
     assert.ok(!npcOn.includes('СкрытыйБрат'), 'Неупомянутый НПС из лорбука бота не должен вылезать при spoilers=true');
 
     const npcKatyaOpen = renderNpcList({ state: npcState, npcKeys: ['Катя', 'Слава'], roster: rosterMock, spoilers: true, spoilersOpen: { 'npc_who:катя': true } });
-    assert.ok(!npcKatyaOpen.includes('data-iw-peel="npc_who:катя"'));
+    assert.ok(!npcKatyaOpen.includes('data-kb-peel="npc_who:катя"'));
     assert.ok(npcKatyaOpen.includes('нет в живых'), 'После отдирания стикера статус «нет в живых» показывается');
 });
 
@@ -443,16 +443,16 @@ test('MBTI и темперамент: кнопки-перья, умное Авт
     // Пустая карточка персоны показывает кнопки выбора в стиле Знака зодиака (без встроенного <select>)
     const emptyPc = { name: 'Ева', g: 'f', persona: true };
     const hEmpty = renderCharacter(emptyPc, mods, 'diary', { key: 'Ева', persona: true });
-    assert.ok(hEmpty.includes('class="iw-born-edit iw-pc-edit" data-iw-ptype="Ева"'));
-    assert.ok(hEmpty.includes('class="iw-born-edit iw-pc-edit" data-iw-temper="Ева"'));
-    assert.ok(!hEmpty.includes('data-iw-ptype="Ева"') || !hEmpty.includes('<select data-iw-ptype'));
+    assert.ok(hEmpty.includes('class="kb-born-edit kb-pc-edit" data-kb-ptype="Ева"'));
+    assert.ok(hEmpty.includes('class="kb-born-edit kb-pc-edit" data-kb-temper="Ева"'));
+    assert.ok(!hEmpty.includes('data-kb-ptype="Ева"') || !hEmpty.includes('<select data-kb-ptype'));
     assert.ok(hEmpty.includes('Тип не выбран'));
     assert.ok(hEmpty.includes('Не выбран'));
 
     // В открытом дневнике в шапке нет глазика и тестовых пунктов
     const stFull = applyAnalysis(emptyState(), [{ name: 'Виктор', g: 'm', mood: 'спокоен' }], mods, { botName: 'Виктор' }).state;
     const fullHtml = renderPanel({ state: stFull, settings: mergeSettings({ spoilers: true }), theme: 'diary', view: 'main:Виктор', mains: ['Виктор'], npcKeys: [], roster: null });
-    assert.ok(!fullHtml.includes('iw-tool iw-spoilers') && !fullHtml.includes('iw-vol-test') && !fullHtml.includes('data-iw-test'));
+    assert.ok(!fullHtml.includes('kb-tool kb-spoilers') && !fullHtml.includes('kb-vol-test') && !fullHtml.includes('data-kb-test'));
 
     // После ручного выбора карточки показывают описание в роде персонажа, пометку «вручную» и статус генерации
     const manualPc = { name: 'Ева', g: 'f', persona: true, ptype: 'ENFP-T', ptypeManual: true, temper: 'choleric', temperManual: true };
@@ -635,28 +635,28 @@ test('переключатель режима карточки (в мульти�
 
     // На пустом экране приветствия (до первого разбора) кнопка под НПС не дублируется — переключатель уже есть на стартовой
     const waitHtml = renderPanel({ state: emptyState(), settings: sPts, theme: 'diary', view: 'main:Виктор', mains: ['Виктор'], npcKeys: [], roster: null });
-    assert.ok(!waitHtml.includes('data-iw-multi-toggle'));
-    assert.ok(waitHtml.includes('data-iw-multi="1"'));
+    assert.ok(!waitHtml.includes('data-kb-multi-toggle'));
+    assert.ok(waitHtml.includes('data-kb-multi="1"'));
 
     // На заполненной обычной карточке кнопка «в мультибота» стоит НАД НПС, а «вернуть блоки» — ПОД НПС
     const stMain = { order: ['Виктор', 'Слава'], characters: { 'Виктор': { name: 'Виктор', g: 'm', mood: 'спокоен' }, 'Слава': { name: 'Слава', g: 'm', mood: 'мрачен', who: 'поэт', met: true } } };
     const singleHtml = renderPanel({ state: stMain, settings: Object.assign({}, sPts, { blockOrder: ['traits', 'mood'] }), theme: 'diary', view: 'main:Виктор', mains: ['Виктор'], npcKeys: ['Слава'], roster: { multi: false, at: 1, main: ['Виктор'], npc: [] } });
-    assert.ok(singleHtml.includes('class="iw-npc-col"') && singleHtml.includes('data-iw-multi-toggle="1"') && singleHtml.includes('в мультибота'));
-    const multiPos = singleHtml.indexOf('data-iw-multi-toggle="1"');
-    const npcPos = singleHtml.indexOf('class="iw-npc-sticker');
-    const resetPos = singleHtml.indexOf('data-iw-order-reset');
-    assert.ok(multiPos > 0 && npcPos > multiPos && resetPos > npcPos, 'Порядок в .iw-npc-col: сначала переключатель мультибота, затем НПС, затем «вернуть блоки»');
+    assert.ok(singleHtml.includes('class="kb-npc-col"') && singleHtml.includes('data-kb-multi-toggle="1"') && singleHtml.includes('в мультибота'));
+    const multiPos = singleHtml.indexOf('data-kb-multi-toggle="1"');
+    const npcPos = singleHtml.indexOf('class="kb-npc-sticker');
+    const resetPos = singleHtml.indexOf('data-kb-order-reset');
+    assert.ok(multiPos > 0 && npcPos > multiPos && resetPos > npcPos, 'Порядок в .kb-npc-col: сначала переключатель мультибота, затем НПС, затем «вернуть блоки»');
 
     // На карточке-рассказчике без главных героев кнопка над НПС НЕ висит, а на месте главного героя слева — скетчевый стикер с кнопкой «Выбрать героя»
     const stNarr = { order: ['Кай', 'Лира'], characters: { 'Кай': { name: 'Кай', g: 'm', mood: 'язвителен', who: 'алхимик', met: true }, 'Лира': { name: 'Лира', g: 'f', mood: 'приветлива', who: 'травница', met: true } }, purse: 145 };
     const narrHtml = renderPanel({ state: stNarr, settings: sPts, theme: 'diary', view: 'npc', mains: [], npcKeys: ['Кай', 'Лира'], roster: { multi: false, at: 1, main: [], npc: [] } });
-    assert.ok(!narrHtml.includes('data-iw-multi-toggle="1"'), 'Без главных героев кнопка над НПС скрыта');
-    assert.ok(narrHtml.includes('class="iw-nomain-sticker"') && narrHtml.includes('data-iw-pick-main="1"') && narrHtml.includes('Нет главного героя') && narrHtml.includes('Выбрать героя') && narrHtml.includes('iw-nomain-arrow'));
-    assert.ok(!narrHtml.includes('data-iw-view="shop:Кай"'));
+    assert.ok(!narrHtml.includes('data-kb-multi-toggle="1"'), 'Без главных героев кнопка над НПС скрыта');
+    assert.ok(narrHtml.includes('class="kb-nomain-sticker"') && narrHtml.includes('data-kb-pick-main="1"') && narrHtml.includes('Нет главного героя') && narrHtml.includes('Выбрать героя') && narrHtml.includes('kb-nomain-arrow'));
+    assert.ok(!narrHtml.includes('data-kb-view="shop:Кай"'));
 
     // В режиме мультибота кнопка НАД НПС активна и предлагает вернуться «в обычную»
     const multiHtml = renderPanel({ state: stMain, settings: sPts, theme: 'diary', view: 'main:Виктор', mains: ['Виктор'], npcKeys: ['Слава'], roster: { multi: true, picked: true, at: 1, main: ['Виктор'], pickedMain: ['Виктор'], npc: [] } });
-    assert.ok(multiHtml.includes('class="iw-multi-switch on" data-iw-multi-toggle="1"') && multiHtml.includes('в обычную'));
+    assert.ok(multiHtml.includes('class="kb-multi-switch on" data-kb-multi-toggle="1"') && multiHtml.includes('в обычную'));
 
     // В pickMainsDialog больше нет кнопки «Как предложила модель»
     const idxSrc = fs.readFileSync(new URL('../index.js', import.meta.url), 'utf8');
@@ -664,11 +664,11 @@ test('переключатель режима карточки (в мульти�
 
     // В групповых чатах переключателя нет
     const groupHtml = renderPanel({ state: stMain, settings: sPts, theme: 'diary', view: 'main:Виктор', mains: ['Виктор'], npcKeys: ['Слава'], roster: { multi: false }, isGroup: true });
-    assert.ok(!groupHtml.includes('data-iw-multi-toggle'));
+    assert.ok(!groupHtml.includes('data-kb-multi-toggle'));
 
-    // При выключенных НПС (showNpc: false) переключатель всё равно остаётся в .iw-npc-col
+    // При выключенных НПС (showNpc: false) переключатель всё равно остаётся в .kb-npc-col
     const noNpcHtml = renderPanel({ state: stMain, settings: mergeSettings({ showNpc: false }), theme: 'diary', view: 'main:Виктор', mains: ['Виктор'], npcKeys: ['Слава'], roster: { multi: false } });
-    assert.ok(noNpcHtml.includes('data-iw-multi-toggle="1"'));
+    assert.ok(noNpcHtml.includes('data-kb-multi-toggle="1"'));
 });
 
 // 17. Очки отношений при свайпе, защита от резкого роста и скрытие «день 1» без даты
@@ -704,9 +704,9 @@ test('анти-инфляция rel, изоляция свайпов и скры
     const tDays = { d: 1, h: 12, mi: 0 };
     assert.equal(fmtDate(daysCal, tDays), 'день 1'); // внутреннее форматирование не ломаем
     const clkDaysHtml = renderClock({ cal: daysCal, t: tDays, draft: tDays, time: fmtTime(tDays), part: 'день', date: '', draftDate: '' });
-    assert.ok(clkDaysHtml.includes('12:00') && clkDaysHtml.includes('день') && !clkDaysHtml.includes('день 1') && !clkDaysHtml.includes('iw-clock-date'));
+    assert.ok(clkDaysHtml.includes('12:00') && clkDaysHtml.includes('день') && !clkDaysHtml.includes('день 1') && !clkDaysHtml.includes('kb-clock-date'));
     const ibDaysHtml = renderInfobarHtml({ clock: { t: tDays, time: '12:00', part: 'день', date: '', wx: null, today: [] }, cast: [], show: { time: true, date: true, clockOn: true } }, 'diary');
-    assert.ok(ibDaysHtml.includes('12:00') && !ibDaysHtml.includes('день 1') && !ibDaysHtml.includes('iw-ib-date'));
+    assert.ok(ibDaysHtml.includes('12:00') && !ibDaysHtml.includes('день 1') && !ibDaysHtml.includes('kb-ib-date'));
 
     const realCal = normCalendar({ type: 'greg' });
     const tReal = { y: 1996, m: 10, d: 8, h: 14, mi: 30 };
@@ -889,10 +889,10 @@ test('часы: свободный парсинг дат, установка с 
         grid: monthGrid(cal, draft.y, draft.m, []),
         busy: false, open: true, monthNames: MONTHS_RU, today: [], upcoming: [], holidays: [], addOpen: false,
     });
-    assert.ok(unsetHtml.includes('iw-clock-unset'));
+    assert.ok(unsetHtml.includes('kb-clock-unset'));
     assert.ok(unsetHtml.includes('Время не задано'));
-    assert.ok(unsetHtml.includes('data-iw-clock="set"') && !/data-iw-clock="set"[^>]*disabled/.test(unsetHtml));
-    assert.ok(unsetHtml.includes('data-iw-clock="detect"'));
+    assert.ok(unsetHtml.includes('data-kb-clock="set"') && !/data-kb-clock="set"[^>]*disabled/.test(unsetHtml));
+    assert.ok(unsetHtml.includes('data-kb-clock="detect"'));
 
     // buildSystemPrompt с clockMissing просит scene_time даже без clockNow
     const sys = buildSystemPrompt(DEFAULT_SETTINGS, { botName: 'Витя', userName: 'Ева', mainNames: ['Витя'], clockMissing: true });
@@ -944,15 +944,15 @@ test('имена EN/RU, тёзки, единый язык в промпте и �
 
 test('ui.css: шкалы отношений в инфоблоке используют subgrid и max-content без жёсткого обрезания цифр', () => {
     const css = fs.readFileSync(new URL('../ui.css', import.meta.url), 'utf8');
-    assert.ok(css.includes('.iw-ib-note .iw-ib-relcol .iw-ib-rel'));
+    assert.ok(css.includes('.kb-ib-note .kb-ib-relcol .kb-ib-rel'));
     assert.ok(css.includes('grid-template-columns: subgrid'));
     assert.ok(css.includes('auto max-content minmax(24px, 1fr) max-content'));
-    assert.ok(css.includes('.iw-ib-wrap.iw-theme-pixel .iw-ib-note .iw-ib-rel'));
+    assert.ok(css.includes('.kb-ib-wrap.kb-theme-pixel .kb-ib-note .kb-ib-rel'));
 });
 
 test('безопасность: XSS-пейлоады в сохранённом состоянии и мемах не проходят ни через рендер, ни через sanitizeLoadedState', () => {
-    const xss = 'iwxsstest"><img src=x onerror=alert(1)><script>alert(2)</script>';
-    const xssAttr = '10%">iwxsstest<img src=x onerror=alert(1)>';
+    const xss = 'kbxsstest"><img src=x onerror=alert(1)><script>alert(2)</script>';
+    const xssAttr = '10%">kbxsstest<img src=x onerror=alert(1)>';
     const badChar = {
         name: 'Витя',
         mood: 'доволен',
@@ -1034,7 +1034,7 @@ test('безопасность: XSS-пейлоады в сохранённом �
         assert.ok(!/<script\b/i.test(html), 'не должно быть <script');
         const noQuoted = html.replace(/"[^"]*"/g, '""');
         assert.ok(!/<[^>]*\b(?:onerror|onload)\s*=/i.test(noQuoted), 'не должно быть атрибутов onerror/onload в тегах');
-        assert.ok(!html.includes('iwxsstest">'), 'не должно быть выхода из HTML-атрибута');
+        assert.ok(!html.includes('kbxsstest">'), 'не должно быть выхода из HTML-атрибута');
     }
 
     assert.equal(signed(xss), '0');
@@ -1288,15 +1288,15 @@ test('мультибот семья/дети (#4): isMinor, isKinPlatonically, s
 
     const mods = { ...DEFAULT_SETTINGS.modules, life: true, impression: true };
     const kidHtml = renderCharacter(kid, mods, 'diary', { key: 'Маша', clock });
-    assert.ok(!kidHtml.includes('iw-b-life'), 'у ребёнка не должен рендериться блок «Брак и дети»');
-    assert.ok(kidHtml.includes('iw-rel-fr') && !kidHtml.includes('iw-rel-ro'), 'у платонической родни скрывается шкала Романтика');
+    assert.ok(!kidHtml.includes('kb-b-life'), 'у ребёнка не должен рендериться блок «Брак и дети»');
+    assert.ok(kidHtml.includes('kb-rel-fr') && !kidHtml.includes('kb-rel-ro'), 'у платонической родни скрывается шкала Романтика');
 
     const adultKinHtml = renderCharacter(adultKin, mods, 'diary', { key: 'Дэниэл', clock });
-    assert.ok(adultKinHtml.includes('iw-b-life'), 'у взрослого брата с заданным life блок «Брак и дети» остаётся');
-    assert.ok(adultKinHtml.includes('iw-rel-fr') && !adultKinHtml.includes('iw-rel-ro'));
+    assert.ok(adultKinHtml.includes('kb-b-life'), 'у взрослого брата с заданным life блок «Брак и дети» остаётся');
+    assert.ok(adultKinHtml.includes('kb-rel-fr') && !adultKinHtml.includes('kb-rel-ro'));
 
     const romKinHtml = renderCharacter(romanceKin, mods, 'diary', { key: 'Кузен', clock });
-    assert.ok(romKinHtml.includes('iw-rel-ro'), 'если у родни romance > 0, шкала Романтика показывается');
+    assert.ok(romKinHtml.includes('kb-rel-ro'), 'если у родни romance > 0, шкала Романтика показывается');
 });
 
 // #5: Сны НПС / не-владельца карточки не тянут [Карточка: главный бот]
@@ -1400,12 +1400,12 @@ test('часы (#8a & #8b): защита от скачков >90 мин без �
 
     // #8b: renderClock при t: null, cal: null (старт чата) всё равно открывает редактор с кнопкой настройки календаря и без «счёта дней»
     const emptyClockHtml = renderClock({ t: null, cal: null, open: true });
-    assert.ok(!emptyClockHtml.includes('iw-clock-empty'), 'не должно быть тупикового блока без ручного ввода');
-    assert.ok(emptyClockHtml.includes('iw-clock-unset'));
-    assert.ok(!emptyClockHtml.includes('data-iw-clock="type:greg"'));
-    assert.ok(!emptyClockHtml.includes('data-iw-clock="type:days"'));
-    assert.ok(emptyClockHtml.includes('data-iw-clock="cal-open"'));
-    assert.ok(emptyClockHtml.includes('data-iw-clock="set"') && !/data-iw-clock="set"[^>]*disabled/.test(emptyClockHtml));
+    assert.ok(!emptyClockHtml.includes('kb-clock-empty'), 'не должно быть тупикового блока без ручного ввода');
+    assert.ok(emptyClockHtml.includes('kb-clock-unset'));
+    assert.ok(!emptyClockHtml.includes('data-kb-clock="type:greg"'));
+    assert.ok(!emptyClockHtml.includes('data-kb-clock="type:days"'));
+    assert.ok(emptyClockHtml.includes('data-kb-clock="cal-open"'));
+    assert.ok(emptyClockHtml.includes('data-kb-clock="set"') && !/data-kb-clock="set"[^>]*disabled/.test(emptyClockHtml));
 });
 
 // Кастомный календарь (#23): buildCustomCalendar, monthGrid нестандартной недели, чистка ДР НПС из canon, редактор calOpen + XSS
@@ -1524,13 +1524,13 @@ test('кастомный календарь (#23): buildCustomCalendar, monthGri
     });
     for (const html of [editUnset, editSet]) {
         assert.ok(html.includes('Настроить календарь'));
-        assert.ok(!html.includes('data-iw-clock="type:greg"') && !html.includes('data-iw-clock="type:days"'));
+        assert.ok(!html.includes('data-kb-clock="type:greg"') && !html.includes('data-kb-clock="type:days"'));
         assert.ok(html.includes('<span>Месяц</span>') && !html.includes('<span>+ Месяц</span>'), 'плюсы не должны дублироваться');
         assert.ok(html.includes('<span>День</span>') && !html.includes('<span>+ День</span>'), 'плюсы не должны дублироваться');
-        assert.ok(html.includes('iw-clock-caledit'));
-        assert.ok(html.includes('data-iw-clock="cal-save"'));
-        assert.ok(html.includes('data-iw-clock="cal-reset"'));
-        assert.ok(html.includes('data-iw-clock-in="cm-name-0"') && html.includes('data-iw-clock-in="cwd-0"'));
+        assert.ok(html.includes('kb-clock-caledit'));
+        assert.ok(html.includes('data-kb-clock="cal-save"'));
+        assert.ok(html.includes('data-kb-clock="cal-reset"'));
+        assert.ok(html.includes('data-kb-clock-in="cm-name-0"') && html.includes('data-kb-clock-in="cwd-0"'));
         assert.ok(!/<img\b/i.test(html), 'не должно быть неэкранированного <img');
         assert.ok(!/onerror\s*=/i.test(html.replace(/"[^"]*"/g, '""')), 'не должно быть выхода из атрибута');
     }
@@ -1611,7 +1611,7 @@ test('аудит Phase 2: renderClock cm-days пустое -> 30, safeCls на e
         holidays: [],
         monthNames: MONTHS_RU,
     });
-    assert.ok(/data-iw-clock-in="cm-days-0"[^>]*value="30"/.test(clockHtml), 'пустое cm-days должно подставлять 30, а не 0');
+    assert.ok(/data-kb-clock-in="cm-days-0"[^>]*value="30"/.test(clockHtml), 'пустое cm-days должно подставлять 30, а не 0');
     assert.ok(!/<img\b/i.test(clockHtml) && !/<svg[^>]*onload/i.test(clockHtml), 'evRow должен зачищать e.kind через safeCls');
 
     const tabsBad = renderTabs({
@@ -1626,8 +1626,8 @@ test('аудит Phase 2: renderClock cm-days пустое -> 30, safeCls на e
 
     const uiCss = fs.readFileSync(new URL('../ui.css', import.meta.url), 'utf8');
     const styleCss = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-    assert.ok(uiCss.includes('.iw-panel .iw-clock-caledit'), '.iw-clock-caledit должен быть в ui.css');
-    assert.ok(!styleCss.includes('.iw-clock-caledit'), '.iw-clock-caledit не должен оставаться в style.css');
+    assert.ok(uiCss.includes('.kb-panel .kb-clock-caledit'), '.kb-clock-caledit должен быть в ui.css');
+    assert.ok(!styleCss.includes('.kb-clock-caledit'), '.kb-clock-caledit не должен оставаться в style.css');
 });
 
 // Phase 2 fixes (#65, #66): насыщенность генерации, мемы, loreText, regex-ключи в loreSectionsFor, мобильный CSS и z-index
@@ -1730,15 +1730,15 @@ test('loreText, regex-ключи в loreSectionsFor (#65) и мобильный/
     ], { name: 'Глеб', aliases: ['Gleb'] }, []);
     assert.ok(glebSec.includes('Age: 22'), 'regex-ключ /\\bGleb\\b/i должен матчиться чисто');
 
-    // 3. CSS проверки: мобильный grid для кнопок шапки, mobile/coarse perf-блок и высокий z-index #iw_host
+    // 3. CSS проверки: мобильный grid для кнопок шапки, mobile/coarse perf-блок и высокий z-index #kb_host
     const uiCss = fs.readFileSync(new URL('../ui.css', import.meta.url), 'utf8');
     const styleCss = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-    assert.ok(!/@media\s*\(max-width:\s*760px\)[\s\S]*?\.iw-panel\s+\.iw-head-acts\s+\.iw-acts[^}]*grid-template-columns:\s*auto/.test(uiCss), 'в @media (max-width: 760px) .iw-acts не должен сжимать «Чат» до auto');
-    assert.ok(/@media\s*\(max-width:\s*760px\)[\s\S]*?\.iw-panel\s+\.iw-head-acts\s+\.iw-acts[\s\S]*?grid-template-columns:\s*minmax\(0,\s*\.92fr\)\s*minmax\(0,\s*1\.18fr\)\s*minmax\(0,\s*1\.05fr\)/.test(uiCss), 'в ui.css должен быть мобильный grid-template-columns (.92fr / 1.18fr / 1.05fr) для .iw-acts');
-    assert.ok(/@media\s*\(max-width:\s*380px\)[\s\S]*?\.iw-panel\s+\.iw-head-acts\s+\.iw-acts[\s\S]*?grid-template-columns:\s*minmax\(0,\s*\.86fr\)\s*minmax\(0,\s*1\.2fr\)\s*minmax\(0,\s*1\.04fr\)/.test(uiCss), 'в @media (max-width: 380px) должен быть grid-template-columns (.86fr / 1.2fr / 1.04fr) для .iw-acts');
-    assert.ok(/@media\s*\(max-width:\s*760px\)\s*,\s*\(pointer:\s*coarse\)[\s\S]*?\.iw-panel\s+\.iw-npc-ico[\s\S]*?filter:\s*none\s*!important/.test(uiCss), 'в ui.css должен быть мобильный perf-блок с filter: none');
-    const zMatch = styleCss.match(/#iw_host\[data-iw-open="1"\]\s*\{[^}]*z-index:\s*(\d+)/);
-    assert.ok(zMatch && Number(zMatch[1]) >= 2147483150, 'открытый #iw_host должен быть выше #gp-overlay (2147483050)');
+    assert.ok(!/@media\s*\(max-width:\s*760px\)[\s\S]*?\.kb-panel\s+\.kb-head-acts\s+\.kb-acts[^}]*grid-template-columns:\s*auto/.test(uiCss), 'в @media (max-width: 760px) .kb-acts не должен сжимать «Чат» до auto');
+    assert.ok(/@media\s*\(max-width:\s*760px\)[\s\S]*?\.kb-panel\s+\.kb-head-acts\s+\.kb-acts[\s\S]*?grid-template-columns:\s*minmax\(0,\s*\.92fr\)\s*minmax\(0,\s*1\.18fr\)\s*minmax\(0,\s*1\.05fr\)/.test(uiCss), 'в ui.css должен быть мобильный grid-template-columns (.92fr / 1.18fr / 1.05fr) для .kb-acts');
+    assert.ok(/@media\s*\(max-width:\s*380px\)[\s\S]*?\.kb-panel\s+\.kb-head-acts\s+\.kb-acts[\s\S]*?grid-template-columns:\s*minmax\(0,\s*\.86fr\)\s*minmax\(0,\s*1\.2fr\)\s*minmax\(0,\s*1\.04fr\)/.test(uiCss), 'в @media (max-width: 380px) должен быть grid-template-columns (.86fr / 1.2fr / 1.04fr) для .kb-acts');
+    assert.ok(/@media\s*\(max-width:\s*760px\)\s*,\s*\(pointer:\s*coarse\)[\s\S]*?\.kb-panel\s+\.kb-npc-ico[\s\S]*?filter:\s*none\s*!important/.test(uiCss), 'в ui.css должен быть мобильный perf-блок с filter: none');
+    const zMatch = styleCss.match(/#kb_host\[data-kb-open="1"\]\s*\{[^}]*z-index:\s*(\d+)/);
+    assert.ok(zMatch && Number(zMatch[1]) >= 2147483150, 'открытый #kb_host должен быть выше #gp-overlay (2147483050)');
 });
 
 test('ageFromText (#71): отсекает ложные числа («в 18 лет», «с 18 лет», «18 лет назад», «at age 18») и берёт реальный возраст', () => {
@@ -1813,14 +1813,14 @@ test('цели, глубина бота и стриминг/Phone-ST (#85 & #86)
     assert.ok(liveBlock.includes('renderPanelNow();') && !liveBlock.includes('renderAll();'));
 });
 
-test('мобильная кнопка «Лорбук» (#91): углы не режутся, скобки ui.css сходятся, .iw-books/.iw-books-menu выровнены', () => {
+test('мобильная кнопка «Лорбук» (#91): углы не режутся, скобки ui.css сходятся, .kb-books/.kb-books-menu выровнены', () => {
     const uiCss = fs.readFileSync(new URL('../ui.css', import.meta.url), 'utf8');
     const cleanCss = uiCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '');
     const opens = (cleanCss.match(/\{/g) || []).length;
     const closes = (cleanCss.match(/\}/g) || []).length;
     assert.equal(opens, closes, `дисбаланс скобок в ui.css: {=${opens}, }=${closes}`);
 
-    const splitBlocks = [...uiCss.matchAll(/[^\n}]*\.iw-act-split\s*>\s*\.iw-act\s*\{[^}]*\}/g)].map(m => m[0]);
+    const splitBlocks = [...uiCss.matchAll(/[^\n}]*\.kb-act-split\s*>\s*\.kb-act\s*\{[^}]*\}/g)].map(m => m[0]);
     assert.ok(splitBlocks.length > 0);
     for (const blk of splitBlocks) {
         assert.ok(!/border-(?:top|bottom)-right-radius\s*:\s*10px/i.test(blk), `лепестковые углы не должны перебиваться 10px: ${blk}`);
@@ -1828,8 +1828,8 @@ test('мобильная кнопка «Лорбук» (#91): углы не ре
 
     const mobIdx = uiCss.indexOf('@media (max-width: 760px)');
     const mobBlock = uiCss.slice(mobIdx);
-    assert.ok(/\.iw-panel\s+\.iw-head-acts\s+\.iw-books\s*\{[^}]*align-items:\s*stretch/.test(mobBlock));
-    assert.ok(/\.iw-panel\s+\.iw-head-acts\s+\.iw-books-menu\s*\{[^}]*right:\s*-96px/.test(mobBlock));
+    assert.ok(/\.kb-panel\s+\.kb-head-acts\s+\.kb-books\s*\{[^}]*align-items:\s*stretch/.test(mobBlock));
+    assert.ok(/\.kb-panel\s+\.kb-head-acts\s+\.kb-books-menu\s*\{[^}]*right:\s*-96px/.test(mobBlock));
 });
 
 console.log(`fixes-and-log: ${n} проверок прошло`);

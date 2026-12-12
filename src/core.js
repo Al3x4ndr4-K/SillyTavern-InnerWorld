@@ -1,5 +1,7 @@
-// Чистая логика «Внутреннего мира»: состояние, разбор ответа модели, сравнение, тексты.
+// Чистая логика «Клубка»: состояние, разбор ответа модели, сравнение, тексты.
 // Здесь нет обращений к таверне, поэтому файл можно проверять тестами в node.
+
+import { GRAPH_VERSION, emptyGraph } from './graph.js';
 
 export const MODULES = ['mood', 'wants', 'fears', 'dream', 'traits', 'ptype', 'impression', 'attraction', 'life', 'chronicle'];
 // Блоки, которые спрашивают у модели (хроника собирается сама и токенов не тратит).
@@ -1267,7 +1269,13 @@ export function mergeSettings(saved) {
 }
 
 export function emptyState() {
-    return { characters: {}, order: [] };
+    return {
+        v: GRAPH_VERSION,
+        story: { mode: 'single', playerActor: 'on', personaId: null },
+        characters: {},
+        order: [],
+        graph: emptyGraph(),
+    };
 }
 
 function str(v, max = 200) {
@@ -2689,7 +2697,7 @@ export function eventTitle(ev) {
         night: 'Сон',
         rumor: 'Слух',
         meme: 'Мем',
-    }[ev.type] || 'Внутренний мир';
+    }[ev.type] || 'Клубок';
 }
 
 // Погода, сны и слухи — что модель может вернуть рядом с characters
@@ -3414,7 +3422,7 @@ export function buildInjection(state, modules, userName, influence = 'medium', o
         if (bits.length) lines.push(`${c.name}: ${bits.join('. ')}.`);
     }
     if (!lines.length) return '';
-    return `[Внутренний мир персонажей. Пусть это влияет на их поведение и реплики, но не пересказывай это напрямую.]\n${lines.join('\n')}`;
+    return `[Клубок персонажей. Пусть это влияет на их поведение и реплики, но не пересказывай это напрямую.]\n${lines.join('\n')}`;
 }
 
 // Купленное в лавке — отдельной подсказкой у самого конца чата: это выбор игрока, модель обязана
@@ -4246,7 +4254,7 @@ export function cleanArt(raw, uid = 'x') {
     const m = src.match(/<svg[\s\S]*?<\/svg>/i);
     if (!m) return '';
     src = m[0].slice(0, 12000);
-    const pre = 'iwa' + String(uid).replace(/[^a-z0-9]/gi, '').slice(0, 12) + '-';
+    const pre = 'kba' + String(uid).replace(/[^a-z0-9]/gi, '').slice(0, 12) + '-';
     let depth = 0, out = '', ok = true;
     src.replace(/<\/?([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g, (all, tag, attrs, selfClose, text) => {
         if (!ok) return '';

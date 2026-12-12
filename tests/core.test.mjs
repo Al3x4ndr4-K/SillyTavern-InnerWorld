@@ -274,14 +274,14 @@ test('дневник и всплывашка рисуются и экранир�
     assert.ok(!html.includes('<script>'));
     assert.ok(html.toLowerCase().includes('&lt;b&gt;x&lt;/b&gt;'));
     assert.ok(html.includes('1 из 2'));
-    assert.ok(!html.includes('Чувствует') && html.includes('iw-feels-flat'));
+    assert.ok(!html.includes('Чувствует') && html.includes('kb-feels-flat'));
     assert.ok(html.includes('Сейчас он'));
     assert.ok(html.includes('Основные'));
     assert.ok(html.includes('Приобретённые'));
     assert.ok(html.includes('Хроника'));
     assert.ok(html.includes('Отношение к тебе'));
     assert.ok(!html.includes('fa-solid'));
-    assert.ok(!html.includes('iw-bar'));
+    assert.ok(!html.includes('kb-bar'));
     assert.ok(!html.includes('value="auto"'));
     const empty = renderPanel({ state: emptyState(), settings: DEFAULT_SETTINGS, theme: 'cyber', view: '', mains: [], npcKeys: [], roster: null });
     assert.ok(empty.includes('Нет данных'));
@@ -321,8 +321,8 @@ test('список НПС: встреченные и вопросики', () => 
     const ros = parseRoster(JSON.stringify({ main: ['Иван Соколов'], npc: [{ name: 'Константин Волков', aliases: ['Волк'] }, { name: 'Хромой' }, { name: 'Зоя' }] }));
     const roster = Object.assign({}, ros, { find: n => rosterFind(ros, n) });
     const html = renderPanel({ state, settings: DEFAULT_SETTINGS, theme: 'diary', view: 'npc', mains: ['Иван Соколов'], npcKeys: ['Константин Волков'], roster });
-    assert.ok(html.includes('data-iw-view="npc:Константин Волков"'));
-    assert.equal((html.match(/iw-npc-unknown"/g) || []).length, 2);
+    assert.ok(html.includes('data-kb-view="npc:Константин Волков"'));
+    assert.equal((html.match(/kb-npc-unknown"/g) || []).length, 2);
     assert.ok(!html.includes('Хромой'), 'невстреченные скрыты');
     assert.ok(html.includes('1 из 3'));
     const open = renderPanel({ state, settings: DEFAULT_SETTINGS, theme: 'diary', view: 'npc:Константин Волков', mains: ['Иван Соколов'], npcKeys: ['Константин Волков'], roster });
@@ -330,7 +330,7 @@ test('список НПС: встреченные и вопросики', () => 
     assert.ok(open.includes('Кто это?'));
     assert.ok(!open.includes('ещё зовут'), 'непроверенные прозвища не показываем');
     const off = renderPanel({ state, settings: { ...DEFAULT_SETTINGS, showNpc: false }, theme: 'diary', view: 'main:Иван Соколов', mains: ['Иван Соколов'], npcKeys: ['Константин Волков'], roster });
-    assert.ok(!off.includes('iw-npc-sticker'));
+    assert.ok(!off.includes('kb-npc-sticker'));
 });
 
 test('кириллица и латиница, пустой главный, был в истории', () => {
@@ -339,20 +339,20 @@ test('кириллица и латиница, пустой главный, бы�
     assert.ok(!namesLookAlike('Марина', 'Mark'));
     const html = renderPanel({ state: emptyState(), settings: DEFAULT_SETTINGS, theme: 'diary', view: 'main:Иван Соколов', mains: ['Иван Соколов'], npcKeys: [], roster: null });
     assert.ok(html.includes('Дневник ещё не заполнен'));
-    assert.ok(html.includes('data-iw-view="main:Иван Соколов"'));
+    assert.ok(html.includes('data-kb-view="main:Иван Соколов"'));
     const ros = parseRoster(JSON.stringify({ main: ['Иван Соколов'], npc: [{ name: 'Хромой', who: 'главарь' }, { name: 'Зоя' }] }));
     const roster = Object.assign({}, ros, { find: n => rosterFind(ros, n) });
     const emptyNpc = renderPanel({ state: emptyState(), settings: DEFAULT_SETTINGS, theme: 'diary', view: 'npc', mains: ['Иван Соколов'], npcKeys: [], roster, seenOnly: [ros.npc[0]] });
-    assert.ok(emptyNpc.includes('Дневник ещё не заполнен') && !emptyNpc.includes('iw-npc-title'), 'пустой дневник: на вкладке НПС та же подсказка, без имени');
+    assert.ok(emptyNpc.includes('Дневник ещё не заполнен') && !emptyNpc.includes('kb-npc-title'), 'пустой дневник: на вкладке НПС та же подсказка, без имени');
     const emptyMe = renderPanel({ state: emptyState(), settings: DEFAULT_SETTINGS, theme: 'diary', view: 'me:Ева', mains: ['Иван Соколов'], npcKeys: [], roster, persona: { key: 'Ева', name: 'Ева', avatar: '' } });
     assert.ok(emptyMe.includes('Дневник ещё не заполнен'));
     const filled = applyAnalysis(emptyState(), one({ name: 'Иван Соколов', mood: 'спокоен' }), all).state;
     const list = renderPanel({ state: filled, settings: DEFAULT_SETTINGS, theme: 'diary', view: 'npc', mains: ['Иван Соколов'], npcKeys: [], roster, seenOnly: [ros.npc[0]] });
-    assert.ok(list.includes('Ещё не разобран') && list.includes('data-iw-npc-study'));
-    assert.ok(list.includes('iw-npc-badge'), 'у НПС значок вместо фото');
-    assert.ok(!list.includes('iw-photo"'), 'фото у НПС нет');
+    assert.ok(list.includes('Ещё не разобран') && list.includes('data-kb-npc-study'));
+    assert.ok(list.includes('kb-npc-badge'), 'у НПС значок вместо фото');
+    assert.ok(!list.includes('kb-photo"'), 'фото у НПС нет');
     assert.ok(list.includes('Хромой'));
-    assert.equal((list.match(/iw-npc-unknown"/g) || []).length, 1);
+    assert.equal((list.match(/kb-npc-unknown"/g) || []).length, 1);
     const sys = buildSystemPrompt(DEFAULT_SETTINGS, { userName: 'Ева', botName: 'Соколов', trackNames: [], catchUp: ['Хромой'] });
     assert.ok(sys.includes('первое заполнение дневника') && sys.includes('Хромой'));
     assert.ok(buildUserPrompt({ botName: 'Г', userName: 'Е', messages: ['x'], history: ['#2 Соколов (про Хромой): …'] }, emptyState(), all).includes('Раньше в истории'));
@@ -362,7 +362,7 @@ test('кириллица и латиница, пустой главный, бы�
 test('без открытого чата — никого', () => {
     const html = renderPanel({ state: emptyState(), settings: DEFAULT_SETTINGS, theme: 'diary', view: '', mains: [], npcKeys: [], roster: null, noChat: true });
     assert.ok(html.includes('Открой чат с персонажем'));
-    assert.ok(!html.includes('iw-tab') && !html.includes('iw-npc-sticker'));
+    assert.ok(!html.includes('kb-tab') && !html.includes('kb-npc-sticker'));
 });
 
 const { renderSettingsForm, applySettingChange } = await import('../src/settings-ui.js');
@@ -373,17 +373,17 @@ test('форма настроек', () => {
     // цифры вписываются только в своё число токенов
     const nums = h => (h.match(/<input type="number"[^>]*>/g) || []).filter(x => !/budgetCap|responseLength/.test(x));
     assert.ok(!nums(st).length && !nums(diary).length, 'нет лишних полей с цифрами');
-    assert.ok(st.includes('text_pole') && diary.includes('iw-select'));
-    assert.ok(st.includes('data-iw-turn="deep"'), 'ручная длительность видна');
-    assert.ok(/data-iw-set="profileId"/.test(st));
+    assert.ok(st.includes('text_pole') && diary.includes('kb-select'));
+    assert.ok(st.includes('data-kb-turn="deep"'), 'ручная длительность видна');
+    assert.ok(/data-kb-set="profileId"/.test(st));
     assert.ok(st.includes('<option value="7" selected>7</option>'), 'нестандартное значение не теряется');
-    assert.ok(diary.includes('iw-switch'));
-    const el = { dataset: { iwSet: 'contextMessages' }, type: 'select-one', value: '10' };
+    assert.ok(diary.includes('kb-switch'));
+    const el = { dataset: { kbSet: 'contextMessages' }, type: 'select-one', value: '10' };
     applySettingChange(s, el);
     assert.equal(s.contextMessages, 10);
-    applySettingChange(s, { dataset: { iwSetMod: 'dream' }, checked: false });
+    applySettingChange(s, { dataset: { kbSetMod: 'dream' }, checked: false });
     assert.equal(s.modules.dream, false);
-    applySettingChange(s, { dataset: { iwTurn: 'light' }, value: '3' });
+    applySettingChange(s, { dataset: { kbTurn: 'light' }, value: '3' });
     assert.equal(s.moodTurns.light, 3);
 });
 
@@ -493,7 +493,7 @@ test('у каждой эмоции своё лицо и цвет', () => {
     assert.equal(ml[0].face, 'envy');
     assert.equal(ml[1].face, 'love');
     const html = renderPanel({ state: st, settings: DEFAULT_SETTINGS, theme: 'bimbo', view: 'main:Роберт', busy: false, status: '', mains: ['Роберт'], npcKeys: [], roster: null });
-    assert.ok(html.includes('iw-face-envy') && html.includes('iw-feel-face'));
+    assert.ok(html.includes('kb-face-envy') && html.includes('kb-feel-face'));
     assert.ok(html.includes('Проанализируем, зай?'));
 });
 
@@ -566,12 +566,12 @@ test('во время разбора видна кнопка «стоп», ло�
     const st = applyAnalysis(emptyState(), one({ name: 'Роберт', mood: 'спокоен' }), all).state;
     const base = { state: st, settings: DEFAULT_SETTINGS, theme: 'diary', view: 'main:Роберт', busy: false, status: '', mains: ['Роберт'], npcKeys: [], roster: null, books: ['Мир', 'Город'], picked: ['Город'], linked: ['Мир'] };
     const idle = renderPanel(base);
-    assert.ok(!idle.includes('data-iw-stop'));
-    assert.ok(idle.includes('data-iw-pick-book="Город" aria-pressed="true"'));
-    assert.ok(!idle.includes('data-iw-pick-book="Мир"'));
+    assert.ok(!idle.includes('data-kb-stop'));
+    assert.ok(idle.includes('data-kb-pick-book="Город" aria-pressed="true"'));
+    assert.ok(!idle.includes('data-kb-pick-book="Мир"'));
     const busyAll = renderPanel(Object.assign({}, base, { working: true, busyKind: 'all' }));
-    assert.equal((busyAll.match(/data-iw-stop/g) || []).length, 1);
-    assert.ok(busyAll.includes('iw-act-all busy iw-act-stop'));
+    assert.equal((busyAll.match(/data-kb-stop/g) || []).length, 1);
+    assert.ok(busyAll.includes('kb-act-all busy kb-act-stop'));
 });
 
 test('закреплённое желание держится до исполнения, переразбор не теряет награды', () => {
@@ -599,9 +599,9 @@ test('черты: ушедшая видна зачёркнутой два отв
     assert.equal(tr[2].name, 'недоверчивый');
     assert.ok(r.events.some(e => e.type === 'trait_gone'));
     const html = renderPanel({ state: r.state, settings: DEFAULT_SETTINGS, theme: 'diary', view: 'main:Роберт', mains: ['Роберт'], npcKeys: [] });
-    assert.ok(html.includes('data-iw-trait="back:0"'));
-    assert.ok(!html.includes('data-iw-trait="pin'));
-    assert.ok(html.includes('data-iw-trait="keep:2"'));
+    assert.ok(html.includes('data-kb-trait="back:0"'));
+    assert.ok(!html.includes('data-kb-trait="pin'));
+    assert.ok(html.includes('data-kb-trait="keep:2"'));
     assert.equal(decayState(r.state, 1).characters['Роберт'].traits.length, 3);
     assert.equal(decayState(r.state, 2).characters['Роберт'].traits.length, 2);
     const back = JSON.parse(JSON.stringify(tr[0]));
@@ -635,7 +635,7 @@ test('тип личности и темперамент: из ответа мо�
     assert.equal(st.characters['Роберт'].ptype, 'INFP-T');
     assert.equal(st.characters['Роберт'].temper, 'phlegmatic');
     const html = renderPanel({ state: st, settings: DEFAULT_SETTINGS, theme: 'bimbo', view: 'main:Роберт', mains: ['Роберт'], npcKeys: [] });
-    assert.ok(html.includes('Посредник') && html.includes('Флегматик') && html.includes('iw-pt-diplomat') && html.includes('iw-b-persona'));
+    assert.ok(html.includes('Посредник') && html.includes('Флегматик') && html.includes('kb-pt-diplomat') && html.includes('kb-b-persona'));
     const sys = buildSystemPrompt(DEFAULT_SETTINGS, { userName: 'Ева', botName: 'Марк', trackNames: [] });
     assert.ok(sys.includes('16personalities') && sys.includes('«опекает свидетельницу»'));
 });
@@ -648,7 +648,7 @@ test('черты: «подробнее» дописывается, приобр�
     st.characters['Роберт'].traits.push({ name: 'осторожный', kind: 'base', kept: true, why: 'чуть не погиб' });
     const html = renderPanel({ state: st, settings: DEFAULT_SETTINGS, theme: 'diary', view: 'main:Роберт', mains: ['Роберт'], npcKeys: [] });
     assert.ok(html.includes('вырос среди старших братьев'));
-    assert.ok(html.includes('iw-acquired') && html.includes('Приобретена') && html.toLowerCase().includes('чуть не погиб'));
+    assert.ok(html.includes('kb-acquired') && html.includes('Приобретена') && html.toLowerCase().includes('чуть не погиб'));
     assert.ok(buildSystemPrompt(DEFAULT_SETTINGS, { userName: 'Ева', botName: 'Марк', trackNames: [] }).includes('no_about'));
 });
 
@@ -674,7 +674,7 @@ test('ошибки: понятный вид и подсказка, листик 
     assert.equal(classifyError(new Error('Failed to fetch')).kind, 'network');
     assert.equal(classifyError(new Error('Модель не вернула ни одного персонажа')).kind, 'nochars');
     const html = renderErrorToast(Object.assign(classifyError(null, { cut: true }), { what: '' }), 'bimbo');
-    assert.ok(html.includes('Ой-ой, ошибочка') && html.includes('Не хватило запаса') && html.includes('iw-toast-hint'));
+    assert.ok(html.includes('Ой-ой, ошибочка') && html.includes('Не хватило запаса') && html.includes('kb-toast-hint'));
 });
 
 test('дата рождения и знак зодиака: только если указаны', () => {
@@ -696,11 +696,11 @@ test('дата рождения и знак зодиака: только есл�
 
 test('пустой дневник: без фото, с быстрыми настройками запаса', () => {
     const html = renderPanel({ state: emptyState(), settings: mergeSettings({}), theme: 'logbook', view: 'main:Маша', mains: ['Маша'], npcKeys: [], roster: null, avatarFor: () => 'x.png' });
-    const waiting = html.slice(html.indexOf('iw-waiting'));
-    assert.ok(!waiting.includes('iw-photo'));
+    const waiting = html.slice(html.indexOf('kb-waiting'));
+    assert.ok(!waiting.includes('kb-photo'));
     assert.ok(waiting.includes('у неё на душе') && waiting.includes('«Всё сразу»'));
-    assert.ok(waiting.includes('data-iw-tok="budgetCap:16000"') && waiting.includes('data-iw-tok-in="budgetCap"'));
-    assert.ok(waiting.includes('data-iw-quick-open="connect"'));
+    assert.ok(waiting.includes('data-kb-tok="budgetCap:16000"') && waiting.includes('data-kb-tok-in="budgetCap"'));
+    assert.ok(waiting.includes('data-kb-quick-open="connect"'));
 });
 
 test('пиксельная тема убрана: старый выбор переезжает в «Дневник»', () => {
@@ -718,7 +718,7 @@ test('персона игрока: ведётся отдельно, не вли�
     const sys = buildSystemPrompt(DEFAULT_SETTINGS, { userName: 'Ева', botName: 'Роберт', trackNames: [], trackPersona: true });
     assert.ok(sys.includes('персона игрока') && sys.includes('отношение к Роберт'));
     const html = renderPanel({ state: on, settings: DEFAULT_SETTINGS, theme: 'diary', view: 'me:Ева', mains: ['Роберт'], npcKeys: [], persona: { key: 'Ева', name: 'Ева', avatar: '' } });
-    assert.ok(html.includes('iw-tab-persona') && html.includes('Как она относится к нему') && html.includes('iw-shopbar') && html.includes('iw-shop-sticker'));
+    assert.ok(html.includes('kb-tab-persona') && html.includes('Как она относится к нему') && html.includes('kb-shopbar') && html.includes('kb-shop-sticker'));
 });
 
 test('тип личности и темперамент — в роде персонажа', () => {
@@ -732,29 +732,29 @@ test('тип личности и темперамент — в роде перс
 
 test('привязанные лорбуки, карточку и персону можно снять галочкой', () => {
     const h = renderPanel({ state: emptyState(), settings: DEFAULT_SETTINGS, theme: 'diary', view: 'main:Марк', mains: ['Марк'], npcKeys: [], books: ['Мир', 'Город'], picked: [], linked: [{ name: 'Мир', from: 'char' }, { name: 'Ева-лор', from: 'persona' }], off: ['Мир'], persona: { key: 'Ева', name: 'Ева' } });
-    assert.ok(h.includes('data-iw-skip-book="__card" aria-pressed="true"'));
-    assert.ok(h.includes('data-iw-skip-book="__persona" aria-pressed="true"'));
-    assert.ok(h.includes('data-iw-skip-book="Мир" aria-pressed="false"'));
-    assert.ok(h.includes('data-iw-skip-book="Ева-лор" aria-pressed="true"') && h.includes('<em>персоны</em>'));
+    assert.ok(h.includes('data-kb-skip-book="__card" aria-pressed="true"'));
+    assert.ok(h.includes('data-kb-skip-book="__persona" aria-pressed="true"'));
+    assert.ok(h.includes('data-kb-skip-book="Мир" aria-pressed="false"'));
+    assert.ok(h.includes('data-kb-skip-book="Ева-лор" aria-pressed="true"') && h.includes('<em>персоны</em>'));
 });
 
 test('валюта: своё имя в каждой теме, пояснение в кошельке, очки во всплывашке', async () => {
     const { renderToast } = await import('../src/render.js');
     for (const th of ['diary', 'pixel', 'logbook', 'medieval', 'cyber']) assert.ok(themeLabels(th, 'm').currency, th);
     const t = renderToast({ type: 'want_done', who: 'Марк', text: 'чай', points: 10 }, 'medieval');
-    assert.ok(t.includes('iw-toast-points') && t.includes('+10') && t.includes('золотые'));
-    assert.ok(!renderToast({ type: 'want_done', who: 'Марк', text: 'чай' }, 'medieval').includes('iw-toast-points'));
+    assert.ok(t.includes('kb-toast-points') && t.includes('+10') && t.includes('золотые'));
+    assert.ok(!renderToast({ type: 'want_done', who: 'Марк', text: 'чай' }, 'medieval').includes('kb-toast-points'));
     let st = applyAnalysis(emptyState(), one({ name: 'Марк', mood: 'спокоен' }), all).state;
     st.characters['Марк'].points = 35;
     const h = renderPanel({ state: st, settings: DEFAULT_SETTINGS, theme: 'logbook', view: 'main:Марк', mains: ['Марк'], npcKeys: [] });
-    assert.ok(h.includes('iw-wallet-info') && h.includes('Кредиты снабжения') && h.includes('Склад снабжения'));
+    assert.ok(h.includes('kb-wallet-info') && h.includes('Кредиты снабжения') && h.includes('Склад снабжения'));
 });
 
 test('совместимость и первое впечатление как мнение', () => {
     let st = applyAnalysis(emptyState(), one({ name: 'Марк', mood: 'спокоен', impression: { label: 'смелая чудачка', score: 1, why: 'не полезла к зевакам' }, chem: { level: 'good', why: 'оба упрямые' } }), all).state;
     assert.equal(st.characters['Марк'].chem.level, 'good');
     const h = renderPanel({ state: st, settings: DEFAULT_SETTINGS, theme: 'diary', view: 'main:Марк', mains: ['Марк'], npcKeys: [] });
-    assert.ok(h.includes('iw-chem-good') && h.includes('Есть контакт') && h.includes('Оба упрямые'));
+    assert.ok(h.includes('kb-chem-good') && h.includes('Есть контакт') && h.includes('Оба упрямые'));
     // без пересборки совместимость не перезаписывается
     st = applyAnalysis(st, one({ name: 'Марк', chem: { level: 'awful', why: 'x' } }), all).state;
     assert.equal(st.characters['Марк'].chem.level, 'good');
@@ -773,7 +773,7 @@ test('что привлекает: модель заполняет один ра
     st = applyAnalysis(st, one({ name: 'Марк', turn_ons: ['другое'] }), all).state;
     assert.deepEqual(st.characters['Марк'].likes, []);
     const h = renderPanel({ state: applyAnalysis(emptyState(), one({ name: 'Марк', mood: 'спокоен', turn_ons: ['темноволосые'] }), all).state, settings: DEFAULT_SETTINGS, theme: 'pixel', view: 'main:Марк', mains: ['Марк'], npcKeys: [] });
-    assert.ok(h.includes('iw-b-attraction') && h.includes('Симпатии') && h.includes('Темноволосые') && h.includes('data-iw-attr="toggle:likes:рыжие"'));
+    assert.ok(h.includes('kb-b-attraction') && h.includes('Симпатии') && h.includes('Темноволосые') && h.includes('data-kb-attr="toggle:likes:рыжие"'));
 });
 
 test('совместимость: первая не меняется, «сейчас» двигается плавно (±1, ±2 с changed+why); давно знакомые; «что привлекает» — только из лорбука', () => {
@@ -789,7 +789,7 @@ test('совместимость: первая не меняется, «сейч
     assert.equal(m.chem.level, 'good');
     assert.equal(m.chemNow.score, -1);
     const h = renderPanel({ state: st, settings: DEFAULT_SETTINGS, theme: 'diary', view: 'main:Марк', mains: ['Марк'], npcKeys: [] });
-    assert.ok(h.includes('Давно знакомы: супруги') && h.includes('Холодок') && h.includes('iw-chem-meter') && h.includes('Поссорились'));
+    assert.ok(h.includes('Давно знакомы: супруги') && h.includes('Холодок') && h.includes('kb-chem-meter') && h.includes('Поссорились'));
     const chatSys = buildSystemPrompt(DEFAULT_SETTINGS, { userName: 'Ева', botName: 'Марк', trackNames: [], kind: 'chat' });
     const loreSys = buildSystemPrompt(DEFAULT_SETTINGS, { userName: 'Ева', botName: 'Марк', trackNames: [], kind: 'lore', fromLore: true });
     assert.ok(!chatSys.includes('turn_ons') && loreSys.includes('turn_ons'));
@@ -800,8 +800,8 @@ test('блоки сворачиваются: у свёрнутого тольк�
     const st = applyAnalysis(emptyState(), one({ name: 'Марк', g: 'm', mood: 'насторожен', moodlets: [{ emotion: 'тревога', weight: 'medium', tone: 'bad', why: 'тест' }], wants: [{ text: 'найти убийцу' }], turn_ons: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] }), all, {}).state;
     const s2 = Object.assign({}, DEFAULT_SETTINGS, { collapsed: { mood: true, wants: true } });
     const h = renderPanel({ state: st, settings: s2, theme: 'diary', view: 'main:Марк', mains: ['Марк'], npcKeys: [] });
-    assert.ok(h.includes('iw-b-mood iw-collapsed') && h.includes('iw-b-wants iw-collapsed') && !h.includes('iw-fold-sum'));
-    assert.ok(!h.includes('iw-b-fears iw-collapsed'));
+    assert.ok(h.includes('kb-b-mood kb-collapsed') && h.includes('kb-b-wants kb-collapsed') && !h.includes('kb-fold-sum'));
+    assert.ok(!h.includes('kb-b-fears kb-collapsed'));
     assert.ok(h.includes('ещё 2'));
 });
 
@@ -966,7 +966,7 @@ test('нет в живых: серая карточка, без настроен
     assert.equal(state.characters['Роберт'].dead, undefined);
     assert.ok(!buildInjection(state, all, 'Эвелин').includes('Сорель'));
     const html = renderNpcList({ state, npcKeys: ['Сорель'], roster: null, personaName: 'Эвелин', personaG: 'f' });
-    assert.ok(html.includes('iw-dead') && html.includes('нет в живых'));
+    assert.ok(html.includes('kb-dead') && html.includes('нет в живых'));
     const roster = parseRoster(JSON.stringify({ main: ['Роберт'], npc: [{ name: 'Хильда', who: 'дочь', dead: true }, { name: 'Марта', dead: 'false' }] }));
     assert.equal(roster.npc[0].dead, true);
     assert.equal(roster.npc[1].dead, false);
@@ -1114,8 +1114,8 @@ test('думающие модели: новые версии тоже получ
 });
 
 test('свёрнутые блоки: развёрнутые «Хочет / Боится» не уезжают наверх', () => {
-    const b = k => `<section class="iw-block iw-b-${k}"></section>`;
-    const kinds = html => [...html.matchAll(/iw-b-([a-z]+)([^"]*)/g)].map(m => m[1] + (m[2].includes('iw-solo') ? '*' : ''));
+    const b = k => `<section class="kb-block kb-b-${k}"></section>`;
+    const kinds = html => [...html.matchAll(/kb-b-([a-z]+)([^"]*)/g)].map(m => m[1] + (m[2].includes('kb-solo') ? '*' : ''));
     const all = [b('mood'), b('impression'), b('wants'), b('fears')];
     assert.deepEqual(kinds(layoutBlocks(all, { mood: true, impression: true })), ['mood', 'impression', 'wants', 'fears']);
     assert.deepEqual(kinds(layoutBlocks(all, { impression: true })), ['mood*', 'impression*', 'wants', 'fears']);
@@ -1205,7 +1205,7 @@ test('брак и дети: заполняются один раз, меняют
     assert.ok(talk.includes('взгляды на брак и детей'));
     assert.equal(hits[0].side, 'life');
     const html = renderPanel({ state, settings: DEFAULT_SETTINGS, theme: 'diary', view: 'main:' + k, mains: [k], npcKeys: [] });
-    assert.ok(html.includes('iw-b-life') && html.includes('data-iw-life="marry"'));
+    assert.ok(html.includes('kb-b-life') && html.includes('data-kb-life="marry"'));
 });
 test('отношения: шкалы двигаются постепенно, формальный статус — только по событию', () => {
     assert.equal(relStatus(null, false).label, 'незнакомцы');
@@ -1384,7 +1384,7 @@ test('ориентация: из карточки, «нет» не выдумы�
     s2.characters['Ева'] = { name: 'Ева', g: 'f', persona: true, mood: 'нежна', impression: { label: 'интерес', score: 1, now: 'тепло', nowScore: 1 }, orient: 'homo' };
     s2.order = ['Марк', 'Ева'];
     const html = renderPanel({ state: s2, settings: DEFAULT_SETTINGS, theme: 'china', view: 'me:Ева', busy: false, status: '', mains: ['Марк'], npcKeys: [], roster: null, persona: { key: 'Ева', name: 'Ева' } });
-    assert.ok(html.includes('iw-rel-bars'));
+    assert.ok(html.includes('kb-rel-bars'));
     assert.ok(/Как она относится к нему/.test(html));
     assert.ok(html.includes('лесбиянка'));
     assert.ok(html.includes('+40'));
@@ -1398,13 +1398,13 @@ test('мультибот: плашка выбора главных, «сдела
     const base = { state: st, settings: DEFAULT_SETTINGS, theme: 'logbook', busy: false, status: '', mains: ['Adrian Vale'], npcKeys: ['Diana Cross'], roster: r };
     const html = renderPanel(Object.assign({}, base, { view: 'main:Adrian Vale' }));
     assert.ok(html.includes('Кто здесь главные герои?'));
-    assert.ok(html.includes('data-iw-mainpick="Ethan Rowe"'));
-    assert.ok(html.includes('data-iw-demote="Adrian Vale"'));
+    assert.ok(html.includes('data-kb-mainpick="Ethan Rowe"'));
+    assert.ok(html.includes('data-kb-demote="Adrian Vale"'));
     const npc = renderPanel(Object.assign({}, base, { view: 'npc:Diana Cross', roster: Object.assign({}, r, { picked: true }) }));
-    assert.ok(npc.includes('data-iw-promote="Diana Cross"'));
+    assert.ok(npc.includes('data-kb-promote="Diana Cross"'));
     assert.ok(!npc.includes('Кто здесь главные герои?'));
     const single = renderPanel(Object.assign({}, base, { view: 'npc:Diana Cross', roster: Object.assign({}, r, { multi: false }) }));
-    assert.ok(!single.includes('data-iw-promote'));
+    assert.ok(!single.includes('data-kb-promote'));
     const sp = C2.buildRosterPrompt([{ title: 'Карточка', text: 'x' }], 'Ева', 'русском', { multi: true }).system;
     assert.ok(/мультибот/.test(sp));
 });
@@ -1427,7 +1427,7 @@ test('картинка памятной вещи: только безопасн�
     const svg = C2.cleanArt('вот: <svg viewBox="0 0 64 64" onload="x()"><script>alert(1)</script><defs><radialGradient id="g"><stop offset="0" stop-color="#f00"/></radialGradient></defs><circle cx="32" cy="32" r="20" fill="url(#g)" onclick="y"/><image href="http://evil"/><a href="javascript:1"><path d="M0 0"/></a><foreignObject><div>x</div></foreignObject></svg> готово', 'k1');
     assert.ok(svg.startsWith('<svg') && svg.endsWith('</svg>'));
     assert.ok(!/script|onload|onclick|image|href|foreignObject|alert/i.test(svg));
-    assert.ok(svg.includes('url(#iwak1-g)') && svg.includes('id="iwak1-g"'));
+    assert.ok(svg.includes('url(#kbak1-g)') && svg.includes('id="kbak1-g"'));
     assert.equal(C2.cleanArt('<svg><text>нет фигур</text></svg>'), '');
     assert.equal(C2.cleanArt('без картинки'), '');
 });
@@ -1530,7 +1530,7 @@ test('слухи разных форм: разговор, газета, пост
     assert.equal(t.form, undefined);
     assert.equal(t.text, 'Видели дракона');
     const html = renderToast({ type: 'rumor', who: 'служанки', text: d.text, rumor: d }, 'diary');
-    assert.ok(html.includes('iw-pf-dialog'));
+    assert.ok(html.includes('kb-pf-dialog'));
     const rep = C2.cleanRumor({ form: 'донесение', era: 'medieval', who: 'горничная', to: 'леди Ортанс', text: 'покои перенесли', truth: 'true' });
     assert.equal(rep.form, 'report');
     assert.equal(rep.to, 'Леди Ортанс');
@@ -1557,7 +1557,7 @@ test('мемы: форматы, «никто:», демотиватор, пер�
     assert.equal(C2.cleanMeme({ format: 'brain', lines: [{ text: 'одно' }], top: 'сверху' }).format, 'macro');
     assert.equal(C2.cleanMeme({ format: 'macro' }), null);
     const html = renderToast({ type: 'meme', who: 'Мем', text: C2.memePlain(d), meme: d }, 'diary');
-    assert.ok(html.includes('iw-meme-demo'));
+    assert.ok(html.includes('kb-meme-demo'));
     // о мемах всплывашек больше нет — они только в блоке и в инфоблоке
 });
 test('сны разной формы: обрывки, разговор, знак', () => {

@@ -30,7 +30,7 @@ function safeBgUrl(url) {
     return raw.replace(/[\r\n]/g, '').replace(/[\\'"()]/g, ch => '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
 }
 // Длинное слово в заголовке карточки (ориентация, знак) — чуть мельче, чтобы не залезало под кнопку
-const pnLong = t => { const w = Math.max(...String(t || '').split(/\s+/).map(x => x.length)); return w >= 17 ? ' iw-pn-xlong' : (w >= 13 ? ' iw-pn-long' : ''); };
+const pnLong = t => { const w = Math.max(...String(t || '').split(/\s+/).map(x => x.length)); return w >= 17 ? ' kb-pn-xlong' : (w >= 13 ? ' kb-pn-long' : ''); };
 
 // Данные для подбора значка НПС: роль из лорбука или от модели, черты, имя, пол.
 function badgeInfo(c, entry) {
@@ -38,17 +38,17 @@ function badgeInfo(c, entry) {
 }
 
 // Невидимый фильтр «дрожащей линии» для рисованных тем.
-const ROUGH_FILTER = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="iw-ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter><filter id="iw-rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter><filter id="iw-pixelate" x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse"><feFlood x="1" y="1" width="1" height="1" flood-color="#000"/><feComposite width="2" height="2"/><feTile result="dots"/><feComposite in="SourceGraphic" in2="dots" operator="in"/><feMorphology operator="dilate" radius="1"/></filter><filter id="iw-brush"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.2"/></filter><filter id="iw-stamp"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in"/></filter></svg>';
+const ROUGH_FILTER = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="kb-ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter><filter id="kb-rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter><filter id="kb-pixelate" x="0" y="0" width="100%" height="100%" primitiveUnits="userSpaceOnUse"><feFlood x="1" y="1" width="1" height="1" flood-color="#000"/><feComposite width="2" height="2"/><feTile result="dots"/><feComposite in="SourceGraphic" in2="dots" operator="in"/><feMorphology operator="dilate" radius="1"/></filter><filter id="kb-brush"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.2"/></filter><filter id="kb-stamp"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="5" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6" result="holes"/><feComposite in="SourceGraphic" in2="holes" operator="in"/></filter></svg>';
 
 export function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
 const ICON_CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13c2 1.4 3.4 3 4.6 5 3-5.6 6.6-9.6 11.4-12.5"/></svg>';
-const SCRIBBLE = '<svg class="iw-scribble" width="220" height="12" viewBox="0 0 260 12" fill="none" aria-hidden="true"><path d="M2 8c20-6 40 4 60-1s40-5 60 0 40 4 60-1 40-4 76 0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+const SCRIBBLE = '<svg class="kb-scribble" width="220" height="12" viewBox="0 0 260 12" fill="none" aria-hidden="true"><path d="M2 8c20-6 40 4 60-1s40-5 60 0 40 4 60-1 40-4 76 0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
 
 function delBtn(kind, i) {
-    return `<button type="button" class="iw-del" data-iw-del="${kind}:${i}" title="Убрать из дневника" aria-label="Убрать из дневника">${icon('x')}</button>`;
+    return `<button type="button" class="kb-del" data-kb-del="${kind}:${i}" title="Убрать из дневника" aria-label="Убрать из дневника">${icon('x')}</button>`;
 }
 
 // Система спойлеров: стикер «Спойлер» поверх потенциально спойлерных мест; пользователь сам отдирает его кликом.
@@ -61,9 +61,9 @@ function spoilerWrap(id, innerHtml, { compact = false, inline = false, cls = '' 
     const btnTag = compact ? 'span' : 'button';
     const btnAttrs = compact ? 'role="button" tabindex="0"' : 'type="button"';
     if (SPOILERS.open && SPOILERS.open[id]) {
-        return `<${tag} class="iw-spoiler iw-spoiler-open${compact ? ' iw-spoiler-compact' : ''}${cls ? ' ' + cls : ''}">${innerHtml}<${btnTag} ${btnAttrs} class="iw-spoiler-repeel" data-iw-repeel="${esc(id)}" title="Снова закрыть стикером «Спойлер»" aria-label="Снова закрыть спойлер">${icon('eye_off')}</${btnTag}></${tag}>`;
+        return `<${tag} class="kb-spoiler kb-spoiler-open${compact ? ' kb-spoiler-compact' : ''}${cls ? ' ' + cls : ''}">${innerHtml}<${btnTag} ${btnAttrs} class="kb-spoiler-repeel" data-kb-repeel="${esc(id)}" title="Снова закрыть стикером «Спойлер»" aria-label="Снова закрыть спойлер">${icon('eye_off')}</${btnTag}></${tag}>`;
     }
-    return `<${tag} class="iw-spoiler iw-spoiler-closed${compact ? ' iw-spoiler-compact' : ''}${cls ? ' ' + cls : ''}" data-iw-spoiler="${esc(id)}"><${tag} class="iw-spoiler-blur" aria-hidden="true">${innerHtml}</${tag}><${btnTag} ${btnAttrs} class="iw-spoiler-sticker" data-iw-peel="${esc(id)}" title="Нажми, чтобы отодрать стикер «Спойлер»">${icon('eye_off')}<b class="iw-spoiler-title">Спойлер</b>${compact ? '' : '<small class="iw-spoiler-hint">отодрать</small>'}</${btnTag}></${tag}>`;
+    return `<${tag} class="kb-spoiler kb-spoiler-closed${compact ? ' kb-spoiler-compact' : ''}${cls ? ' ' + cls : ''}" data-kb-spoiler="${esc(id)}"><${tag} class="kb-spoiler-blur" aria-hidden="true">${innerHtml}</${tag}><${btnTag} ${btnAttrs} class="kb-spoiler-sticker" data-kb-peel="${esc(id)}" title="Нажми, чтобы отодрать стикер «Спойлер»">${icon('eye_off')}<b class="kb-spoiler-title">Спойлер</b>${compact ? '' : '<small class="kb-spoiler-hint">отодрать</small>'}</${btnTag}></${tag}>`;
 }
 
 // Имя не рвётся посреди слова: чем длиннее самое длинное слово, тем мельче шрифт.
@@ -90,9 +90,9 @@ export function shortStatus(who) {
 
 function nameFit(name) {
     const longest = Math.max(0, ...String(name || '').split(/[\s-]+/).map(w => w.length));
-    if (longest >= 13) return ' iw-name-xxl';
-    if (longest >= 10) return ' iw-name-xl';
-    if (longest >= 8) return ' iw-name-l';
+    if (longest >= 13) return ' kb-name-xxl';
+    if (longest >= 10) return ' kb-name-xl';
+    if (longest >= 8) return ' kb-name-l';
     return '';
 }
 
@@ -101,16 +101,16 @@ let FOLD = { collapsed: {} };
 
 function blockHead(kind, label, extra = '') {
     const folded = !!FOLD.collapsed[kind];
-    const grip = FOLD.drag ? `<span class="iw-drag" data-iw-drag="${kind}" title="Перетащить блок" aria-label="Перетащить блок">${icon('grip')}</span>` : '';
-    const btn = kind === 'rewards' ? '' : `<button type="button" class="iw-fold" data-iw-fold="${kind}" title="${folded ? 'Развернуть' : 'Свернуть'}" aria-label="${folded ? 'Развернуть' : 'Свернуть'}" aria-expanded="${!folded}">${icon(folded ? 'plus' : 'minus')}</button>`;
+    const grip = FOLD.drag ? `<span class="kb-drag" data-kb-drag="${kind}" title="Перетащить блок" aria-label="Перетащить блок">${icon('grip')}</span>` : '';
+    const btn = kind === 'rewards' ? '' : `<button type="button" class="kb-fold" data-kb-fold="${kind}" title="${folded ? 'Развернуть' : 'Свернуть'}" aria-label="${folded ? 'Развернуть' : 'Свернуть'}" aria-expanded="${!folded}">${icon(folded ? 'plus' : 'minus')}</button>`;
     // приписка в скобках («Стена (Дуров, верни стену)») — мелко, справа от заголовка
     const m = /^(.+?)\s*\(([^()]+)\)$/.exec(String(label));
-    const aside = m ? `<span class="iw-label-aside">${m[2]}</span>` : '';
-    return `<div class="iw-block-head">${grip}<span class="iw-block-icon">${icon(BLOCK_ICONS[kind])}</span><span class="iw-label">${m ? m[1] : label}</span>${aside}${folded ? '' : extra}${btn}</div>`;
+    const aside = m ? `<span class="kb-label-aside">${m[2]}</span>` : '';
+    return `<div class="kb-block-head">${grip}<span class="kb-block-icon">${icon(BLOCK_ICONS[kind])}</span><span class="kb-label">${m ? m[1] : label}</span>${aside}${folded ? '' : extra}${btn}</div>`;
 }
 
 function groupHead(label, hint = '') {
-    return `<div class="iw-group-head"><span>${esc(label)}</span>${hint ? `<span class="iw-group-hint">${esc(hint)}</span>` : ''}</div>`;
+    return `<div class="kb-group-head"><span>${esc(label)}</span>${hint ? `<span class="kb-group-hint">${esc(hint)}</span>` : ''}</div>`;
 }
 
 // Кошелёк в шапке: крупный значок валюты и очки текущего персонажа;
@@ -122,12 +122,12 @@ function renderWallet(wallet, theme = '') {
     const cur = { points: wallet.purse ?? ((wallet.list.find(x => x.key === wallet.current) || wallet.list[0]).points) };
     const name = L.currency || 'монетки';
     const Name = name.charAt(0).toUpperCase() + name.slice(1);
-    return `<details class="iw-wallet"><summary title="${esc(Name)}: что это">${coin}<b>${shortPoints(cur.points)}</b></summary>
-      <div class="iw-wallet-info">
-        <div class="iw-wallet-title"><span class="iw-cheat-coin" data-iw-cheat="1">${coin}</span><span>${esc(Name)}</span></div>
+    return `<details class="kb-wallet"><summary title="${esc(Name)}: что это">${coin}<b>${shortPoints(cur.points)}</b></summary>
+      <div class="kb-wallet-info">
+        <div class="kb-wallet-title"><span class="kb-cheat-coin" data-kb-cheat="1">${coin}</span><span>${esc(Name)}</span></div>
         <p>Общий кошелёк этого чата. Монеты падают, когда что-то сбывается у любого — у персонажа, НПС или твоего героя: исполненное желание <b>+10</b>, преодолённый страх <b>+5</b>, шаг к мечте <b>+25</b>, мечта целиком <b>+100</b>.</p>
         <p>Тратится на награды для персонажа: открой «${esc(L.shop || 'Магазин наград')}» рядом, там настроение, события и вещи в коллекцию.</p>
-        <p class="iw-wallet-now"><span>Сейчас:</span><b>${coin}<span>${Number(cur.points || 0).toLocaleString('ru-RU')}</span></b></p>
+        <p class="kb-wallet-now"><span>Сейчас:</span><b>${coin}<span>${Number(cur.points || 0).toLocaleString('ru-RU')}</span></b></p>
       </div></details>`;
 }
 
@@ -138,30 +138,30 @@ export function renderHeader(settings, theme, busy, inSettings = false, wallet =
     const sound = settings.sound !== false;
     // на телефоне кошелёк прячется, а монеты видны цифрой-кружком на значке лавки
     const purse = shop && wallet ? { points: wallet.purse ?? 0 } : null;
-    const badge = purse ? `<b class="iw-shop-badge" aria-label="${esc(L.currency || 'монетки')}: ${Number(purse.points || 0)}">${shortPoints(purse.points)}</b>` : '';
+    const badge = purse ? `<b class="kb-shop-badge" aria-label="${esc(L.currency || 'монетки')}: ${Number(purse.points || 0)}">${shortPoints(purse.points)}</b>` : '';
     return `
-<div class="iw-head">
-  <div class="iw-titlebox"><div class="iw-title${[...String(L.title || '')].length > 9 ? ' iw-title-long' : ''}">${esc(L.title)}</div>${SCRIBBLE}</div>
-  ${shop || (wallet && wallet.list && wallet.list.length) ? `<div class="iw-shopbar">
-    ${shop ? `<button type="button" class="iw-shop-sticker${shop.on ? ' on' : ''}" data-iw-view="shop:${esc(shop.key)}" aria-pressed="${shop.on}" title="${esc(L.shop || 'Магазин наград')}">${icon('shop')}<span>${esc(L.shop || 'Магазин наград')}</span></button>` : ''}
+<div class="kb-head">
+  <div class="kb-titlebox"><div class="kb-title${[...String(L.title || '')].length > 9 ? ' kb-title-long' : ''}">${esc(L.title)}</div>${SCRIBBLE}</div>
+  ${shop || (wallet && wallet.list && wallet.list.length) ? `<div class="kb-shopbar">
+    ${shop ? `<button type="button" class="kb-shop-sticker${shop.on ? ' on' : ''}" data-kb-view="shop:${esc(shop.key)}" aria-pressed="${shop.on}" title="${esc(L.shop || 'Магазин наград')}">${icon('shop')}<span>${esc(L.shop || 'Магазин наград')}</span></button>` : ''}
     ${renderWallet(wallet, theme)}
   </div>` : ''}
-  <div class="iw-tools">
-    ${shop ? `<button type="button" class="iw-tool iw-shop-tool${shop.on ? ' on' : ''}" data-iw-view="shop:${esc(shop.key)}" aria-pressed="${shop.on}" title="${esc(L.shop || 'Магазин наград')}" aria-label="${esc(L.shop || 'Магазин наград')}">${icon('shop')}${badge}</button>` : ''}
-    ${CASE_BTN ? `<button type="button" class="iw-tool iw-case-tool${CASE_BTN.on ? ' on' : ''}" data-iw-view="${CASE_BTN.on ? 'back' : 'showcase'}" aria-pressed="${CASE_BTN.on}" title="Витрина: памятные вещи и достижения" aria-label="Витрина">${icon('trophy')}${CASE_BTN.fresh ? `<b class="iw-case-new" aria-label="новых достижений: ${CASE_BTN.fresh}">${CASE_BTN.fresh}</b>` : ''}</button>` : ''}
-    <details class="iw-vol${sound ? '' : ' off'}">
-      <summary class="iw-tool" title="Звук и громкость" aria-label="Звук и громкость">${icon(sound ? 'sound' : 'mute')}</summary>
-      <div class="iw-vol-menu">
-        <button type="button" class="iw-vol-toggle iw-sound${sound ? '' : ' off'}" aria-pressed="${sound}">${icon(sound ? 'sound' : 'mute')}<span>${sound ? 'Звук включён' : 'Звук выключен'}</span></button>
-        <div class="iw-vol-row"><span>Громкость</span><output class="iw-range-val">${Number(settings.volume ?? 50)}%</output></div>
-        <input type="range" class="iw-range iw-vol-range" data-iw-volume min="0" max="100" step="1" value="${Number(settings.volume ?? 50)}" aria-label="Громкость звуков"${sound ? '' : ' disabled'}>
-        <button type="button" class="iw-vol-toggle iw-popups${settings.popups === false ? ' off' : ''}" aria-pressed="${settings.popups !== false}">${icon(settings.popups === false ? 'bell_off' : 'bell')}<span>${settings.popups === false ? 'Всплывашки выключены' : 'Всплывашки включены'}</span></button>
+  <div class="kb-tools">
+    ${shop ? `<button type="button" class="kb-tool kb-shop-tool${shop.on ? ' on' : ''}" data-kb-view="shop:${esc(shop.key)}" aria-pressed="${shop.on}" title="${esc(L.shop || 'Магазин наград')}" aria-label="${esc(L.shop || 'Магазин наград')}">${icon('shop')}${badge}</button>` : ''}
+    ${CASE_BTN ? `<button type="button" class="kb-tool kb-case-tool${CASE_BTN.on ? ' on' : ''}" data-kb-view="${CASE_BTN.on ? 'back' : 'showcase'}" aria-pressed="${CASE_BTN.on}" title="Витрина: памятные вещи и достижения" aria-label="Витрина">${icon('trophy')}${CASE_BTN.fresh ? `<b class="kb-case-new" aria-label="новых достижений: ${CASE_BTN.fresh}">${CASE_BTN.fresh}</b>` : ''}</button>` : ''}
+    <details class="kb-vol${sound ? '' : ' off'}">
+      <summary class="kb-tool" title="Звук и громкость" aria-label="Звук и громкость">${icon(sound ? 'sound' : 'mute')}</summary>
+      <div class="kb-vol-menu">
+        <button type="button" class="kb-vol-toggle kb-sound${sound ? '' : ' off'}" aria-pressed="${sound}">${icon(sound ? 'sound' : 'mute')}<span>${sound ? 'Звук включён' : 'Звук выключен'}</span></button>
+        <div class="kb-vol-row"><span>Громкость</span><output class="kb-range-val">${Number(settings.volume ?? 50)}%</output></div>
+        <input type="range" class="kb-range kb-vol-range" data-kb-volume min="0" max="100" step="1" value="${Number(settings.volume ?? 50)}" aria-label="Громкость звуков"${sound ? '' : ' disabled'}>
+        <button type="button" class="kb-vol-toggle kb-popups${settings.popups === false ? ' off' : ''}" aria-pressed="${settings.popups !== false}">${icon(settings.popups === false ? 'bell_off' : 'bell')}<span>${settings.popups === false ? 'Всплывашки выключены' : 'Всплывашки включены'}</span></button>
       </div>
     </details>
-    <button type="button" class="iw-tool iw-anim${settings.animations === false ? ' off' : ''}" title="${settings.animations === false ? 'Анимации выключены: нажми, чтобы включить' : 'Выключить анимации'}" aria-label="Анимации" aria-pressed="${settings.animations !== false}">${icon(settings.animations === false ? 'sparkle_off' : 'sparkle')}</button>
-    <button type="button" class="iw-tool iw-gear${inSettings ? ' on' : ''}" title="${inSettings ? 'Вернуться к дневнику' : 'Настройки'}" aria-label="Настройки" aria-pressed="${inSettings}">${icon('gear')}</button>
-    <button type="button" class="iw-tool iw-close" title="Закрыть" aria-label="Закрыть">${icon('x')}</button>
-  </div>${acts ? `<div class="iw-head-acts">${acts}</div>` : ''}
+    <button type="button" class="kb-tool kb-anim${settings.animations === false ? ' off' : ''}" title="${settings.animations === false ? 'Анимации выключены: нажми, чтобы включить' : 'Выключить анимации'}" aria-label="Анимации" aria-pressed="${settings.animations !== false}">${icon(settings.animations === false ? 'sparkle_off' : 'sparkle')}</button>
+    <button type="button" class="kb-tool kb-gear${inSettings ? ' on' : ''}" title="${inSettings ? 'Вернуться к дневнику' : 'Настройки'}" aria-label="Настройки" aria-pressed="${inSettings}">${icon('gear')}</button>
+    <button type="button" class="kb-tool kb-close" title="Закрыть" aria-label="Закрыть">${icon('x')}</button>
+  </div>${acts ? `<div class="kb-head-acts">${acts}</div>` : ''}
 </div>`;
 }
 
@@ -171,7 +171,7 @@ function titleFace(c) {
     const [raw] = moodFaces(c);
     if (!raw) return '';
     const face = safeFace(raw);
-    return ` <span class="iw-title-face iw-face-${face}" title="${esc(FACE_NAMES[face] || '')}">${faceIcon(face, '', true)}</span>`;
+    return ` <span class="kb-title-face kb-face-${face}" title="${esc(FACE_NAMES[face] || '')}">${faceIcon(face, '', true)}</span>`;
 }
 
 // Фон карточки в цвет главного настроения: мягкий градиент под фотографией и именем.
@@ -180,14 +180,14 @@ function tabTint(c) {
     const a = a0 ? safeFace(a0) : '';
     const b = b0 ? safeFace(b0) : '';
     if (!a || a === 'neutral') return '';
-    return `<span class="iw-tab-tint iw-face-${a}" aria-hidden="true">${b && b !== 'neutral' ? `<span class="iw-tab-tint2 iw-face-${b}"></span>` : ''}</span>`;
+    return `<span class="kb-tab-tint kb-face-${a}" aria-hidden="true">${b && b !== 'neutral' ? `<span class="kb-tab-tint2 kb-face-${b}"></span>` : ''}</span>`;
 }
 
 function faceBadge(c, npc = false) {
     const [raw] = moodFaces(c);
     if (!raw) return '';
     const face = safeFace(raw);
-    return `<span class="iw-face iw-face-${face}" title="${esc(FACE_NAMES[face] || '')}">${faceIcon(face, '', npc)}</span>`;
+    return `<span class="kb-face kb-face-${face}" title="${esc(FACE_NAMES[face] || '')}">${faceIcon(face, '', npc)}</span>`;
 }
 
 // Кнопки разбора: над ними надпись «Проанализировать» с рисованной стрелкой к кнопкам;
@@ -206,25 +206,25 @@ function booksMenu(books = [], picked = [], linked = [], busy = false, off = [],
     const offSet = new Set(off);
     const links = linked.map(x => (typeof x === 'string' ? { name: x, from: 'char' } : x));
     const own = new Set(links.map(x => x.name));
-    const box = `<span class="iw-book-box" aria-hidden="true">${icon('tick')}</span>`;
-    const opt = (key, label, tag, isOn) => `<button type="button" class="iw-book-opt linked${isOn ? ' on' : ''}" data-iw-skip-book="${esc(key)}" aria-pressed="${isOn}">${box}<span>${esc(label)}</span>${tag ? `<em>${esc(tag)}</em>` : ''}</button>`;
+    const box = `<span class="kb-book-box" aria-hidden="true">${icon('tick')}</span>`;
+    const opt = (key, label, tag, isOn) => `<button type="button" class="kb-book-opt linked${isOn ? ' on' : ''}" data-kb-skip-book="${esc(key)}" aria-pressed="${isOn}">${box}<span>${esc(label)}</span>${tag ? `<em>${esc(tag)}</em>` : ''}</button>`;
     const fixedRows = opt('__card', 'Карточка персонажа', 'описание', !offSet.has('__card'))
         + (hasPersona ? opt('__persona', 'Описание персоны', 'твоё', !offSet.has('__persona')) : '');
     const ownRows = links.map(x => opt(x.name, x.name, LINK_TAG[x.from] || 'свой', !offSet.has(x.name))).join('');
-    const rows = books.filter(n => !own.has(n)).map(name => `<button type="button" class="iw-book-opt${on.has(name) ? ' on' : ''}" data-iw-pick-book="${esc(name)}" aria-pressed="${on.has(name)}">${box}<span>${esc(name)}</span></button>`).join('');
+    const rows = books.filter(n => !own.has(n)).map(name => `<button type="button" class="kb-book-opt${on.has(name) ? ' on' : ''}" data-kb-pick-book="${esc(name)}" aria-pressed="${on.has(name)}">${box}<span>${esc(name)}</span></button>`).join('');
     const n = books.filter(x => !own.has(x) && on.has(x)).length;
     return `
-      <details class="iw-books${wide ? ' iw-books-wide' : ''}">
+      <details class="kb-books${wide ? ' kb-books-wide' : ''}">
         ${wide
-            ? `<summary class="iw-books-btn iw-books-field" title="Выбрать лорбуки для разбора">${icon('bookopen')}<span class="iw-books-field-text">${booksSummary(links, books, on, offSet, hasPersona)}</span>${icon('chevron')}</summary>`
-            : `<summary class="iw-books-btn" title="Выбрать лорбуки для разбора" aria-label="Выбрать лорбуки">${icon('chevron')}</summary>`}
-        <div class="iw-books-menu">
-          <div class="iw-books-cap">Что разбирать <span class="iw-books-count">${n ? `Ещё отмечено: ${n}` : ''}</span></div>
-          <div class="iw-books-list">
-            ${fixedRows}${ownRows}${rows || (ownRows ? '' : '<div class="iw-books-empty">Других лорбуков в таверне нет.</div>')}
+            ? `<summary class="kb-books-btn kb-books-field" title="Выбрать лорбуки для разбора">${icon('bookopen')}<span class="kb-books-field-text">${booksSummary(links, books, on, offSet, hasPersona)}</span>${icon('chevron')}</summary>`
+            : `<summary class="kb-books-btn" title="Выбрать лорбуки для разбора" aria-label="Выбрать лорбуки">${icon('chevron')}</summary>`}
+        <div class="kb-books-menu">
+          <div class="kb-books-cap">Что разбирать <span class="kb-books-count">${n ? `Ещё отмечено: ${n}` : ''}</span></div>
+          <div class="kb-books-list">
+            ${fixedRows}${ownRows}${rows || (ownRows ? '' : '<div class="kb-books-empty">Других лорбуков в таверне нет.</div>')}
           </div>
-          <button type="button" class="iw-book-go" data-iw-analyze="lore"${busy ? ' disabled' : ''}>${icon('bookopen')}<span>Разобрать отмеченные</span></button>
-          <div class="iw-books-hint">Привязанное к персонажу, чату и персоне отмечено само, но галочку можно снять. Галочки запоминаются для этого чата, «Всё сразу» берёт то же самое. Сведения добавляются к уже собранным, ничего не стирается.</div>
+          <button type="button" class="kb-book-go" data-kb-analyze="lore"${busy ? ' disabled' : ''}>${icon('bookopen')}<span>Разобрать отмеченные</span></button>
+          <div class="kb-books-hint">Привязанное к персонажу, чату и персоне отмечено само, но галочку можно снять. Галочки запоминаются для этого чата, «Всё сразу» берёт то же самое. Сведения добавляются к уже собранным, ничего не стирается.</div>
         </div>
       </details>`;
 }
@@ -250,7 +250,7 @@ let NEXT_IN = 0;
 function nextBadge() {
     if (!(NEXT_IN > 0)) return '';
     const t = `Следующий автоматический разбор — ${NEXT_IN === 1 ? 'после следующего ответа' : `через ${NEXT_IN} ${plural(NEXT_IN, 'ответ', 'ответа', 'ответов')}`}`;
-    return `<span class="iw-act-next" title="${t}" aria-label="${t}">${icon('clock')}<b>${NEXT_IN}</b></span>`;
+    return `<span class="kb-act-next" title="${t}" aria-label="${t}">${icon('clock')}<b>${NEXT_IN}</b></span>`;
 }
 
 // ВКонтакте: пока дневник пишется — случайный стикер у надписи и на листке загрузки (один на весь разбор)
@@ -268,20 +268,20 @@ function analyzeButtons(busyKind, labels = {}, books = [], picked = [], linked =
     const btn = (kind, ic, label, title) => {
         // Кнопка, которая сейчас работает, сама становится «Стоп» — на том же месте и того же размера.
         if (busyKind === kind) {
-            return `<button type="button" class="iw-act iw-act-${kind} busy iw-act-stop" data-iw-stop title="Остановить разбор" aria-label="Остановить разбор"><span class="iw-stop-ring" aria-hidden="true">${icon('stop')}</span><span>Стоп</span></button>`;
+            return `<button type="button" class="kb-act kb-act-${kind} busy kb-act-stop" data-kb-stop title="Остановить разбор" aria-label="Остановить разбор"><span class="kb-stop-ring" aria-hidden="true">${icon('stop')}</span><span>Стоп</span></button>`;
         }
-        return `<button type="button" class="iw-act iw-act-${kind}" data-iw-analyze="${kind}" title="${title}"${working ? ' disabled' : ''}>${icon(ic)}<span>${label}</span>${kind === 'chat' && !working ? nextBadge() : ''}</button>`;
+        return `<button type="button" class="kb-act kb-act-${kind}" data-kb-analyze="${kind}" title="${title}"${working ? ' disabled' : ''}>${icon(ic)}<span>${label}</span>${kind === 'chat' && !working ? nextBadge() : ''}</button>`;
     };
     vkLoadPick(working);
     const cap = working
-        ? `<span class="iw-loader" aria-hidden="true"><i></i><i></i><i></i><b></b></span><span class="iw-cap-text">${esc(labels.analyzing || 'Записываю')}</span><span class="iw-vk-st iw-vk-st-${VK_LOAD.cap}" aria-hidden="true"></span>`
-        : `<span class="iw-cap-text">${esc(labels.analyze || 'Проанализировать')}</span><span class="iw-cap-arrow" aria-hidden="true">${icon('pointer')}</span>`;
+        ? `<span class="kb-loader" aria-hidden="true"><i></i><i></i><i></i><b></b></span><span class="kb-cap-text">${esc(labels.analyzing || 'Записываю')}</span><span class="kb-vk-st kb-vk-st-${VK_LOAD.cap}" aria-hidden="true"></span>`
+        : `<span class="kb-cap-text">${esc(labels.analyze || 'Проанализировать')}</span><span class="kb-cap-arrow" aria-hidden="true">${icon('pointer')}</span>`;
     return `
-  <div class="iw-acts-wrap">
-    <div class="iw-acts-cap${working ? ' busy' : ''}" role="status">${cap}</div>
-    <div class="iw-acts" role="group" aria-label="Проанализировать" aria-busy="${working}">
+  <div class="kb-acts-wrap">
+    <div class="kb-acts-cap${working ? ' busy' : ''}" role="status">${cap}</div>
+    <div class="kb-acts" role="group" aria-label="Проанализировать" aria-busy="${working}">
       ${btn('chat', 'chat', 'Чат', 'Разобрать последние сообщения')}
-      <span class="iw-act-split">${btn('lore', 'bookopen', 'Лорбук', 'Разобрать карточку и лорбуки: НПС и сведения о персонажах')}${booksMenu(books, picked, linked, working, off, hasPersona)}</span>
+      <span class="kb-act-split">${btn('lore', 'bookopen', 'Лорбук', 'Разобрать карточку и лорбуки: НПС и сведения о персонажах')}${booksMenu(books, picked, linked, working, off, hasPersona)}</span>
       ${btn('all', 'sparkle', 'Всё сразу', 'Сначала лорбук и карточка, потом чат')}
     </div>
   </div>`;
@@ -290,8 +290,8 @@ function analyzeButtons(busyKind, labels = {}, books = [], picked = [], linked =
 function photoHtml(c, avatarFor) {
     const bg = safeBgUrl(avatarFor ? avatarFor(c.name) : '');
     return bg
-        ? `<span class="iw-photo" style="background-image:url('${esc(bg)}')"></span>`
-        : `<span class="iw-photo iw-photo-letter">${esc((c.name || '?').slice(0, 1).toUpperCase())}</span>`;
+        ? `<span class="kb-photo" style="background-image:url('${esc(bg)}')"></span>`
+        : `<span class="kb-photo kb-photo-letter">${esc((c.name || '?').slice(0, 1).toUpperCase())}</span>`;
 }
 
 // Вкладки: главные персонажи-фотографии и наклейка «НПС»; справа — кнопки разбора.
@@ -303,17 +303,17 @@ function tabBorn(c, clock, key = '') {
     let age = clock && clock.cal && clock.t ? ageNow(clock.cal, clock.t, c) : null;
     if (age === null && c.ageAt && Number.isFinite(c.ageAt.age)) age = c.ageAt.age;
     if (age === null && Number.isFinite(c.ageSaid)) age = c.ageSaid;
-    const edit = key ? ` data-iw-born="${esc(key)}" role="button" tabindex="0"` : '';
+    const edit = key ? ` data-kb-born="${esc(key)}" role="button" tabindex="0"` : '';
     const by = c.born && Number.isFinite(Number(c.born.y)) ? Math.trunc(Number(c.born.y)) : null;
     if (!c.born || !c.born.d || !c.born.m) {
-        if (age !== null) return `<span class="iw-tab-born"${edit} title="Возраст на дату сцены${by !== null ? `, год рождения ${by}` : ''}. Нажми, чтобы вписать день рождения">${icon('cake')}<span>${by !== null ? `${by} · ` : ''}${age} ${plural(age, 'год', 'года', 'лет')}</span></span>`;
-        return key ? `<span class="iw-tab-born iw-born-none"${edit} title="День рождения не указан — нажми, чтобы вписать">${icon('cake')}<span>д.р.?</span></span>` : '';
+        if (age !== null) return `<span class="kb-tab-born"${edit} title="Возраст на дату сцены${by !== null ? `, год рождения ${by}` : ''}. Нажми, чтобы вписать день рождения">${icon('cake')}<span>${by !== null ? `${by} · ` : ''}${age} ${plural(age, 'год', 'года', 'лет')}</span></span>`;
+        return key ? `<span class="kb-tab-born kb-born-none"${edit} title="День рождения не указан — нажми, чтобы вписать">${icon('cake')}<span>д.р.?</span></span>` : '';
     }
     const today = clock && clock.t && clock.cal && clock.cal.type !== 'days' && clock.t.m === c.born.m && clock.t.d === c.born.d;
     const cm = CAL_NOW && CAL_NOW.type === 'custom' && Array.isArray(CAL_NOW.months) ? CAL_NOW.months[c.born.m - 1] : null;
     const mShort = (cm && cm.name ? cm.name.slice(0, 4).toLowerCase() : MONTH_SHORT[c.born.m - 1]) || '';
     const bd = Math.trunc(safeNum(c.born.d, 0));
-    return `<span class="iw-tab-born${today ? ' iw-born-today' : ''}"${edit} title="Нажми, чтобы поправить. День рождения: ${esc(bornText(c.born, CAL_NOW))}${age !== null ? `, ${age} ${plural(age, 'год', 'года', 'лет')}` : ''}">${icon('cake')}<span>${bd} ${esc(mShort)}${age !== null ? ` · ${age}` : ''}</span></span>`;
+    return `<span class="kb-tab-born${today ? ' kb-born-today' : ''}"${edit} title="Нажми, чтобы поправить. День рождения: ${esc(bornText(c.born, CAL_NOW))}${age !== null ? `, ${age} ${plural(age, 'год', 'года', 'лет')}` : ''}">${icon('cake')}<span>${bd} ${esc(mShort)}${age !== null ? ` · ${age}` : ''}</span></span>`;
 }
 
 // Мультибот с двумя и больше главными героями: карусель — выбранный герой впереди, соседи по бокам на заднем плане;
@@ -323,7 +323,7 @@ export function renderTabs({ state, mains, view, avatarFor, npc, busyKind = '', 
     const tab = (key, extra = '', attrs = '') => {
         const c = state.characters[key] || { name: key };
         const on = view === 'main:' + key || view === 'shop:' + key;
-        return `<button type="button" class="iw-tab${on ? ' on' : ''}${extra}" data-iw-view="main:${esc(key)}" aria-pressed="${on}"${attrs}>${tabTint(c)}<span class="iw-tape"></span><span class="iw-photo-wrap">${photoHtml(c, avatarFor)}${faceBadge(c)}</span><span class="iw-tab-name${nameFit(shortName(c.name))}" title="${esc(c.name)}">${esc(shortName(c.name))}</span>${c.mood ? `<span class="iw-tab-mood">${ce(c.mood)}</span>` : ''}${state.characters[key] ? tabBorn(c, clock, key) : ''}</button>`;
+        return `<button type="button" class="kb-tab${on ? ' on' : ''}${extra}" data-kb-view="main:${esc(key)}" aria-pressed="${on}"${attrs}>${tabTint(c)}<span class="kb-tape"></span><span class="kb-photo-wrap">${photoHtml(c, avatarFor)}${faceBadge(c)}</span><span class="kb-tab-name${nameFit(shortName(c.name))}" title="${esc(c.name)}">${esc(shortName(c.name))}</span>${c.mood ? `<span class="kb-tab-mood">${ce(c.mood)}</span>` : ''}${state.characters[key] ? tabBorn(c, clock, key) : ''}</button>`;
     };
     let tabs;
     if (mains.length >= 2) {
@@ -336,39 +336,39 @@ export function renderTabs({ state, mains, view, avatarFor, npc, busyKind = '', 
             const d = (i - cur + n) % n;
             const pos = d === 0 ? 'c' : d === 1 ? 'r' : d === n - 1 ? 'l' : 'h';
             const dir = pos === 'r' ? 'next' : pos === 'l' ? 'prev' : '';
-            return tab(key, ` iw-car-card iw-car-${pos}`, `${dir ? ` data-iw-cardir="${dir}"` : ''}${pos === 'h' ? ' tabindex="-1" aria-hidden="true"' : ''}`);
+            return tab(key, ` kb-car-card kb-car-${pos}`, `${dir ? ` data-kb-cardir="${dir}"` : ''}${pos === 'h' ? ' tabindex="-1" aria-hidden="true"' : ''}`);
         }).join('');
-        const dots = mains.map((k, i) => `<span class="iw-car-dot${i === cur ? ' on' : ''}"></span>`).join('');
-        tabs = `<div class="iw-car"${carDir ? ` data-dir="${esc(carDir)}"` : ''} role="group" aria-label="Главные герои: ${n}">
-          <button type="button" class="iw-car-arrow iw-car-prev" data-iw-view="main:${esc(at(-1))}" data-iw-cardir="prev" title="${esc(shortName((state.characters[at(-1)] || { name: at(-1) }).name))}" aria-label="Предыдущий герой">${icon('back')}</button>
-          <div class="iw-car-stage">${cards}</div>
-          <button type="button" class="iw-car-arrow iw-car-next" data-iw-view="main:${esc(at(1))}" data-iw-cardir="next" title="${esc(shortName((state.characters[at(1)] || { name: at(1) }).name))}" aria-label="Следующий герой">${icon('back')}</button>
-          <div class="iw-car-dots" aria-hidden="true">${dots}</div>
+        const dots = mains.map((k, i) => `<span class="kb-car-dot${i === cur ? ' on' : ''}"></span>`).join('');
+        tabs = `<div class="kb-car"${carDir ? ` data-dir="${esc(carDir)}"` : ''} role="group" aria-label="Главные герои: ${n}">
+          <button type="button" class="kb-car-arrow kb-car-prev" data-kb-view="main:${esc(at(-1))}" data-kb-cardir="prev" title="${esc(shortName((state.characters[at(-1)] || { name: at(-1) }).name))}" aria-label="Предыдущий герой">${icon('back')}</button>
+          <div class="kb-car-stage">${cards}</div>
+          <button type="button" class="kb-car-arrow kb-car-next" data-kb-view="main:${esc(at(1))}" data-kb-cardir="next" title="${esc(shortName((state.characters[at(1)] || { name: at(1) }).name))}" aria-label="Следующий герой">${icon('back')}</button>
+          <div class="kb-car-dots" aria-hidden="true">${dots}</div>
         </div>`;
     } else if (!mains.length && canSwitchMulti) {
-        tabs = `<div class="iw-nomain-sticker" role="region" aria-label="Главный герой не выбран">
-          <span class="iw-tape" aria-hidden="true"></span>
-          <span class="iw-nomain-alert" aria-hidden="true">${icon('alert')}</span>
-          <span class="iw-nomain-text">Нет главного героя</span>
-          <span class="iw-nomain-sub">Нажми, чтобы выбрать</span>
-          <svg class="iw-nomain-arrow" viewBox="0 0 28 24" width="22" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2c-3 5-2 11 3 17"/><path d="M8.5 16.5L14.5 20l3-6"/></svg>
-          <button type="button" class="iw-nomain-btn" data-iw-pick-main="1">Выбрать героя</button>
+        tabs = `<div class="kb-nomain-sticker" role="region" aria-label="Главный герой не выбран">
+          <span class="kb-tape" aria-hidden="true"></span>
+          <span class="kb-nomain-alert" aria-hidden="true">${icon('alert')}</span>
+          <span class="kb-nomain-text">Нет главного героя</span>
+          <span class="kb-nomain-sub">Нажми, чтобы выбрать</span>
+          <svg class="kb-nomain-arrow" viewBox="0 0 28 24" width="22" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 2c-3 5-2 11 3 17"/><path d="M8.5 16.5L14.5 20l3-6"/></svg>
+          <button type="button" class="kb-nomain-btn" data-kb-pick-main="1">Выбрать героя</button>
         </div>`;
     } else {
         tabs = mains.map(key => tab(key)).join('');
     }
     const sticker = npc
-        ? `<button type="button" class="iw-npc-sticker${view.startsWith('npc') ? ' on' : ''}" data-iw-view="npc" aria-pressed="${view.startsWith('npc')}">
-             <span class="iw-npc-sticker-title">${icon('users')} ${esc(labels.npc || 'НПС')}</span>
-             <span class="iw-npc-sticker-count">${npc.met}${npc.known ? ` из ${npc.known}` : ''}</span>
+        ? `<button type="button" class="kb-npc-sticker${view.startsWith('npc') ? ' on' : ''}" data-kb-view="npc" aria-pressed="${view.startsWith('npc')}">
+             <span class="kb-npc-sticker-title">${icon('users')} ${esc(labels.npc || 'НПС')}</span>
+             <span class="kb-npc-sticker-count">${npc.met}${npc.known ? ` из ${npc.known}` : ''}</span>
            </button>`
         : '';
     // переключение режима (в мультибота / в обычную) — над наклейкой НПС (только когда главный герой уже есть)
     const multiBtn = (canSwitchMulti && mains.length > 0)
-        ? `<button type="button" class="iw-multi-switch${multi ? ' on' : ''}" data-iw-multi-toggle="1" title="${multi ? 'Вернуть в обычную карточку (один главный герой карточки, остальные — НПС)' : 'Превратить эту карточку в мультибота (несколько главных героев)'}">${icon('users')}<span>${multi ? 'в обычную' : 'в мультибота'}</span></button>`
+        ? `<button type="button" class="kb-multi-switch${multi ? ' on' : ''}" data-kb-multi-toggle="1" title="${multi ? 'Вернуть в обычную карточку (один главный герой карточки, остальные — НПС)' : 'Превратить эту карточку в мультибота (несколько главных героев)'}">${icon('users')}<span>${multi ? 'в обычную' : 'в мультибота'}</span></button>`
         : '';
-    const resetBtn = customOrder ? `<button type="button" class="iw-order-reset" data-iw-order-reset title="Вернуть блоки дневника на их обычные места">${icon('undo')}<span>вернуть блоки</span></button>` : '';
-    const npcCol = (multiBtn || resetBtn) ? `<div class="iw-npc-col">${multiBtn}${sticker}${resetBtn}</div>` : sticker;
+    const resetBtn = customOrder ? `<button type="button" class="kb-order-reset" data-kb-order-reset title="Вернуть блоки дневника на их обычные места">${icon('undo')}<span>вернуть блоки</span></button>` : '';
+    const npcCol = (multiBtn || resetBtn) ? `<div class="kb-npc-col">${multiBtn}${sticker}${resetBtn}</div>` : sticker;
     // карточка персоны игрока — такая же, как у персонажа (без подписи: и так понятно, чья она)
     let me = '';
     if (persona) {
@@ -376,17 +376,17 @@ export function renderTabs({ state, mains, view, avatarFor, npc, busyKind = '', 
         const on = view.startsWith('me:');
         const personaBg = persona.avatar ? safeBgUrl(persona.avatar) : '';
         const photo = personaBg
-            ? `<span class="iw-photo" style="background-image:url('${esc(personaBg)}')"></span>`
-            : `<span class="iw-photo iw-photo-letter">${esc((pc.name || '?').slice(0, 1).toUpperCase())}</span>`;
-        me = `<button type="button" class="iw-tab iw-tab-persona${on ? ' on' : ''}" data-iw-view="me:${esc(persona.key || '')}" aria-pressed="${on}" title="Дневник твоего героя: только для тебя, на ответы бота не влияет">${persona.key ? tabTint(pc) : ''}<span class="iw-tape"></span><span class="iw-photo-wrap">${photo}${persona.key ? faceBadge(pc) : ''}</span><span class="iw-tab-name${nameFit(shortName(pc.name))}" title="${esc(pc.name)}">${esc(shortName(pc.name))}</span>${pc.mood ? `<span class="iw-tab-mood">${ce(pc.mood)}</span>` : ''}${persona.key ? tabBorn(pc, clock, persona.key) : ''}</button>`;
+            ? `<span class="kb-photo" style="background-image:url('${esc(personaBg)}')"></span>`
+            : `<span class="kb-photo kb-photo-letter">${esc((pc.name || '?').slice(0, 1).toUpperCase())}</span>`;
+        me = `<button type="button" class="kb-tab kb-tab-persona${on ? ' on' : ''}" data-kb-view="me:${esc(persona.key || '')}" aria-pressed="${on}" title="Дневник твоего героя: только для тебя, на ответы бота не влияет">${persona.key ? tabTint(pc) : ''}<span class="kb-tape"></span><span class="kb-photo-wrap">${photo}${persona.key ? faceBadge(pc) : ''}</span><span class="kb-tab-name${nameFit(shortName(pc.name))}" title="${esc(pc.name)}">${esc(shortName(pc.name))}</span>${pc.mood ? `<span class="kb-tab-mood">${ce(pc.mood)}</span>` : ''}${persona.key ? tabBorn(pc, clock, persona.key) : ''}</button>`;
     }
-    return `<div class="iw-tabrow"><div class="iw-tabs">${tabs}${npcCol}${me}</div>${noActs ? '' : `<span class="iw-divider" aria-hidden="true"></span>${analyzeButtons(busyKind, labels, books, picked, linked, working || !!busyKind, off, !!persona)}`}</div>`;
+    return `<div class="kb-tabrow"><div class="kb-tabs">${tabs}${npcCol}${me}</div>${noActs ? '' : `<span class="kb-divider" aria-hidden="true"></span>${analyzeButtons(busyKind, labels, books, picked, linked, working || !!busyKind, off, !!persona)}`}</div>`;
 }
 
 function feelMeter(m, manualTurns) {
     const max = manualTurns ? (manualTurns[m.weight] || 1) : (WEIGHT_TURNS[m.weight] || WEIGHT_TURNS.medium)[2];
     const pct = Math.max(6, Math.min(100, Math.round((m.left / max) * 100)));
-    return `<span class="iw-feel-meter" aria-hidden="true"><span style="width:${pct}%"></span></span>`;
+    return `<span class="kb-feel-meter" aria-hidden="true"><span style="width:${pct}%"></span></span>`;
 }
 
 // Слово состояния подсвечено цветом эмоции; смешанное состояние — переходом из одного цвета в другой.
@@ -394,10 +394,10 @@ function moodWord(c) {
     const [a0, b0] = moodFaces(c);
     const a = a0 ? safeFace(a0) : '';
     const b = b0 ? safeFace(b0) : '';
-    const cls = a ? ` iw-face-${a}` : '';
+    const cls = a ? ` kb-face-${a}` : '';
     const style = b ? ` style="--face-bg2: var(--fb-${b}); --face-ink2: var(--fi-${b})"` : '';
     const title = a ? ` title="${esc([a, b].filter(Boolean).map(f => FACE_NAMES[f]).join(' + '))}"` : '';
-    return `<span class="iw-mood-word${cls}${b ? ' iw-mood-mix' : ''}"${style}${title}><span class="iw-hl iw-hl-main">${esc(c.mood)}</span></span>`;
+    return `<span class="kb-mood-word${cls}${b ? ' kb-mood-mix' : ''}"${style}${title}><span class="kb-hl kb-hl-main">${esc(c.mood)}</span></span>`;
 }
 
 function renderMood(c, L, opts) {
@@ -406,30 +406,30 @@ function renderMood(c, L, opts) {
         const tone = safeTone(m.tone);
         const weight = safeWeight(m.weight);
         return `
-      <li class="iw-feel iw-tone-${tone} iw-face-${face} iw-w-${weight}">
-        <div class="iw-feel-top">
-          <span class="iw-feel-face" title="${esc(FACE_NAMES[face] || '')}">${faceIcon(face, '', !!(opts && opts.npc))}</span>
-          <span class="iw-feel-name${[...String(m.emotion || '')].length > 15 ? ' iw-feel-xlong' : ([...String(m.emotion || '')].length > 11 ? ' iw-feel-long' : '')}">${ce(m.emotion)}</span>
-          <span class="iw-feel-power">${ce(WEIGHT_NAMES[weight] || '')}</span>
+      <li class="kb-feel kb-tone-${tone} kb-face-${face} kb-w-${weight}">
+        <div class="kb-feel-top">
+          <span class="kb-feel-face" title="${esc(FACE_NAMES[face] || '')}">${faceIcon(face, '', !!(opts && opts.npc))}</span>
+          <span class="kb-feel-name${[...String(m.emotion || '')].length > 15 ? ' kb-feel-xlong' : ([...String(m.emotion || '')].length > 11 ? ' kb-feel-long' : '')}">${ce(m.emotion)}</span>
+          <span class="kb-feel-power">${ce(WEIGHT_NAMES[weight] || '')}</span>
           ${delBtn('moodlets', i)}
         </div>
-        ${m.feel ? `<div class="iw-feel-inner">${ce(m.feel)}</div>` : ''}
-        ${m.why ? `<div class="iw-feel-why"><span class="iw-feel-cause">Из-за:</span> ${ce(m.why)}</div>` : ''}
-        <div class="iw-feel-time">${feelMeter(m, opts.manualTurns)}<span>${ce(moodletLeftLabel(m))}</span></div>
+        ${m.feel ? `<div class="kb-feel-inner">${ce(m.feel)}</div>` : ''}
+        ${m.why ? `<div class="kb-feel-why"><span class="kb-feel-cause">Из-за:</span> ${ce(m.why)}</div>` : ''}
+        <div class="kb-feel-time">${feelMeter(m, opts.manualTurns)}<span>${ce(moodletLeftLabel(m))}</span></div>
       </li>`;
     };
     const list = c.moodlets || [];
     const shown = list.slice(0, SHOWN_MOODLETS).map(one).join('');
     const rest = list.slice(SHOWN_MOODLETS);
     const more = rest.length
-        ? `<details class="iw-more"><summary>Ещё ${rest.length} ${plural(rest.length, 'эмоция', 'эмоции', 'эмоций')}</summary><ul class="iw-feels">${rest.map((m, j) => one(m, j + SHOWN_MOODLETS)).join('')}</ul></details>`
+        ? `<details class="kb-more"><summary>Ещё ${rest.length} ${plural(rest.length, 'эмоция', 'эмоции', 'эмоций')}</summary><ul class="kb-feels">${rest.map((m, j) => one(m, j + SHOWN_MOODLETS)).join('')}</ul></details>`
         : '';
     const feels = shown;
     return `
-    <section class="iw-block iw-b-mood">
+    <section class="kb-block kb-b-mood">
       ${blockHead('mood', esc(L.moodTitle))}
-      <div class="iw-mood-now"><span class="iw-mood-lead">${esc(L.moodLead)}</span> ${c.mood ? moodWord(c) : '<span class="iw-muted">— пока не понятно</span>'}</div>
-      ${feels ? `<ul class="iw-feels iw-feels-flat">${feels}</ul>${more}` : '<div class="iw-muted">Ничего особенного</div>'}
+      <div class="kb-mood-now"><span class="kb-mood-lead">${esc(L.moodLead)}</span> ${c.mood ? moodWord(c) : '<span class="kb-muted">— пока не понятно</span>'}</div>
+      ${feels ? `<ul class="kb-feels kb-feels-flat">${feels}</ul>${more}` : '<div class="kb-muted">Ничего особенного</div>'}
     </section>`;
 }
 
@@ -440,9 +440,9 @@ function renderNights(c, persona = false, L = {}) {
     const d = (c.dreams || [])[(c.dreams || []).length - 1];
     const g = genderOf(c.g, c.name, c.who);
     const who = persona ? gw(g, 'твой герой', 'твоя героиня', 'твой герой') : gw(g, 'герой', 'героиня', 'герой');
-    const body = d ? dreamNote(c) : `<div class="iw-muted">Пока не ${gw(g, 'спал', 'спала', 'спал')}. Когда ${who} ляжет спать или в истории наступит утро, здесь появится, о чём ${gw(g, 'он', 'она', 'он')} ${gw(g, 'думал', 'думала', 'думал')}, засыпая, и что ${gw(g, 'ему', 'ей', 'ему')} снилось.${persona ? ' Сон только для тебя — на ответы бота не влияет.' : ''}</div>`;
+    const body = d ? dreamNote(c) : `<div class="kb-muted">Пока не ${gw(g, 'спал', 'спала', 'спал')}. Когда ${who} ляжет спать или в истории наступит утро, здесь появится, о чём ${gw(g, 'он', 'она', 'он')} ${gw(g, 'думал', 'думала', 'думал')}, засыпая, и что ${gw(g, 'ему', 'ей', 'ему')} снилось.${persona ? ' Сон только для тебя — на ответы бота не влияет.' : ''}</div>`;
     return `
-    <section class="iw-block iw-b-nights">
+    <section class="kb-block kb-b-nights">
       ${blockHead('nights', esc(L.nights || 'Сны и мысли перед сном'))}
       ${body}
     </section>`;
@@ -453,19 +453,19 @@ const DREAM_KIND = { scene: 'Сон', fragments: 'Обрывки сна', dialog
 function dreamBody(d) {
     const f = d.form || 'scene';
     const L = Array.isArray(d.lines) ? d.lines.map(l => (typeof l === 'string' ? { text: l } : l)).filter(l => l && l.text) : [];
-    if (f === 'fragments' && L.length) return `<ul class="iw-night-frags">${L.map(l => `<li>${ce(l.text)}</li>`).join('')}</ul>`;
-    if (f === 'dialog' && L.length) return `<div class="iw-night-dlg">${L.map(l => `<div class="iw-nd-line">${l.who ? `<b>${esc(l.who)}:</b> ` : ''}<span>${ce(l.text)}</span></div>`).join('')}</div>${d.text && !/^[^ ]+:/.test(d.text) ? `<div class="iw-night-sub">${ce(d.text)}</div>` : ''}`;
-    if (f === 'symbol' && d.symbol) return `<div class="iw-night-sym"><span>${esc(d.symbol)}</span></div><div class="iw-night-text">${ce(d.text)}</div>`;
-    if (f === 'memory') return `${d.when ? `<div class="iw-night-when">${esc(d.when)}</div>` : ''}<div class="iw-night-text iw-night-mem">${ce(d.text)}</div>`;
-    return `<div class="iw-night-text">${ce(d.text)}</div>`;
+    if (f === 'fragments' && L.length) return `<ul class="kb-night-frags">${L.map(l => `<li>${ce(l.text)}</li>`).join('')}</ul>`;
+    if (f === 'dialog' && L.length) return `<div class="kb-night-dlg">${L.map(l => `<div class="kb-nd-line">${l.who ? `<b>${esc(l.who)}:</b> ` : ''}<span>${ce(l.text)}</span></div>`).join('')}</div>${d.text && !/^[^ ]+:/.test(d.text) ? `<div class="kb-night-sub">${ce(d.text)}</div>` : ''}`;
+    if (f === 'symbol' && d.symbol) return `<div class="kb-night-sym"><span>${esc(d.symbol)}</span></div><div class="kb-night-text">${ce(d.text)}</div>`;
+    if (f === 'memory') return `${d.when ? `<div class="kb-night-when">${esc(d.when)}</div>` : ''}<div class="kb-night-text kb-night-mem">${ce(d.text)}</div>`;
+    return `<div class="kb-night-text">${ce(d.text)}</div>`;
 }
 export function nightCard(d, i, big = false) {
     const f = d.form || 'scene';
-    return `<li class="iw-night${big ? ' iw-night-big' : ''} iw-night-${esc(String(d.tone || '').replace(/\s+/g, '-'))} iw-nf-${esc(f)}">
-      <div class="iw-night-head">${icon(f === 'memory' ? 'clock' : (f === 'dialog' ? 'chat' : (f === 'symbol' ? 'key' : 'moon')))}<span>${DREAM_KIND[f] || 'Сон'}${d.tone ? ` · ${esc(d.tone)}` : ''}</span><button type="button" class="iw-del iw-hist-x" data-iw-del="dreams:${i}" title="Убрать этот сон" aria-label="Убрать сон">${icon('x')}</button></div>
-      ${d.thought ? `<div class="iw-night-thought">Засыпая: «${ce(d.thought)}»</div>` : ''}
+    return `<li class="kb-night${big ? ' kb-night-big' : ''} kb-night-${esc(String(d.tone || '').replace(/\s+/g, '-'))} kb-nf-${esc(f)}">
+      <div class="kb-night-head">${icon(f === 'memory' ? 'clock' : (f === 'dialog' ? 'chat' : (f === 'symbol' ? 'key' : 'moon')))}<span>${DREAM_KIND[f] || 'Сон'}${d.tone ? ` · ${esc(d.tone)}` : ''}</span><button type="button" class="kb-del kb-hist-x" data-kb-del="dreams:${i}" title="Убрать этот сон" aria-label="Убрать сон">${icon('x')}</button></div>
+      ${d.thought ? `<div class="kb-night-thought">Засыпая: «${ce(d.thought)}»</div>` : ''}
       ${dreamBody(d)}
-      ${d.date ? `<div class="iw-night-date">${esc(d.date)}</div>` : ''}
+      ${d.date ? `<div class="kb-night-date">${esc(d.date)}</div>` : ''}
     </li>`;
 }
 const cap1 = t => { const x = String(t ?? ''); return x ? x[0].toLocaleUpperCase('ru') + x.slice(1) : x; };
@@ -475,8 +475,8 @@ function dreamNote(c) {
     if (!list.length) return '';
     const last = list.length - 1;
     const older = list.map((d, i) => ({ d, i })).slice(0, -1).reverse();
-    return `<ul class="iw-hist-list">${nightCard(list[last], last, true)}</ul>
-      ${older.length ? `<details class="iw-hist" data-iw-hist="nights"${HIST_OPEN.nights ? ' open' : ''}><summary class="iw-hist-sum"><span>Прошлые сны</span><b>${older.length}</b>${icon('chevron')}</summary><ul class="iw-hist-list">${older.map(x => nightCard(x.d, x.i)).join('')}</ul></details>` : ''}`;
+    return `<ul class="kb-hist-list">${nightCard(list[last], last, true)}</ul>
+      ${older.length ? `<details class="kb-hist" data-kb-hist="nights"${HIST_OPEN.nights ? ' open' : ''}><summary class="kb-hist-sum"><span>Прошлые сны</span><b>${older.length}</b>${icon('chevron')}</summary><ul class="kb-hist-list">${older.map(x => nightCard(x.d, x.i)).join('')}</ul></details>` : ''}`;
 }
 
 // Слухи о герое (персоне или боте): кто болтает, что говорят и насколько это правда
@@ -491,7 +491,7 @@ function aboutHim(r, name, persona) {
     return a === n || a.split(' ')[0] === n.split(' ')[0];
 }
 // Хэштеги и @ники в посте — подсвечены
-const tagged = t => esc(t).replace(/(^|\s)([#@][\p{L}\p{N}_]+)/gu, '$1<span class="iw-rp-tag">$2</span>');
+const tagged = t => esc(t).replace(/(^|\s)([#@][\p{L}\p{N}_]+)/gu, '$1<span class="kb-rp-tag">$2</span>');
 const shortNum = v => {
     const n = Math.max(0, Math.round(Number(v) || 0));
     return n >= 10000 ? `${Math.round(n / 1000)}k` : (n >= 1000 ? `${(n / 1000).toFixed(1).replace('.0', '')}k` : String(n));
@@ -504,20 +504,20 @@ const hueOf = v => [...String(v || '')].reduce((h, ch) => (h * 31 + ch.charCodeA
 // Эпоха по умолчанию для старых слухов без era — как они выглядели раньше
 const RUMOR_DEF_ERA = { talk: 'modern', whisper: 'medieval', dialog: 'modern', report: 'medieval', news: 'retro', herald: 'medieval', post: 'modern', note: 'modern' };
 const RUMOR_EDITION = { medieval: ['свежий лист', 'цена — медяк'], retro: ['вечерний выпуск', 'цена 5 коп.'], steam: ['экстренный выпуск', 'паровая печать'], modern: ['только что', 'новости'], cyber: ['LIVE', 'лента'] };
-const strips = t => String(t || '').split(/(?<=[.!?…])\s+/).filter(Boolean).map(x => `<span class="iw-g-strip">${esc(x)}</span>`).join(' ');
+const strips = t => String(t || '').split(/(?<=[.!?…])\s+/).filter(Boolean).map(x => `<span class="kb-g-strip">${esc(x)}</span>`).join(' ');
 export function rumorBody(r) {
     const f = r.form || 'talk';
     const era = r.era || RUMOR_DEF_ERA[f] || 'modern';
-    const box = (form, inner) => `<div class="iw-prop iw-pf-${form} iw-pe-${esc(era)}">${inner}</div>`;
-    const head = (kick, src) => `<div class="iw-g-head"><span class="iw-g-kick">${esc(kick)}</span>${src ? `<span class="iw-g-src">${esc(src)}</span>` : ''}</div>`;
+    const box = (form, inner) => `<div class="kb-prop kb-pf-${form} kb-pe-${esc(era)}">${inner}</div>`;
+    const head = (kick, src) => `<div class="kb-g-head"><span class="kb-g-kick">${esc(kick)}</span>${src ? `<span class="kb-g-src">${esc(src)}</span>` : ''}</div>`;
     const lines = list => {
         const who = [];
-        return `<div class="iw-g-lines">${list.map(l => {
+        return `<div class="kb-g-lines">${list.map(l => {
             let k = who.indexOf(l.who); if (k < 0) { who.push(l.who); k = who.length - 1; }
-            return `<div class="iw-g-line iw-g-${k % 2 ? 'b' : 'a'}">${l.who ? `<b class="iw-g-who">${esc(l.who)}</b>` : ''}<span class="iw-g-say">${ce(l.text)}</span></div>`;
+            return `<div class="kb-g-line kb-g-${k % 2 ? 'b' : 'a'}">${l.who ? `<b class="kb-g-who">${esc(l.who)}</b>` : ''}<span class="kb-g-say">${ce(l.text)}</span></div>`;
         }).join('')}</div>`;
     };
-    const title = r.title ? `<div class="iw-g-title">${ce(r.title)}</div>` : '';
+    const title = r.title ? `<div class="kb-g-title">${ce(r.title)}</div>` : '';
     if (f === 'whisper' && Array.isArray(r.lines) && r.lines.length) {
         return box('whisper', `${head('Шепчутся', r.place || '')}${lines(r.lines)}`);
     }
@@ -527,52 +527,52 @@ export function rumorBody(r) {
     }
     if (f === 'report') {
         const kick = { medieval: 'Донесение', retro: 'Рапорт', steam: 'Донесение', modern: 'Докладывает', cyber: 'Отчёт агента' }[era] || 'Донесение';
-        return box('report', `${head(kick, r.place || '')}<div class="iw-g-route"><span><i>от</i> <b class="iw-g-who">${esc(r.who || 'неизвестного')}</b></span><span><i>кому</i> <b class="iw-g-who">${esc(r.to || '—')}</b></span></div><div class="iw-g-text">${ce(r.text)}</div><span class="iw-g-deco" aria-hidden="true"></span>`);
+        return box('report', `${head(kick, r.place || '')}<div class="kb-g-route"><span><i>от</i> <b class="kb-g-who">${esc(r.who || 'неизвестного')}</b></span><span><i>кому</i> <b class="kb-g-who">${esc(r.to || '—')}</b></span></div><div class="kb-g-text">${ce(r.text)}</div><span class="kb-g-deco" aria-hidden="true"></span>`);
     }
     if (f === 'news') {
         const ed = RUMOR_EDITION[era] || RUMOR_EDITION.retro;
-        return box('news', `<div class="iw-g-mast">${esc(r.source || 'Городской вестник')}</div><div class="iw-g-dateline"><span>${esc(ed[0])}</span><span>${esc(ed[1])}</span></div>${title}<div class="iw-g-text">${ce(r.text)}</div>`);
+        return box('news', `<div class="kb-g-mast">${esc(r.source || 'Городской вестник')}</div><div class="kb-g-dateline"><span>${esc(ed[0])}</span><span>${esc(ed[1])}</span></div>${title}<div class="kb-g-text">${ce(r.text)}</div>`);
     }
     if (f === 'herald') {
-        return box('herald', `${head(r.source || r.who || 'Слушайте все', '')}${title}<div class="iw-g-text">${ce(r.text)}</div><span class="iw-g-deco" aria-hidden="true"></span>`);
+        return box('herald', `${head(r.source || r.who || 'Слушайте все', '')}${title}<div class="kb-g-text">${ce(r.text)}</div><span class="kb-g-deco" aria-hidden="true"></span>`);
     }
     if (f === 'post') {
         const author = r.who && r.source && r.who !== r.source ? r.who : (r.source || r.who || 'аноним');
         const handle = r.source && r.source !== author ? r.source : '';
-        return box('post', `<div class="iw-g-head"><span class="iw-g-ava" aria-hidden="true">${initial(author)}</span><span class="iw-g-names"><b class="iw-g-who">${esc(author)}</b>${handle || r.via ? `<span class="iw-g-src">${esc([handle, r.via].filter(Boolean).join(' · '))}</span>` : ''}</span></div>${title}<div class="iw-g-text">${tagged(r.text)}</div><div class="iw-g-foot"><span>♡ ${shortNum(r.likes || 37 + (hueOf(r.text) % 400))}</span><span>↻ ${shortNum(r.reposts || 3 + (hueOf(author) % 40))}</span></div>`);
+        return box('post', `<div class="kb-g-head"><span class="kb-g-ava" aria-hidden="true">${initial(author)}</span><span class="kb-g-names"><b class="kb-g-who">${esc(author)}</b>${handle || r.via ? `<span class="kb-g-src">${esc([handle, r.via].filter(Boolean).join(' · '))}</span>` : ''}</span></div>${title}<div class="kb-g-text">${tagged(r.text)}</div><div class="kb-g-foot"><span>♡ ${shortNum(r.likes || 37 + (hueOf(r.text) % 400))}</span><span>↻ ${shortNum(r.reposts || 3 + (hueOf(author) % 40))}</span></div>`);
     }
     if (f === 'note') {
         const kick = era === 'steam' || era === 'retro' ? 'Телеграмма' : (era === 'cyber' ? 'Зашифровано' : (era === 'modern' ? 'Сообщение' : ''));
-        return box('note', `${kick ? head(kick, r.title || '') : (r.title ? `<div class="iw-g-head"><span class="iw-g-kick">${ce(r.title)}</span></div>` : '')}<div class="iw-g-text">${era === 'steam' || era === 'retro' ? strips(r.text) : esc(r.text)}</div>${r.source ? `<div class="iw-g-foot">${esc(r.source)}</div>` : ''}<span class="iw-g-deco" aria-hidden="true"></span>`);
+        return box('note', `${kick ? head(kick, r.title || '') : (r.title ? `<div class="kb-g-head"><span class="kb-g-kick">${ce(r.title)}</span></div>` : '')}<div class="kb-g-text">${era === 'steam' || era === 'retro' ? strips(r.text) : esc(r.text)}</div>${r.source ? `<div class="kb-g-foot">${esc(r.source)}</div>` : ''}<span class="kb-g-deco" aria-hidden="true"></span>`);
     }
-    return box('talk', `<div class="iw-g-text">${ce(r.text)}</div><div class="iw-g-foot">${r.who ? `<b class="iw-g-who">${ce(r.who)}</b>` : '<b class="iw-g-who">Кто-то</b>'}<span>${r.place ? esc(r.place) : 'шепчет'}</span></div>`);
+    return box('talk', `<div class="kb-g-text">${ce(r.text)}</div><div class="kb-g-foot">${r.who ? `<b class="kb-g-who">${ce(r.who)}</b>` : '<b class="kb-g-who">Кто-то</b>'}<span>${r.place ? esc(r.place) : 'шепчет'}</span></div>`);
 }
 
 export function rumorCard(r, name, persona) {
     const id = r.at || r.text;
-    return `<li class="iw-rumor iw-rumor-${esc(r.truth)} iw-rf-${esc(r.form || 'talk')}${r.era ? ` iw-re-${esc(r.era)}` : ''}${r.town ? ' iw-rumor-wide' : ''}">
-        ${r.town ? '<div class="iw-rumor-scope"><span aria-hidden="true">◎</span>Говорит весь город</div>' : ''}
+    return `<li class="kb-rumor kb-rumor-${esc(r.truth)} kb-rf-${esc(r.form || 'talk')}${r.era ? ` kb-re-${esc(r.era)}` : ''}${r.town ? ' kb-rumor-wide' : ''}">
+        ${r.town ? '<div class="kb-rumor-scope"><span aria-hidden="true">◎</span>Говорит весь город</div>' : ''}
         ${rumorBody(r)}
-        <div class="iw-rumor-meta">${r.town ? '' : (r.about && persona && nameKey(r.about) !== nameKey(name) ? `<span class="iw-rumor-about">о ${esc(r.about)}</span>` : '')}${r.who && !['talk', 'dialog', 'whisper', 'post', 'report'].includes(r.form || 'talk') ? `<b>${ce(r.who)}</b>` : ''}${r.date ? `<span>${esc(r.date)}</span>` : ''}<span class="iw-rumor-truth">${RUMOR_TRUTH[r.truth] || ''}</span></div>
-        <button type="button" class="iw-del iw-hist-x" data-iw-rumor-del="${esc(encodeURIComponent(String(id)))}" title="Убрать этот слух" aria-label="Убрать слух">${icon('x')}</button>
+        <div class="kb-rumor-meta">${r.town ? '' : (r.about && persona && nameKey(r.about) !== nameKey(name) ? `<span class="kb-rumor-about">о ${esc(r.about)}</span>` : '')}${r.who && !['talk', 'dialog', 'whisper', 'post', 'report'].includes(r.form || 'talk') ? `<b>${ce(r.who)}</b>` : ''}${r.date ? `<span>${esc(r.date)}</span>` : ''}<span class="kb-rumor-truth">${RUMOR_TRUTH[r.truth] || ''}</span></div>
+        <button type="button" class="kb-del kb-hist-x" data-kb-rumor-del="${esc(encodeURIComponent(String(id)))}" title="Убрать этот слух" aria-label="Убрать слух">${icon('x')}</button>
       </li>`;
 }
 function renderRumors(list, name, persona, L = {}) {
     const mine = (list || []).filter(r => aboutHim(r, name, persona));
     if (!mine.length) {
         return `
-    <section class="iw-block iw-b-rumors">
+    <section class="kb-block kb-b-rumors">
       ${blockHead('rumors', esc(L.rumors || 'Слухи'))}
-      <div class="iw-muted">Пока никто не судачит. Слухи пойдут по ходу истории — время от времени: после скандала, подвига, странного поступка, если вас увидят вместе или если в округе что-то случится.</div>
+      <div class="kb-muted">Пока никто не судачит. Слухи пойдут по ходу истории — время от времени: после скандала, подвига, странного поступка, если вас увидят вместе или если в округе что-то случится.</div>
     </section>`;
     }
     const newest = mine.slice().reverse();
     const older = newest.slice(1);
     return `
-    <section class="iw-block iw-b-rumors">
+    <section class="kb-block kb-b-rumors">
       ${blockHead('rumors', esc(L.rumors || 'Слухи'))}
-      <ul class="iw-rumors iw-hist-list">${rumorCard(newest[0], name, persona)}</ul>
-      ${older.length ? `<details class="iw-hist" data-iw-hist="rumors"${HIST_OPEN.rumors ? ' open' : ''}><summary class="iw-hist-sum"><span>Прошлые слухи</span><b>${older.length}</b>${icon('chevron')}</summary><ul class="iw-rumors iw-hist-list">${older.map(r => rumorCard(r, name, persona)).join('')}</ul></details>` : ''}
+      <ul class="kb-rumors kb-hist-list">${rumorCard(newest[0], name, persona)}</ul>
+      ${older.length ? `<details class="kb-hist" data-kb-hist="rumors"${HIST_OPEN.rumors ? ' open' : ''}><summary class="kb-hist-sum"><span>Прошлые слухи</span><b>${older.length}</b>${icon('chevron')}</summary><ul class="kb-rumors kb-hist-list">${older.map(r => rumorCard(r, name, persona)).join('')}</ul></details>` : ''}
     </section>`;
 }
 
@@ -614,7 +614,7 @@ function memePic(m, drawing) {
     const g = MEME_GRADS[Math.abs(Number(m.at) || 0) % MEME_GRADS.length].split(',');
     const { mood, pose } = memeSceneOf(m);
     const decor = MEME_SCENE_DECOR[mood] || MEME_SCENE_DECOR.plain;
-    return `<div class="iw-meme-pic iw-meme-scene iw-ms-${mood}${drawing ? ' iw-meme-drawing' : ''}" style="--mg1:${g[0]};--mg2:${g[1]}"><span class="iw-ms-bg" aria-hidden="true"></span><span class="iw-ms-decor" aria-hidden="true">${decor}</span><span class="iw-ms-stage" aria-hidden="true">${doodle(pose, 'iw-meme-doodle')}<i class="iw-ms-shadow"></i></span></div>`;
+    return `<div class="kb-meme-pic kb-meme-scene kb-ms-${mood}${drawing ? ' kb-meme-drawing' : ''}" style="--mg1:${g[0]};--mg2:${g[1]}"><span class="kb-ms-bg" aria-hidden="true"></span><span class="kb-ms-decor" aria-hidden="true">${decor}</span><span class="kb-ms-stage" aria-hidden="true">${doodle(pose, 'kb-meme-doodle')}<i class="kb-ms-shadow"></i></span></div>`;
 }
 const ALIGN = ['Законный добрый', 'Нейтральный добрый', 'Хаотичный добрый', 'Законный нейтральный', 'Истинно нейтральный', 'Хаотичный нейтральный', 'Законный злой', 'Нейтральный злой', 'Хаотичный злой'];
 const PAIR = { compare: ['', ''], expect: ['Ожидание', 'Реальность'], before: ['До', 'После'], started: ['Как начиналось', 'Как идёт'], plan: ['План', 'Реальность'], now: ['Тогда', 'Сейчас'] };
@@ -626,7 +626,7 @@ const noWidow = s => String(s ?? '')
     .replace(/(\d)\s+(руб\.?|р\.|₽|\$|€|%|шт\.?|г\.|кг|см|мл|л|мин\.?|ч\.?|дн\.?|раз|труп[а-яё]*)/gi, '$1\u00A0$2');
 const stripLbl = (t, lbls) => String(t || '').replace(new RegExp(`^(${lbls.filter(Boolean).join('|')})\\s*[:—-]\\s*`, 'i'), '');
 function memeList(m, L, kind, mark) {
-    return `<div class="iw-meme-doc iw-mdoc-${kind}">${m.title ? `<div class="iw-mdoc-title">${ce(m.title)}</div>` : ''}<ul class="iw-mdoc-list">${L.map((l, i) => `<li><i aria-hidden="true">${typeof mark === 'function' ? mark(l, i) : mark}</i><span>${ce(l.text)}</span></li>`).join('')}</ul>${m.bottom ? `<div class="iw-mdoc-foot">${ce(m.bottom)}</div>` : ''}</div>`;
+    return `<div class="kb-meme-doc kb-mdoc-${kind}">${m.title ? `<div class="kb-mdoc-title">${ce(m.title)}</div>` : ''}<ul class="kb-mdoc-list">${L.map((l, i) => `<li><i aria-hidden="true">${typeof mark === 'function' ? mark(l, i) : mark}</i><span>${ce(l.text)}</span></li>`).join('')}</ul>${m.bottom ? `<div class="kb-mdoc-foot">${ce(m.bottom)}</div>` : ''}</div>`;
 }
 // ---------- Нарисованные человечки для мемов ----------
 // Простые SVG-фигурки в духе комиксов из пабликов: голова, палочки, лицо по настроению
@@ -660,150 +660,150 @@ export function doodle(pose, cls = '') {
     const w = p.width || 3;
     const body = p.bodyPath || 'M30 24V58';
     const tilt = p.lean ? ` transform="rotate(${p.lean} 30 58)"` : '';
-    return `<svg class="iw-doodle ${cls}" viewBox="0 -4 60 96" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g${tilt}><circle cx="30" cy="14" r="10" ${p.head ? `fill="${p.head}"` : 'class="dd-f"'} stroke-width="2.6"/><g stroke-width="2">${D_EYES[p.eyes] || D_EYES.dot}${D_MOUTH[p.mouth] || D_MOUTH.flat}</g><path d="${body}"/><path d="${p.arms}"/><path d="${D_LEGS[p.legs || 'stand']}"/>${p.extra || ''}</g></svg>`;
+    return `<svg class="kb-doodle ${cls}" viewBox="0 -4 60 96" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g${tilt}><circle cx="30" cy="14" r="10" ${p.head ? `fill="${p.head}"` : 'class="dd-f"'} stroke-width="2.6"/><g stroke-width="2">${D_EYES[p.eyes] || D_EYES.dot}${D_MOUTH[p.mouth] || D_MOUTH.flat}</g><path d="${body}"/><path d="${p.arms}"/><path d="${D_LEGS[p.legs || 'stand']}"/>${p.extra || ''}</g></svg>`;
 }
 // «Свой формат»: мем собран моделью из блоков
 function memeFree(m) {
     const b = (m.blocks || []).map(x => {
         if (x.t === 'text') {
             const sz = ['s', 'm', 'l', 'xl'].includes(x.size) ? x.size : 'm';
-            return `<div class="iw-mfr-text iw-mfr-${sz}" style="text-align:${x.align === 'left' ? 'left' : 'center'}">${ce(x.text)}</div>`;
+            return `<div class="kb-mfr-text kb-mfr-${sz}" style="text-align:${x.align === 'left' ? 'left' : 'center'}">${ce(x.text)}</div>`;
         }
-        if (x.t === 'draw') return `<div class="iw-mfr-draw">${doodle(x.pose || 'stand')}${x.label ? `<span>${ce(x.label)}</span>` : ''}</div>`;
-        if (x.t === 'emoji') return `<div class="iw-mfr-emoji" aria-hidden="true">${esc(x.emoji)}</div>`;
-        if (x.t === 'row') return `<div class="iw-mfr-row">${x.items.map(it => `<div class="iw-mfr-item">${it.pose ? doodle(it.pose) : (it.emoji ? `<em aria-hidden="true">${esc(it.emoji)}</em>` : '')}${it.label ? `<span>${ce(it.label)}</span>` : ''}</div>`).join('')}</div>`;
-        if (x.t === 'bubble') return `<div class="iw-mfr-bubble">${x.who ? `<b>${esc(x.who)}</b>` : ''}<span>${ce(x.text)}</span></div>`;
-        if (x.t === 'list') return `<ul class="iw-mfr-list">${x.items.map(i => `<li>${ce(i)}</li>`).join('')}</ul>`;
+        if (x.t === 'draw') return `<div class="kb-mfr-draw">${doodle(x.pose || 'stand')}${x.label ? `<span>${ce(x.label)}</span>` : ''}</div>`;
+        if (x.t === 'emoji') return `<div class="kb-mfr-emoji" aria-hidden="true">${esc(x.emoji)}</div>`;
+        if (x.t === 'row') return `<div class="kb-mfr-row">${x.items.map(it => `<div class="kb-mfr-item">${it.pose ? doodle(it.pose) : (it.emoji ? `<em aria-hidden="true">${esc(it.emoji)}</em>` : '')}${it.label ? `<span>${ce(it.label)}</span>` : ''}</div>`).join('')}</div>`;
+        if (x.t === 'bubble') return `<div class="kb-mfr-bubble">${x.who ? `<b>${esc(x.who)}</b>` : ''}<span>${ce(x.text)}</span></div>`;
+        if (x.t === 'list') return `<ul class="kb-mfr-list">${x.items.map(i => `<li>${ce(i)}</li>`).join('')}</ul>`;
         if (x.t === 'bar') {
             const val = pct(x.val);
-            return `<div class="iw-mfr-bar"><span>${ce(x.label || '')}</span><i><u style="width:${val}%"></u></i><b>${val}%</b></div>`;
+            return `<div class="kb-mfr-bar"><span>${ce(x.label || '')}</span><i><u style="width:${val}%"></u></i><b>${val}%</b></div>`;
         }
-        if (x.t === 'stamp') return `<div class="iw-mfr-stamp"><span>${esc(x.text)}</span></div>`;
-        if (x.t === 'divider') return '<hr class="iw-mfr-hr">';
+        if (x.t === 'stamp') return `<div class="kb-mfr-stamp"><span>${esc(x.text)}</span></div>`;
+        if (x.t === 'divider') return '<hr class="kb-mfr-hr">';
         return '';
     }).join('');
-    return `<div class="iw-meme-free iw-mfr-bg-${esc(m.bg || 'white')} iw-mfr-f-${esc(m.font || 'bold')}">${b}</div>`;
+    return `<div class="kb-meme-free kb-mfr-bg-${esc(m.bg || 'white')} kb-mfr-f-${esc(m.font || 'bold')}">${b}</div>`;
 }
 export function memeBody(m, { drawing = false } = {}) {
     const f = m.format || 'macro';
     const L = m.lines || [];
-    if (f === 'demotivator') return `<div class="iw-meme-demo">${memePic(m, drawing)}<div class="iw-md-title">${ce(m.title || m.top || '')}</div>${m.text || m.bottom ? `<div class="iw-md-sub">${ce(m.text || m.bottom)}</div>` : ''}</div>`;
+    if (f === 'demotivator') return `<div class="kb-meme-demo">${memePic(m, drawing)}<div class="kb-md-title">${ce(m.title || m.top || '')}</div>${m.text || m.bottom ? `<div class="kb-md-sub">${ce(m.text || m.bottom)}</div>` : ''}</div>`;
     if (f === 'macro' || f === 'pov') {
         const topTxt = m.top || (f === 'pov' ? (m.text || m.title || '') : (m.title || (!m.bottom && !L.length ? m.text : '') || ''));
         const botTxt = m.bottom || (m.top || m.title ? (f === 'macro' ? (m.text || '') : '') : '');
-        return `<div class="iw-meme-macro">${memePic(m, drawing)}${topTxt || f === 'pov' ? `<div class="iw-mm-top">${ce(topTxt)}</div>` : ''}${botTxt ? `<div class="iw-mm-bot">${ce(botTxt)}</div>` : ''}${!topTxt && !botTxt && L.length ? `<div class="iw-mm-bot">${ce(L.map(l => l.text).join(' / '))}</div>` : ''}</div>`;
+        return `<div class="kb-meme-macro">${memePic(m, drawing)}${topTxt || f === 'pov' ? `<div class="kb-mm-top">${ce(topTxt)}</div>` : ''}${botTxt ? `<div class="kb-mm-bot">${ce(botTxt)}</div>` : ''}${!topTxt && !botTxt && L.length ? `<div class="kb-mm-bot">${ce(L.map(l => l.text).join(' / '))}</div>` : ''}</div>`;
     }
-    if (f === 'when' || f === 'reaction') return `<div class="iw-meme-when"><div class="iw-mw-cap">${ce(m.top || m.text || m.title || '')}</div>${memePic(m, drawing)}${m.bottom ? `<div class="iw-mw-cap iw-mw-bot">${ce(m.bottom)}</div>` : ''}</div>`;
-    if (f === 'nature') return `<div class="iw-meme-nature">${memePic(m, drawing)}<div class="iw-mn-sub">${ce(m.text || m.top || m.title || '')}</div></div>`;
-    if (f === 'trailer') return `<div class="iw-meme-trailer">${memePic(m, drawing)}<div class="iw-mt-voice">${ce(m.text || m.top || '')}</div>${m.title ? `<div class="iw-mt-name">${esc(m.title)}</div>` : ''}<div class="iw-mt-soon">Скоро в кино</div></div>`;
-    if (f === 'quote') return `<div class="iw-meme-quote">${memePic(m, drawing)}<div class="iw-mq-box"><div class="iw-mq-text">«${esc(String(m.text || m.top || m.title || '').replace(/^[«"]|[»"]$/g, ''))}»</div>${m.who ? `<div class="iw-mq-who">— ${esc(m.who)}</div>` : ''}</div></div>`;
-    if (f === 'compare') return `<div class="iw-meme-cmp">${L.slice(0, 2).map((l, i) => `<div class="iw-mc-row iw-mc-${i ? 'yes' : 'no'}"><span class="iw-mc-ico" aria-hidden="true">${i ? '😎👉' : '🙅‍♂️'}</span><span>${ce(l.text)}</span></div>`).join('')}</div>`;
-    if (Object.hasOwn(PAIR, f)) return `<div class="iw-meme-exp iw-mx-${f}">${L.slice(0, 2).map((l, i) => `<div class="iw-me-col iw-me-${i ? 'real' : 'exp'}"><b>${esc(l.who && f !== 'expect' && l.who.length < 24 ? l.who : PAIR[f][i])}</b><span class="iw-me-emo" aria-hidden="true">${PAIR_EMO[f][i]}</span><span>${ce(stripLbl(l.text, PAIR[f]))}</span></div>`).join('')}</div>`;
-    if (f === 'see') return `<div class="iw-meme-see">${m.title ? `<div class="iw-msee-title">${ce(m.title)}</div>` : ''}<div class="iw-msee-grid">${L.slice(0, 4).map((l, i) => `<div class="iw-msee-cell iw-msee-${i}"><b>${esc(l.who || '')}</b><span>${ce(l.text)}</span></div>`).join('')}</div></div>`;
-    if (['nobody', 'me', 'doctor', 'mom', 'therapist', 'interview', 'translator', 'friend', 'teacher', 'boss', 'grandma', 'inner', 'faq'].includes(f)) return `<div class="iw-meme-lines iw-ml-${f}">${m.title ? `<div class="iw-ml-title">${ce(m.title)}</div>` : ''}${L.map(l => `<div class="iw-ml-row"><b>${esc(l.who || '')}:</b>${l.text ? ` <span>${ce(l.text)}</span>` : ''}</div>`).join('')}</div>`;
-    if (f === 'twotypes') return `<div class="iw-meme-lines iw-ml-twotypes"><div class="iw-ml-title">${ce(m.title || 'Есть два типа людей')}</div>${L.slice(0, 3).map((l, i) => `<div class="iw-ml-row iw-tt-${i}"><span>${ce(l.text)}</span></div>`).join('')}</div>`;
+    if (f === 'when' || f === 'reaction') return `<div class="kb-meme-when"><div class="kb-mw-cap">${ce(m.top || m.text || m.title || '')}</div>${memePic(m, drawing)}${m.bottom ? `<div class="kb-mw-cap kb-mw-bot">${ce(m.bottom)}</div>` : ''}</div>`;
+    if (f === 'nature') return `<div class="kb-meme-nature">${memePic(m, drawing)}<div class="kb-mn-sub">${ce(m.text || m.top || m.title || '')}</div></div>`;
+    if (f === 'trailer') return `<div class="kb-meme-trailer">${memePic(m, drawing)}<div class="kb-mt-voice">${ce(m.text || m.top || '')}</div>${m.title ? `<div class="kb-mt-name">${esc(m.title)}</div>` : ''}<div class="kb-mt-soon">Скоро в кино</div></div>`;
+    if (f === 'quote') return `<div class="kb-meme-quote">${memePic(m, drawing)}<div class="kb-mq-box"><div class="kb-mq-text">«${esc(String(m.text || m.top || m.title || '').replace(/^[«"]|[»"]$/g, ''))}»</div>${m.who ? `<div class="kb-mq-who">— ${esc(m.who)}</div>` : ''}</div></div>`;
+    if (f === 'compare') return `<div class="kb-meme-cmp">${L.slice(0, 2).map((l, i) => `<div class="kb-mc-row kb-mc-${i ? 'yes' : 'no'}"><span class="kb-mc-ico" aria-hidden="true">${i ? '😎👉' : '🙅‍♂️'}</span><span>${ce(l.text)}</span></div>`).join('')}</div>`;
+    if (Object.hasOwn(PAIR, f)) return `<div class="kb-meme-exp kb-mx-${f}">${L.slice(0, 2).map((l, i) => `<div class="kb-me-col kb-me-${i ? 'real' : 'exp'}"><b>${esc(l.who && f !== 'expect' && l.who.length < 24 ? l.who : PAIR[f][i])}</b><span class="kb-me-emo" aria-hidden="true">${PAIR_EMO[f][i]}</span><span>${ce(stripLbl(l.text, PAIR[f]))}</span></div>`).join('')}</div>`;
+    if (f === 'see') return `<div class="kb-meme-see">${m.title ? `<div class="kb-msee-title">${ce(m.title)}</div>` : ''}<div class="kb-msee-grid">${L.slice(0, 4).map((l, i) => `<div class="kb-msee-cell kb-msee-${i}"><b>${esc(l.who || '')}</b><span>${ce(l.text)}</span></div>`).join('')}</div></div>`;
+    if (['nobody', 'me', 'doctor', 'mom', 'therapist', 'interview', 'translator', 'friend', 'teacher', 'boss', 'grandma', 'inner', 'faq'].includes(f)) return `<div class="kb-meme-lines kb-ml-${f}">${m.title ? `<div class="kb-ml-title">${ce(m.title)}</div>` : ''}${L.map(l => `<div class="kb-ml-row"><b>${esc(l.who || '')}:</b>${l.text ? ` <span>${ce(l.text)}</span>` : ''}</div>`).join('')}</div>`;
+    if (f === 'twotypes') return `<div class="kb-meme-lines kb-ml-twotypes"><div class="kb-ml-title">${ce(m.title || 'Есть два типа людей')}</div>${L.slice(0, 3).map((l, i) => `<div class="kb-ml-row kb-tt-${i}"><span>${ce(l.text)}</span></div>`).join('')}</div>`;
     if (f === 'chat' || f === 'groupchat') {
         const who = [];
-        return `<div class="iw-meme-chat${f === 'groupchat' ? ' iw-mch-group' : ''}">${f === 'groupchat' ? `<div class="iw-mch-head"><span aria-hidden="true">👥</span><b>${ce(m.title || 'Общий чат')}</b></div>` : ''}${L.map(l => { let k = who.indexOf(l.who); if (k < 0) { who.push(l.who); k = who.length - 1; } return `<div class="iw-mch iw-mch-${f === 'groupchat' ? `g${k % 4}` : (k % 2 ? 'b' : 'a')}">${l.who ? `<b>${esc(l.who)}</b>` : ''}<span>${ce(l.text)}</span></div>`; }).join('')}</div>`;
+        return `<div class="kb-meme-chat${f === 'groupchat' ? ' kb-mch-group' : ''}">${f === 'groupchat' ? `<div class="kb-mch-head"><span aria-hidden="true">👥</span><b>${ce(m.title || 'Общий чат')}</b></div>` : ''}${L.map(l => { let k = who.indexOf(l.who); if (k < 0) { who.push(l.who); k = who.length - 1; } return `<div class="kb-mch kb-mch-${f === 'groupchat' ? `g${k % 4}` : (k % 2 ? 'b' : 'a')}">${l.who ? `<b>${esc(l.who)}</b>` : ''}<span>${ce(l.text)}</span></div>`; }).join('')}</div>`;
     }
-    if (f === 'search') return `<div class="iw-meme-search">${m.title ? `<div class="iw-ms-title">${ce(m.title)}</div>` : ''}${L.map(l => `<div class="iw-ms-row"><i aria-hidden="true">🕘</i><span>${esc(l.text)}</span></div>`).join('')}</div>`;
-    if (f === 'autocomplete') return `<div class="iw-meme-search iw-ms-auto"><div class="iw-ms-box"><i aria-hidden="true">🔍</i><span>${esc(m.top || m.title || '')}</span></div>${L.map(l => { const t = String(l.text); const q = String(m.top || m.title || ''); const k = q && t.toLowerCase().startsWith(q.toLowerCase()) ? q.length : 0; return `<div class="iw-ms-row"><i aria-hidden="true">🔍</i><span>${esc(t.slice(0, k))}<b>${esc(t.slice(k))}</b></span></div>`; }).join('')}</div>`;
-    if (f === 'notifications') return `<div class="iw-meme-lock"><div class="iw-mlk-time">03:47</div>${L.map(l => `<div class="iw-mlk-n"><b>${esc(l.who || 'Сообщение')}</b><span>${ce(l.text)}</span></div>`).join('')}</div>`;
-    if (f === 'average' || f === 'vs' || f === 'chad') return `<div class="iw-meme-vs iw-mvs-${f}">${m.title ? `<div class="iw-mvs-title">${ce(m.title)}</div>` : ''}<div class="iw-mvs-row">${L.slice(0, 2).map((l, i) => `<div class="iw-mvs-side iw-mvs-${i ? 'b' : 'a'}"><b>${esc(l.who || (i ? 'Он' : 'Я'))}</b><span class="iw-mvs-emo" aria-hidden="true">${f === 'chad' ? (i ? '🗿' : '🤓') : (f === 'average' ? (i ? '😎' : '😩') : (i ? '🥊' : '🛡️'))}</span><span>${ce(l.text)}</span></div>`).join('<i class="iw-mvs-x" aria-hidden="true">VS</i>')}</div></div>`;
-    if (f === 'diary') return `<div class="iw-meme-diary"><div class="iw-mdy-date">${ce(m.title || 'Дорогой дневник')}</div><div class="iw-mdy-text">${ce(m.text || '')}</div>${m.who ? `<div class="iw-mdy-who">${esc(m.who)}</div>` : ''}</div>`;
-    if (f === 'certificate') return `<div class="iw-meme-cert"><div class="iw-mct-title">Грамота</div><div class="iw-mct-sub">награждается</div><div class="iw-mct-who">${ce(m.who || m.title || '')}</div><div class="iw-mct-text">${ce(m.text || '')}</div>${m.source ? `<div class="iw-mct-sign">${esc(m.source)}</div>` : ''}<span class="iw-mct-seal" aria-hidden="true">★</span></div>`;
-    if (f === 'wanted') return `<div class="iw-meme-wanted"><div class="iw-mwt-head">Разыскивается</div>${memePic(m, drawing)}<div class="iw-mwt-name">${ce(m.title || m.who || '')}</div>${m.text ? `<div class="iw-mwt-text">${ce(m.text)}</div>` : ''}${m.bottom ? `<div class="iw-mwt-reward">${ce(m.bottom)}</div>` : ''}</div>`;
-    if (f === 'ticket') return `<div class="iw-meme-ticket"><div class="iw-mtk-main"><small>Билет</small><b>${ce(m.title || '')}</b><div class="iw-mtk-rows">${L.map(l => `<span><small>${esc(l.who || '')}</small>${ce(l.text)}</span>`).join('')}</div></div><div class="iw-mtk-stub" aria-hidden="true">№ ${String((Number(m.at) || 7) % 1000).padStart(3, '0')}</div></div>`;
-    if (f === 'tiktok') return `<div class="iw-meme-tiktok">${memePic(m, drawing)}<div class="iw-mtt-side" aria-hidden="true"><span>♥<small>${shortNum(m.likes || 12400)}</small></span><span>💬</span><span>↗</span></div><div class="iw-mtt-cap">${m.who ? `<b>${esc(m.who)}</b>` : ''}<span>${tagged(m.text || '')}</span>${m.source ? `<small>${esc(m.source)}</small>` : ''}</div></div>`;
-    if (f === 'battery') { const v = pct(m.score ?? 12); return `<div class="iw-meme-battery"><div class="iw-mbat-title">${ce(m.title || 'Заряд')}</div><div class="iw-mbat-cell${v <= 20 ? ' iw-mbat-low' : ''}"><i style="width:${v}%"></i><b>${v}%</b></div>${m.bottom || m.text ? `<div class="iw-mbat-cap">${ce(m.bottom || m.text)}</div>` : ''}</div>`; }
-    if (f === 'timeline' || f === 'forecast') return `<div class="iw-meme-timeline iw-mtl-${f}">${m.title ? `<div class="iw-mtl-title">${ce(m.title)}</div>` : ''}${L.map(l => `<div class="iw-mtl-row"><b>${esc(l.who || '')}</b><span>${ce(l.text)}</span></div>`).join('')}</div>`;
+    if (f === 'search') return `<div class="kb-meme-search">${m.title ? `<div class="kb-ms-title">${ce(m.title)}</div>` : ''}${L.map(l => `<div class="kb-ms-row"><i aria-hidden="true">🕘</i><span>${esc(l.text)}</span></div>`).join('')}</div>`;
+    if (f === 'autocomplete') return `<div class="kb-meme-search kb-ms-auto"><div class="kb-ms-box"><i aria-hidden="true">🔍</i><span>${esc(m.top || m.title || '')}</span></div>${L.map(l => { const t = String(l.text); const q = String(m.top || m.title || ''); const k = q && t.toLowerCase().startsWith(q.toLowerCase()) ? q.length : 0; return `<div class="kb-ms-row"><i aria-hidden="true">🔍</i><span>${esc(t.slice(0, k))}<b>${esc(t.slice(k))}</b></span></div>`; }).join('')}</div>`;
+    if (f === 'notifications') return `<div class="kb-meme-lock"><div class="kb-mlk-time">03:47</div>${L.map(l => `<div class="kb-mlk-n"><b>${esc(l.who || 'Сообщение')}</b><span>${ce(l.text)}</span></div>`).join('')}</div>`;
+    if (f === 'average' || f === 'vs' || f === 'chad') return `<div class="kb-meme-vs kb-mvs-${f}">${m.title ? `<div class="kb-mvs-title">${ce(m.title)}</div>` : ''}<div class="kb-mvs-row">${L.slice(0, 2).map((l, i) => `<div class="kb-mvs-side kb-mvs-${i ? 'b' : 'a'}"><b>${esc(l.who || (i ? 'Он' : 'Я'))}</b><span class="kb-mvs-emo" aria-hidden="true">${f === 'chad' ? (i ? '🗿' : '🤓') : (f === 'average' ? (i ? '😎' : '😩') : (i ? '🥊' : '🛡️'))}</span><span>${ce(l.text)}</span></div>`).join('<i class="kb-mvs-x" aria-hidden="true">VS</i>')}</div></div>`;
+    if (f === 'diary') return `<div class="kb-meme-diary"><div class="kb-mdy-date">${ce(m.title || 'Дорогой дневник')}</div><div class="kb-mdy-text">${ce(m.text || '')}</div>${m.who ? `<div class="kb-mdy-who">${esc(m.who)}</div>` : ''}</div>`;
+    if (f === 'certificate') return `<div class="kb-meme-cert"><div class="kb-mct-title">Грамота</div><div class="kb-mct-sub">награждается</div><div class="kb-mct-who">${ce(m.who || m.title || '')}</div><div class="kb-mct-text">${ce(m.text || '')}</div>${m.source ? `<div class="kb-mct-sign">${esc(m.source)}</div>` : ''}<span class="kb-mct-seal" aria-hidden="true">★</span></div>`;
+    if (f === 'wanted') return `<div class="kb-meme-wanted"><div class="kb-mwt-head">Разыскивается</div>${memePic(m, drawing)}<div class="kb-mwt-name">${ce(m.title || m.who || '')}</div>${m.text ? `<div class="kb-mwt-text">${ce(m.text)}</div>` : ''}${m.bottom ? `<div class="kb-mwt-reward">${ce(m.bottom)}</div>` : ''}</div>`;
+    if (f === 'ticket') return `<div class="kb-meme-ticket"><div class="kb-mtk-main"><small>Билет</small><b>${ce(m.title || '')}</b><div class="kb-mtk-rows">${L.map(l => `<span><small>${esc(l.who || '')}</small>${ce(l.text)}</span>`).join('')}</div></div><div class="kb-mtk-stub" aria-hidden="true">№ ${String((Number(m.at) || 7) % 1000).padStart(3, '0')}</div></div>`;
+    if (f === 'tiktok') return `<div class="kb-meme-tiktok">${memePic(m, drawing)}<div class="kb-mtt-side" aria-hidden="true"><span>♥<small>${shortNum(m.likes || 12400)}</small></span><span>💬</span><span>↗</span></div><div class="kb-mtt-cap">${m.who ? `<b>${esc(m.who)}</b>` : ''}<span>${tagged(m.text || '')}</span>${m.source ? `<small>${esc(m.source)}</small>` : ''}</div></div>`;
+    if (f === 'battery') { const v = pct(m.score ?? 12); return `<div class="kb-meme-battery"><div class="kb-mbat-title">${ce(m.title || 'Заряд')}</div><div class="kb-mbat-cell${v <= 20 ? ' kb-mbat-low' : ''}"><i style="width:${v}%"></i><b>${v}%</b></div>${m.bottom || m.text ? `<div class="kb-mbat-cap">${ce(m.bottom || m.text)}</div>` : ''}</div>`; }
+    if (f === 'timeline' || f === 'forecast') return `<div class="kb-meme-timeline kb-mtl-${f}">${m.title ? `<div class="kb-mtl-title">${ce(m.title)}</div>` : ''}${L.map(l => `<div class="kb-mtl-row"><b>${esc(l.who || '')}</b><span>${ce(l.text)}</span></div>`).join('')}</div>`;
     if (f === 'manual') return memeList(m, L, 'manual', (l, i) => `${i + 1}`);
-    if (f === 'menu') return `<div class="iw-meme-receipt iw-mr-menu">${m.title ? `<div class="iw-mr-title">${ce(noWidow(m.title))}</div>` : ''}${L.map(l => `<div class="iw-mr-row"><span>${ce(noWidow(l.text))}</span><i aria-hidden="true"></i><b>${esc(noWidow(l.who || ''))}</b></div>`).join('')}${m.bottom ? `<div class="iw-mr-total">${ce(noWidow(m.bottom))}</div>` : ''}</div>`;
+    if (f === 'menu') return `<div class="kb-meme-receipt kb-mr-menu">${m.title ? `<div class="kb-mr-title">${ce(noWidow(m.title))}</div>` : ''}${L.map(l => `<div class="kb-mr-row"><span>${ce(noWidow(l.text))}</span><i aria-hidden="true"></i><b>${esc(noWidow(l.who || ''))}</b></div>`).join('')}${m.bottom ? `<div class="kb-mr-total">${ce(noWidow(m.bottom))}</div>` : ''}</div>`;
     if (f === 'top') return memeList(m, L, 'top', (l, i) => `${i + 1}.`);
     if (f === 'redflags') return memeList(m, L, 'red', '🚩');
     if (f === 'greenflags') return memeList(m, L, 'green', '💚');
     if (f === 'rules') return memeList(m, L, 'rules', (l, i) => `${i + 1}.`);
     if (f === 'signs') return memeList(m, L, 'signs', '•');
     if (f === 'checklist') return memeList(m, L, 'check', l => (l.val ? '☑' : '☐'));
-    if (f === 'iceberg') return `<div class="iw-meme-ice">${m.title ? `<div class="iw-mice-title">${ce(m.title)}</div>` : ''}${L.map((l, i) => `<div class="iw-mice-l iw-mice-${Math.min(i, 4)}">${ce(l.text)}</div>`).join('')}</div>`;
-    if (f === 'starter') return `<div class="iw-meme-doc iw-mdoc-starter"><div class="iw-mdoc-title">${ce(m.title || 'Стартовый набор')}</div><div class="iw-mst-grid">${L.map(l => `<div class="iw-mst-item">${l.who && l.who.length <= 6 ? `<i aria-hidden="true">${esc(l.who)}</i>` : ''}<span>${ce(l.text)}</span></div>`).join('')}</div></div>`;
-    if (f === 'recipe') return `<div class="iw-meme-doc iw-mdoc-recipe"><div class="iw-mdoc-title">${ce(m.title || 'Рецепт')}</div><ul class="iw-mdoc-list">${L.map(l => `<li><i>${esc(l.who || '•')}</i><span>${ce(l.text)}</span></li>`).join('')}</ul>${m.bottom ? `<div class="iw-mdoc-foot">${ce(m.bottom)}</div>` : ''}</div>`;
-    if (f === 'patch') return `<div class="iw-meme-doc iw-mdoc-patch"><div class="iw-mdoc-title">${ce(m.title || 'Список изменений')}</div><ul class="iw-mdoc-list">${L.map(l => { const w = String(l.who || '+'); const k = /^[−-]/.test(w) ? 'del' : (/^\+/.test(w) ? 'add' : 'fix'); return `<li class="iw-mp-${k}"><i>${esc(w.slice(0, 8))}</i><span>${ce(l.text)}</span></li>`; }).join('')}</ul></div>`;
-    if (f === 'receipt' || f === 'priceless') return `<div class="iw-meme-receipt iw-mr-${f}">${m.title ? `<div class="iw-mr-title">${esc(noWidow(m.title))}</div>` : ''}${L.map(l => `<div class="iw-mr-row"><span>${ce(noWidow(l.text))}</span><b>${esc(noWidow(l.who || ''))}</b></div>`).join('')}${m.bottom ? `<div class="iw-mr-total">${ce(noWidow(m.bottom))}</div>` : ''}</div>`;
-    if (f === 'bingo') return `<div class="iw-meme-bingo">${m.title ? `<div class="iw-mbg-title">${ce(m.title)}</div>` : ''}<div class="iw-mbg-grid">${L.slice(0, 9).map((l, i) => `<div class="iw-mbg-c${l.val ? ' iw-mbg-on' : ''}">${i === 4 && !l.text ? 'СВОБОДНО' : ce(l.text)}</div>`).join('')}</div></div>`;
-    if (f === 'align') return `<div class="iw-meme-align">${m.title ? `<div class="iw-mal-title">${ce(m.title)}</div>` : ''}<div class="iw-mal-grid">${L.slice(0, 9).map((l, i) => `<div class="iw-mal-c iw-mal-${i}"><b>${ALIGN[i]}</b><span>${ce(l.text)}</span></div>`).join('')}</div></div>`;
-    if (f === 'tier') return `<div class="iw-meme-tier">${m.title ? `<div class="iw-mti-title">${ce(m.title)}</div>` : ''}${L.map((l, i) => `<div class="iw-mti-row"><b class="iw-mti-${esc(String(l.who || 'SABCDF'[i] || 'F').charAt(0).toUpperCase())}">${esc(String(l.who || 'SABCDF'[i] || 'F').slice(0, 3))}</b><span>${ce(l.text)}</span></div>`).join('')}</div>`;
-    if (f === 'stats') return `<div class="iw-meme-stats">${m.title ? `<div class="iw-mss-title">${ce(m.title)}</div>` : ''}${L.map(l => { const v = l.val == null ? 50 : (l.val <= 10 ? l.val * 10 : l.val); return `<div class="iw-mss-row"><span>${ce(l.who || l.text)}</span><i><u style="width:${pct(v)}%"></u></i><b>${Math.round(pct(v) / 10)}/10</b></div>`; }).join('')}</div>`;
-    if (f === 'meter') { const v = pct(m.score ?? 90); return `<div class="iw-meme-meter"><div class="iw-mmt-title">${ce(m.title || 'Уровень')}</div><div class="iw-mmt-gauge"><i style="--v:${v}"></i><span aria-hidden="true">${esc(m.emoji || '🔥')}</span></div><div class="iw-mmt-val">${v}%</div>${m.bottom || m.text ? `<div class="iw-mmt-cap">${ce(m.bottom || m.text)}</div>` : ''}</div>`; }
-    if (f === 'loading') { const v = pct(m.score ?? 3); return `<div class="iw-meme-load"><div class="iw-mld-title">${ce(m.title || 'Загрузка…')}</div><div class="iw-mld-bar"><i style="width:${v}%"></i></div><div class="iw-mld-row"><span>${ce(m.text || '')}</span><b>${v}%</b></div></div>`; }
-    if (f === 'poll') return `<div class="iw-meme-poll"><div class="iw-mpl-q">${ce(m.title || m.top || 'Вопрос')}</div>${L.slice(0, 3).map(l => `<div class="iw-mpl-opt"><i style="width:${pct(l.val ?? 50)}%"></i><span>${ce(l.text)}</span><b>${pct(l.val ?? 50)}%</b></div>`).join('')}</div>`;
-    if (f === 'error') return `<div class="iw-meme-err"><div class="iw-merr-bar"><span>${esc(m.title || 'Ошибка')}</span><i aria-hidden="true">✕</i></div><div class="iw-merr-body"><span class="iw-merr-ico" aria-hidden="true">⛔</span><span>${ce(m.text || m.top || '')}</span></div><div class="iw-merr-btns">${(L.length ? L.slice(0, 2) : [{ text: 'ОК' }]).map(l => `<span>${esc(l.text)}</span>`).join('')}</div></div>`;
-    if (f === 'achievement') return `<div class="iw-meme-ach"><span class="iw-mach-ico" aria-hidden="true">${esc(m.emoji || '🏆')}</span><div><small>Достижение получено</small><b>${ce(m.title || '')}</b>${m.text ? `<span>${ce(m.text)}</span>` : ''}</div></div>`;
-    if (f === 'quest') return `<div class="iw-meme-quest"><small>Новое задание</small><b>${ce(m.title || '')}</b>${m.text ? `<p>${ce(m.text)}</p>` : ''}${L.length ? `<div class="iw-mqs-rew">Награда: ${L.map(l => ce(l.text)).join(', ')}</div>` : ''}</div>`;
-    if (f === 'notice') return `<div class="iw-meme-notice"><div class="iw-mno-title">${esc(m.title || 'ОБЪЯВЛЕНИЕ')}</div><div class="iw-mno-text">${ce(m.text || '')}</div>${m.bottom ? `<div class="iw-mno-tabs">${Array.from({ length: 6 }, () => `<span>${esc(m.bottom)}</span>`).join('')}</div>` : ''}</div>`;
-    if (f === 'sign') return `<div class="iw-meme-sign"><span class="iw-msg-tri" aria-hidden="true">${esc(m.emoji || '⚠️')}</span><b>${esc(m.title || 'ОСТОРОЖНО')}</b>${m.text ? `<span>${ce(m.text)}</span>` : ''}</div>`;
-    if (f === 'horoscope') return `<div class="iw-meme-horo"><div class="iw-mho-head"><span aria-hidden="true">${esc(m.emoji || '🔮')}</span><b>${esc(m.who || m.title || 'Гороскоп')}</b><small>на сегодня</small></div><div class="iw-mho-text">${ce(m.text || '')}</div></div>`;
-    if (f === 'news') return `<div class="iw-meme-news"><div class="iw-mnw-live"><b>СРОЧНО</b><span>${esc(m.source || 'Новости')}</span></div><div class="iw-mnw-title">${ce(String(m.title || m.top || '').replace(/^срочно\s*[:!.—-]*\s*/i, ''))}</div>${m.text ? `<div class="iw-mnw-text">${ce(m.text)}</div>` : ''}</div>`;
-    if (f === 'review') { const n = Math.max(1, Math.min(5, Number(m.score) || 1)); return `<div class="iw-meme-review"><div class="iw-mrv-head"><span class="iw-rp-ava" aria-hidden="true">${esc(String(m.who || '?').charAt(0).toUpperCase())}</span><b>${esc(m.who || 'Покупатель')}</b><span class="iw-mrv-stars" aria-label="${n} из 5">${'★'.repeat(n)}<s>${'★'.repeat(5 - n)}</s></span></div>${m.title ? `<div class="iw-mrv-what">${ce(m.title)}</div>` : ''}<div class="iw-mrv-text">${ce(m.text || '')}</div></div>`; }
-    if (f === 'status') return `<div class="iw-meme-status"><span class="iw-rp-ava" aria-hidden="true">${esc(String(m.who || '?').charAt(0).toUpperCase())}</span><div><b>${esc(m.who || '')}</b><span>${ce(m.text || m.title || '')}</span></div></div>`;
-    if (f === 'card') return `<div class="iw-meme-card"><div class="iw-mcd-head"><span aria-hidden="true">🪪</span><b>${ce(m.title || 'Паспорт')}</b></div>${L.map(l => `<div class="iw-mcd-row"><small>${esc(l.who || '')}</small><span>${ce(l.text)}</span></div>`).join('')}</div>`;
-    if (f === 'dictionary') return `<div class="iw-meme-dict"><b>${esc(m.title || m.top || '')}</b>${m.who ? ` <i>${esc(m.who)}</i>` : ''}<p>${ce(m.text || '')}</p>${m.bottom ? `<p class="iw-mdc-ex">${ce(m.bottom)}</p>` : ''}</div>`;
-    if (f === 'formula') return `<div class="iw-meme-formula">${L.map(l => `<span>${ce(l.text)}</span>`).join('<i>+</i>')}<i>=</i><b>${ce(m.bottom || m.text || '?')}</b></div>`;
-    if (f === 'brain') return `<div class="iw-meme-brain">${L.map((l, i) => `<div class="iw-mb-row iw-mb-${Math.min(i, 3)}"><span>${ce(l.text)}</span><i aria-hidden="true">${['🧠', '🧠✨', '🌟🧠🌟', '🌌'][Math.min(i, 3)]}</i></div>`).join('')}</div>`;
-    if (f === 'buttons') return `<div class="iw-meme-btns"><div class="iw-mbt-row">${L.slice(0, 2).map(l => `<span class="iw-mbt">${ce(l.text)}</span>`).join('')}</div><div class="iw-mbt-who"><span aria-hidden="true">😰</span>${m.who ? `<b>${esc(m.who)}</b>` : ''}</div></div>`;
-    if (f === 'tweet') return `<div class="iw-rumor-post iw-meme-tweet"><div class="iw-rp-head"><span class="iw-rp-ava" aria-hidden="true">${esc(String(m.who || m.source || '?').replace(/^@/, '').charAt(0).toUpperCase())}</span><span class="iw-rp-names"><b>${esc(m.who || m.source || 'аноним')}</b>${m.source && m.source !== m.who ? `<span>${esc(m.source)}</span>` : ''}</span></div><div class="iw-rp-text">${tagged(m.text || '')}</div>${m.likes || m.reposts ? `<div class="iw-rp-foot">${m.reposts ? `<span>${icon('rotate')}${shortNum(m.reposts)}</span>` : ''}${m.likes ? `<span>${icon('heart')}${shortNum(m.likes)}</span>` : ''}</div>` : ''}</div>`;
+    if (f === 'iceberg') return `<div class="kb-meme-ice">${m.title ? `<div class="kb-mice-title">${ce(m.title)}</div>` : ''}${L.map((l, i) => `<div class="kb-mice-l kb-mice-${Math.min(i, 4)}">${ce(l.text)}</div>`).join('')}</div>`;
+    if (f === 'starter') return `<div class="kb-meme-doc kb-mdoc-starter"><div class="kb-mdoc-title">${ce(m.title || 'Стартовый набор')}</div><div class="kb-mst-grid">${L.map(l => `<div class="kb-mst-item">${l.who && l.who.length <= 6 ? `<i aria-hidden="true">${esc(l.who)}</i>` : ''}<span>${ce(l.text)}</span></div>`).join('')}</div></div>`;
+    if (f === 'recipe') return `<div class="kb-meme-doc kb-mdoc-recipe"><div class="kb-mdoc-title">${ce(m.title || 'Рецепт')}</div><ul class="kb-mdoc-list">${L.map(l => `<li><i>${esc(l.who || '•')}</i><span>${ce(l.text)}</span></li>`).join('')}</ul>${m.bottom ? `<div class="kb-mdoc-foot">${ce(m.bottom)}</div>` : ''}</div>`;
+    if (f === 'patch') return `<div class="kb-meme-doc kb-mdoc-patch"><div class="kb-mdoc-title">${ce(m.title || 'Список изменений')}</div><ul class="kb-mdoc-list">${L.map(l => { const w = String(l.who || '+'); const k = /^[−-]/.test(w) ? 'del' : (/^\+/.test(w) ? 'add' : 'fix'); return `<li class="kb-mp-${k}"><i>${esc(w.slice(0, 8))}</i><span>${ce(l.text)}</span></li>`; }).join('')}</ul></div>`;
+    if (f === 'receipt' || f === 'priceless') return `<div class="kb-meme-receipt kb-mr-${f}">${m.title ? `<div class="kb-mr-title">${esc(noWidow(m.title))}</div>` : ''}${L.map(l => `<div class="kb-mr-row"><span>${ce(noWidow(l.text))}</span><b>${esc(noWidow(l.who || ''))}</b></div>`).join('')}${m.bottom ? `<div class="kb-mr-total">${ce(noWidow(m.bottom))}</div>` : ''}</div>`;
+    if (f === 'bingo') return `<div class="kb-meme-bingo">${m.title ? `<div class="kb-mbg-title">${ce(m.title)}</div>` : ''}<div class="kb-mbg-grid">${L.slice(0, 9).map((l, i) => `<div class="kb-mbg-c${l.val ? ' kb-mbg-on' : ''}">${i === 4 && !l.text ? 'СВОБОДНО' : ce(l.text)}</div>`).join('')}</div></div>`;
+    if (f === 'align') return `<div class="kb-meme-align">${m.title ? `<div class="kb-mal-title">${ce(m.title)}</div>` : ''}<div class="kb-mal-grid">${L.slice(0, 9).map((l, i) => `<div class="kb-mal-c kb-mal-${i}"><b>${ALIGN[i]}</b><span>${ce(l.text)}</span></div>`).join('')}</div></div>`;
+    if (f === 'tier') return `<div class="kb-meme-tier">${m.title ? `<div class="kb-mti-title">${ce(m.title)}</div>` : ''}${L.map((l, i) => `<div class="kb-mti-row"><b class="kb-mti-${esc(String(l.who || 'SABCDF'[i] || 'F').charAt(0).toUpperCase())}">${esc(String(l.who || 'SABCDF'[i] || 'F').slice(0, 3))}</b><span>${ce(l.text)}</span></div>`).join('')}</div>`;
+    if (f === 'stats') return `<div class="kb-meme-stats">${m.title ? `<div class="kb-mss-title">${ce(m.title)}</div>` : ''}${L.map(l => { const v = l.val == null ? 50 : (l.val <= 10 ? l.val * 10 : l.val); return `<div class="kb-mss-row"><span>${ce(l.who || l.text)}</span><i><u style="width:${pct(v)}%"></u></i><b>${Math.round(pct(v) / 10)}/10</b></div>`; }).join('')}</div>`;
+    if (f === 'meter') { const v = pct(m.score ?? 90); return `<div class="kb-meme-meter"><div class="kb-mmt-title">${ce(m.title || 'Уровень')}</div><div class="kb-mmt-gauge"><i style="--v:${v}"></i><span aria-hidden="true">${esc(m.emoji || '🔥')}</span></div><div class="kb-mmt-val">${v}%</div>${m.bottom || m.text ? `<div class="kb-mmt-cap">${ce(m.bottom || m.text)}</div>` : ''}</div>`; }
+    if (f === 'loading') { const v = pct(m.score ?? 3); return `<div class="kb-meme-load"><div class="kb-mld-title">${ce(m.title || 'Загрузка…')}</div><div class="kb-mld-bar"><i style="width:${v}%"></i></div><div class="kb-mld-row"><span>${ce(m.text || '')}</span><b>${v}%</b></div></div>`; }
+    if (f === 'poll') return `<div class="kb-meme-poll"><div class="kb-mpl-q">${ce(m.title || m.top || 'Вопрос')}</div>${L.slice(0, 3).map(l => `<div class="kb-mpl-opt"><i style="width:${pct(l.val ?? 50)}%"></i><span>${ce(l.text)}</span><b>${pct(l.val ?? 50)}%</b></div>`).join('')}</div>`;
+    if (f === 'error') return `<div class="kb-meme-err"><div class="kb-merr-bar"><span>${esc(m.title || 'Ошибка')}</span><i aria-hidden="true">✕</i></div><div class="kb-merr-body"><span class="kb-merr-ico" aria-hidden="true">⛔</span><span>${ce(m.text || m.top || '')}</span></div><div class="kb-merr-btns">${(L.length ? L.slice(0, 2) : [{ text: 'ОК' }]).map(l => `<span>${esc(l.text)}</span>`).join('')}</div></div>`;
+    if (f === 'achievement') return `<div class="kb-meme-ach"><span class="kb-mach-ico" aria-hidden="true">${esc(m.emoji || '🏆')}</span><div><small>Достижение получено</small><b>${ce(m.title || '')}</b>${m.text ? `<span>${ce(m.text)}</span>` : ''}</div></div>`;
+    if (f === 'quest') return `<div class="kb-meme-quest"><small>Новое задание</small><b>${ce(m.title || '')}</b>${m.text ? `<p>${ce(m.text)}</p>` : ''}${L.length ? `<div class="kb-mqs-rew">Награда: ${L.map(l => ce(l.text)).join(', ')}</div>` : ''}</div>`;
+    if (f === 'notice') return `<div class="kb-meme-notice"><div class="kb-mno-title">${esc(m.title || 'ОБЪЯВЛЕНИЕ')}</div><div class="kb-mno-text">${ce(m.text || '')}</div>${m.bottom ? `<div class="kb-mno-tabs">${Array.from({ length: 6 }, () => `<span>${esc(m.bottom)}</span>`).join('')}</div>` : ''}</div>`;
+    if (f === 'sign') return `<div class="kb-meme-sign"><span class="kb-msg-tri" aria-hidden="true">${esc(m.emoji || '⚠️')}</span><b>${esc(m.title || 'ОСТОРОЖНО')}</b>${m.text ? `<span>${ce(m.text)}</span>` : ''}</div>`;
+    if (f === 'horoscope') return `<div class="kb-meme-horo"><div class="kb-mho-head"><span aria-hidden="true">${esc(m.emoji || '🔮')}</span><b>${esc(m.who || m.title || 'Гороскоп')}</b><small>на сегодня</small></div><div class="kb-mho-text">${ce(m.text || '')}</div></div>`;
+    if (f === 'news') return `<div class="kb-meme-news"><div class="kb-mnw-live"><b>СРОЧНО</b><span>${esc(m.source || 'Новости')}</span></div><div class="kb-mnw-title">${ce(String(m.title || m.top || '').replace(/^срочно\s*[:!.—-]*\s*/i, ''))}</div>${m.text ? `<div class="kb-mnw-text">${ce(m.text)}</div>` : ''}</div>`;
+    if (f === 'review') { const n = Math.max(1, Math.min(5, Number(m.score) || 1)); return `<div class="kb-meme-review"><div class="kb-mrv-head"><span class="kb-rp-ava" aria-hidden="true">${esc(String(m.who || '?').charAt(0).toUpperCase())}</span><b>${esc(m.who || 'Покупатель')}</b><span class="kb-mrv-stars" aria-label="${n} из 5">${'★'.repeat(n)}<s>${'★'.repeat(5 - n)}</s></span></div>${m.title ? `<div class="kb-mrv-what">${ce(m.title)}</div>` : ''}<div class="kb-mrv-text">${ce(m.text || '')}</div></div>`; }
+    if (f === 'status') return `<div class="kb-meme-status"><span class="kb-rp-ava" aria-hidden="true">${esc(String(m.who || '?').charAt(0).toUpperCase())}</span><div><b>${esc(m.who || '')}</b><span>${ce(m.text || m.title || '')}</span></div></div>`;
+    if (f === 'card') return `<div class="kb-meme-card"><div class="kb-mcd-head"><span aria-hidden="true">🪪</span><b>${ce(m.title || 'Паспорт')}</b></div>${L.map(l => `<div class="kb-mcd-row"><small>${esc(l.who || '')}</small><span>${ce(l.text)}</span></div>`).join('')}</div>`;
+    if (f === 'dictionary') return `<div class="kb-meme-dict"><b>${esc(m.title || m.top || '')}</b>${m.who ? ` <i>${esc(m.who)}</i>` : ''}<p>${ce(m.text || '')}</p>${m.bottom ? `<p class="kb-mdc-ex">${ce(m.bottom)}</p>` : ''}</div>`;
+    if (f === 'formula') return `<div class="kb-meme-formula">${L.map(l => `<span>${ce(l.text)}</span>`).join('<i>+</i>')}<i>=</i><b>${ce(m.bottom || m.text || '?')}</b></div>`;
+    if (f === 'brain') return `<div class="kb-meme-brain">${L.map((l, i) => `<div class="kb-mb-row kb-mb-${Math.min(i, 3)}"><span>${ce(l.text)}</span><i aria-hidden="true">${['🧠', '🧠✨', '🌟🧠🌟', '🌌'][Math.min(i, 3)]}</i></div>`).join('')}</div>`;
+    if (f === 'buttons') return `<div class="kb-meme-btns"><div class="kb-mbt-row">${L.slice(0, 2).map(l => `<span class="kb-mbt">${ce(l.text)}</span>`).join('')}</div><div class="kb-mbt-who"><span aria-hidden="true">😰</span>${m.who ? `<b>${esc(m.who)}</b>` : ''}</div></div>`;
+    if (f === 'tweet') return `<div class="kb-rumor-post kb-meme-tweet"><div class="kb-rp-head"><span class="kb-rp-ava" aria-hidden="true">${esc(String(m.who || m.source || '?').replace(/^@/, '').charAt(0).toUpperCase())}</span><span class="kb-rp-names"><b>${esc(m.who || m.source || 'аноним')}</b>${m.source && m.source !== m.who ? `<span>${esc(m.source)}</span>` : ''}</span></div><div class="kb-rp-text">${tagged(m.text || '')}</div>${m.likes || m.reposts ? `<div class="kb-rp-foot">${m.reposts ? `<span>${icon('rotate')}${shortNum(m.reposts)}</span>` : ''}${m.likes ? `<span>${icon('heart')}${shortNum(m.likes)}</span>` : ''}</div>` : ''}</div>`;
     // ----- нарисованные форматы -----
     const pick = (i, d) => (L[i] && L[i].text) || d;
-    if (f === 'stick') return `<div class="iw-meme-stick">${m.title ? `<div class="iw-mst-title">${ce(m.title)}</div>` : ''}<div class="iw-mst-row iw-mst-n${Math.min(L.length, 4)}">${L.slice(0, 4).map(l => `<div class="iw-mst-cell"><div class="iw-mst-say">${ce(l.text)}</div>${doodle(l.pose || 'stand')}${l.who ? `<small>${esc(l.who)}</small>` : ''}</div>`).join('')}</div></div>`;
-    if (f === 'bellcurve') return `<div class="iw-meme-bell"><svg class="iw-mbl-curve" viewBox="0 0 300 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 108 C70 108 90 6 150 6 S230 108 300 108" fill="#dfe9ff" stroke="#2b3a67" stroke-width="2"/><path d="M75 108V60M225 108V60" stroke="#2b3a67" stroke-dasharray="4 4"/></svg><div class="iw-mbl-row">${[0, 1, 2].map(i => `<div class="iw-mbl-c iw-mbl-${i}">${doodle(['happy', 'cry', 'cool'][i])}<div class="iw-mbl-say">${ce(pick(i, ''))}</div><small>${esc((L[i] && L[i].who) || ['IQ 55', 'IQ 100', 'IQ 145'][i])}</small></div>`).join('')}</div></div>`;
-    if (f === 'trolley') return `<div class="iw-meme-trolley">${m.title ? `<div class="iw-mtr-title">${ce(m.title)}</div>` : ''}<svg viewBox="0 0 300 120" aria-hidden="true"><path d="M10 60H120L290 20M120 60L290 100" stroke="#555" stroke-width="5" fill="none"/><path d="M10 66H118M124 66L290 106M124 54L290 14" stroke="#999" stroke-width="2" fill="none"/><rect x="24" y="44" width="34" height="18" rx="3" fill="#c0392b"/><circle cx="32" cy="64" r="4" fill="#333"/><circle cx="50" cy="64" r="4" fill="#333"/><path d="M112 40l14 20" stroke="#333" stroke-width="3"/><circle cx="112" cy="38" r="4" fill="#e74c3c"/></svg><div class="iw-mtr-up">${ce(pick(0, ''))}</div><div class="iw-mtr-down">${ce(pick(1, ''))}</div>${m.who ? `<div class="iw-mtr-who">${doodle('think')}<span>${ce(m.who)}</span></div>` : ''}</div>`;
-    if (f === 'exit') return `<div class="iw-meme-exit"><div class="iw-mex-sign"><span class="iw-mex-l">${ce(pick(0, 'прямо'))}<i>↑</i></span><span class="iw-mex-r">${ce(pick(1, 'съезд'))}<i>↗</i></span></div><svg viewBox="0 0 300 110" aria-hidden="true"><path d="M60 110L120 0M240 110L180 0" stroke="#fff" stroke-width="3"/><path d="M150 110V0" stroke="#ffd400" stroke-width="3" stroke-dasharray="12 10"/><path d="M220 110Q230 50 300 30" stroke="#fff" stroke-width="3" fill="none"/><g transform="translate(180 64) rotate(-28)"><rect x="-16" y="-9" width="32" height="18" rx="5" fill="#d33"/><rect x="-6" y="-7" width="12" height="14" rx="2" fill="#bfe3ff"/></g><path d="M172 92q8 -6 14 -2" stroke="#999" stroke-width="2" fill="none"/></svg>${m.who ? `<div class="iw-mex-car">${ce(m.who)}</div>` : ''}</div>`;
+    if (f === 'stick') return `<div class="kb-meme-stick">${m.title ? `<div class="kb-mst-title">${ce(m.title)}</div>` : ''}<div class="kb-mst-row kb-mst-n${Math.min(L.length, 4)}">${L.slice(0, 4).map(l => `<div class="kb-mst-cell"><div class="kb-mst-say">${ce(l.text)}</div>${doodle(l.pose || 'stand')}${l.who ? `<small>${esc(l.who)}</small>` : ''}</div>`).join('')}</div></div>`;
+    if (f === 'bellcurve') return `<div class="kb-meme-bell"><svg class="kb-mbl-curve" viewBox="0 0 300 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 108 C70 108 90 6 150 6 S230 108 300 108" fill="#dfe9ff" stroke="#2b3a67" stroke-width="2"/><path d="M75 108V60M225 108V60" stroke="#2b3a67" stroke-dasharray="4 4"/></svg><div class="kb-mbl-row">${[0, 1, 2].map(i => `<div class="kb-mbl-c kb-mbl-${i}">${doodle(['happy', 'cry', 'cool'][i])}<div class="kb-mbl-say">${ce(pick(i, ''))}</div><small>${esc((L[i] && L[i].who) || ['IQ 55', 'IQ 100', 'IQ 145'][i])}</small></div>`).join('')}</div></div>`;
+    if (f === 'trolley') return `<div class="kb-meme-trolley">${m.title ? `<div class="kb-mtr-title">${ce(m.title)}</div>` : ''}<svg viewBox="0 0 300 120" aria-hidden="true"><path d="M10 60H120L290 20M120 60L290 100" stroke="#555" stroke-width="5" fill="none"/><path d="M10 66H118M124 66L290 106M124 54L290 14" stroke="#999" stroke-width="2" fill="none"/><rect x="24" y="44" width="34" height="18" rx="3" fill="#c0392b"/><circle cx="32" cy="64" r="4" fill="#333"/><circle cx="50" cy="64" r="4" fill="#333"/><path d="M112 40l14 20" stroke="#333" stroke-width="3"/><circle cx="112" cy="38" r="4" fill="#e74c3c"/></svg><div class="kb-mtr-up">${ce(pick(0, ''))}</div><div class="kb-mtr-down">${ce(pick(1, ''))}</div>${m.who ? `<div class="kb-mtr-who">${doodle('think')}<span>${ce(m.who)}</span></div>` : ''}</div>`;
+    if (f === 'exit') return `<div class="kb-meme-exit"><div class="kb-mex-sign"><span class="kb-mex-l">${ce(pick(0, 'прямо'))}<i>↑</i></span><span class="kb-mex-r">${ce(pick(1, 'съезд'))}<i>↗</i></span></div><svg viewBox="0 0 300 110" aria-hidden="true"><path d="M60 110L120 0M240 110L180 0" stroke="#fff" stroke-width="3"/><path d="M150 110V0" stroke="#ffd400" stroke-width="3" stroke-dasharray="12 10"/><path d="M220 110Q230 50 300 30" stroke="#fff" stroke-width="3" fill="none"/><g transform="translate(180 64) rotate(-28)"><rect x="-16" y="-9" width="32" height="18" rx="5" fill="#d33"/><rect x="-6" y="-7" width="12" height="14" rx="2" fill="#bfe3ff"/></g><path d="M172 92q8 -6 14 -2" stroke="#999" stroke-width="2" fill="none"/></svg>${m.who ? `<div class="kb-mex-car">${ce(m.who)}</div>` : ''}</div>`;
     if (f === 'pie') {
         const valOf = l => (Number.isFinite(l && l.val) ? l.val : Math.round(100 / L.length));
         const tot = L.slice(0, 5).reduce((a, l) => a + valOf(l), 0) || 100;
         const cols = ['#ff6b6b', '#ffd166', '#4ecdc4', '#5c7cfa', '#c084fc'];
         let acc = 0;
         const stops = L.slice(0, 5).map((l, i) => { const a0 = acc; acc += valOf(l) / tot * 100; return `${cols[i]} ${a0}% ${acc}%`; }).join(', ');
-        return `<div class="iw-meme-pie">${m.title ? `<div class="iw-mpi-title">${ce(m.title)}</div>` : ''}<div class="iw-mpi-body"><span class="iw-mpi-disc" style="background:conic-gradient(${stops})" aria-hidden="true"></span><ul>${L.slice(0, 5).map((l, i) => `<li><i style="background:${cols[i]}"></i><span>${ce(l.text)}</span>${Number.isFinite(l.val) ? `<b>${l.val}%</b>` : ''}</li>`).join('')}</ul></div></div>`;
+        return `<div class="kb-meme-pie">${m.title ? `<div class="kb-mpi-title">${ce(m.title)}</div>` : ''}<div class="kb-mpi-body"><span class="kb-mpi-disc" style="background:conic-gradient(${stops})" aria-hidden="true"></span><ul>${L.slice(0, 5).map((l, i) => `<li><i style="background:${cols[i]}"></i><span>${ce(l.text)}</span>${Number.isFinite(l.val) ? `<b>${l.val}%</b>` : ''}</li>`).join('')}</ul></div></div>`;
     }
-    if (f === 'venn') return `<div class="iw-meme-venn"><div class="iw-mvn-pic"><span class="iw-mvn-a">${ce(pick(0, ''))}</span><span class="iw-mvn-b">${ce(pick(1, ''))}</span><b class="iw-mvn-mid">${ce(m.text || '')}</b></div></div>`;
+    if (f === 'venn') return `<div class="kb-meme-venn"><div class="kb-mvn-pic"><span class="kb-mvn-a">${ce(pick(0, ''))}</span><span class="kb-mvn-b">${ce(pick(1, ''))}</span><b class="kb-mvn-mid">${ce(m.text || '')}</b></div></div>`;
     if (f === 'graph') {
         const pts = L.slice(0, 5); const n = pts.length;
         const xy = pts.map((l, i) => [20 + i * (260 / Math.max(1, n - 1)), 100 - (Number.isFinite(l.val) ? l.val : 50) * 0.85]);
         const up = n > 1 && xy[n - 1][1] < xy[0][1];
-        return `<div class="iw-meme-graph">${m.title ? `<div class="iw-mgr-title">${ce(m.title)}</div>` : ''}<svg viewBox="0 0 300 120" aria-hidden="true"><path d="M14 4V106H296" stroke="#888" stroke-width="2" fill="none"/><polyline points="${xy.map(p => p.join(',')).join(' ')}" fill="none" stroke="${up ? '#1db954' : '#e63946'}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${xy.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" stroke="${up ? '#1db954' : '#e63946'}" stroke-width="2.5"/>`).join('')}</svg><div class="iw-mgr-labels" style="--n:${n}">${pts.map(l => `<span>${ce(l.text)}</span>`).join('')}</div>${m.who ? `<div class="iw-mgr-axis">${ce(m.who)}</div>` : ''}</div>`;
+        return `<div class="kb-meme-graph">${m.title ? `<div class="kb-mgr-title">${ce(m.title)}</div>` : ''}<svg viewBox="0 0 300 120" aria-hidden="true"><path d="M14 4V106H296" stroke="#888" stroke-width="2" fill="none"/><polyline points="${xy.map(p => p.join(',')).join(' ')}" fill="none" stroke="${up ? '#1db954' : '#e63946'}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${xy.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" stroke="${up ? '#1db954' : '#e63946'}" stroke-width="2.5"/>`).join('')}</svg><div class="kb-mgr-labels" style="--n:${n}">${pts.map(l => `<span>${ce(l.text)}</span>`).join('')}</div>${m.who ? `<div class="kb-mgr-axis">${ce(m.who)}</div>` : ''}</div>`;
     }
-    if (f === 'captcha') return `<div class="iw-meme-captcha"><div class="iw-mcp-head">${ce(m.title || 'Выберите все изображения')}<small>Если их нет, нажмите «Пропустить»</small></div><div class="iw-mcp-grid">${L.slice(0, 9).map((l, i) => `<span class="iw-mcp-cell${l.val ? ' iw-on' : ''}"><em aria-hidden="true">${esc([...(m.emoji || '')][i % Math.max(1, [...(m.emoji || '')].length)] || '▦')}</em>${ce(l.text)}</span>`).join('')}</div><div class="iw-mcp-foot"><span>↻ 🎧 ⓘ</span><b>ПОДТВЕРДИТЬ</b></div></div>`;
-    if (f === 'rpg') return `<div class="iw-meme-rpg"><div class="iw-mrp-box"><span class="iw-mrp-ava" aria-hidden="true">${esc(m.emoji || '🙂')}</span><div><b>${esc(m.who || '???')}</b><p>${ce(m.text || '')}</p></div></div>${L.length ? `<ul class="iw-mrp-opts">${L.slice(0, 3).map((l, i) => `<li>${i === 0 ? '▶ ' : '  '}${ce(l.text)}</li>`).join('')}</ul>` : ''}</div>`;
-    if (f === 'sms') return `<div class="iw-meme-sms"><div class="iw-msm-phone"><div class="iw-msm-screen"><div class="iw-msm-top"><span>▮▮▮▯</span><span>${esc(m.bottom || '23:47')}</span><span>▭</span></div><div class="iw-msm-from">✉ ${esc(m.who || 'Номер скрыт')}</div><div class="iw-msm-text">${esc(m.text || m.top || '')}</div><div class="iw-msm-keys"><span>Ответ</span><span>Назад</span></div></div></div></div>`;
-    if (f === 'tombstone') return `<div class="iw-meme-grave"><div class="iw-mgv-stone"><span class="iw-mgv-rip">R.I.P.</span><b>${ce(m.title || m.top || '')}</b>${m.text ? `<small>${ce(m.text)}</small>` : ''}</div><div class="iw-mgv-grass" aria-hidden="true"></div></div>`;
-    if (f === 'tearoff') return `<div class="iw-meme-tear"><div class="iw-mte-sheet"><b>${ce(m.title || 'ОБЪЯВЛЕНИЕ')}</b><p>${ce(m.text || '')}</p></div><div class="iw-mte-tabs">${L.slice(0, 6).map((l, i) => `<span class="${i === 1 ? 'iw-gone' : ''}">${esc(l.text)}</span>`).join('')}</div></div>`;
-    if (f === 'homework') return `<div class="iw-meme-hw"><div class="iw-mhw-task"><b>${ce(m.title || 'Задача №1')}</b> ${ce(m.text || '')}</div>${m.bottom ? `<div class="iw-mhw-ans"><span>Решение:</span> ${ce(m.bottom)}</div>` : ''}${m.who ? `<span class="iw-mhw-mark">${esc(m.who)}</span>` : ''}</div>`;
-    if (f === 'mock') { const mk = String(m.text || m.top || '').split('').map((c, i) => (i % 2 ? c.toLocaleUpperCase('ru') : c.toLocaleLowerCase('ru'))).join(''); return `<div class="iw-meme-mock"><div class="iw-mmk-said"><b>${esc(m.who || 'Он')}:</b> ${ce(m.top || '')}</div><div class="iw-mmk-row">${doodle('smug')}<div class="iw-mmk-text">${esc(mk)}</div></div></div>`; }
-    if (f === 'isthis') return `<div class="iw-meme-isthis"><div class="iw-mis-pic"><span class="iw-mis-me">${doodle('point', 'iw-mis-guy')}${m.who ? `<span class="iw-mis-who">${ce(m.who)}</span>` : ''}</span><span class="iw-mis-obj">${ce(m.top || '')}</span></div><div class="iw-mis-q">${ce(m.text || 'Это что, мем?')}</div></div>`;
-    if (f === 'shrug') return `<div class="iw-meme-shrug">${m.top ? `<div class="iw-msh-top">${ce(m.top)}</div>` : ''}<div class="iw-msh-row">${doodle('shrug')}<div class="iw-msh-text">${ce(m.text || '')}<span aria-hidden="true">¯\\_(ツ)_/¯</span></div></div></div>`;
-    if (f === 'facepalm') return `<div class="iw-meme-facepalm">${doodle('facepalm')}<div class="iw-mfp-text"><span>${ce(m.top || m.text || '')}</span>${m.who ? `<small>— ${esc(m.who)}</small>` : ''}</div></div>`;
-    if (f === 'buff') return `<div class="iw-meme-buff"><div class="iw-mbf-c">${doodle('buff')}<b>${esc((L[0] && L[0].who) || 'Тогда')}</b><span>${ce(pick(0, ''))}</span></div><div class="iw-mbf-c">${doodle('weak')}<b>${esc((L[1] && L[1].who) || 'Сейчас')}</b><span>${ce(pick(1, ''))}</span></div></div>`;
-    if (f === 'map') return `<div class="iw-meme-map">${m.title ? `<div class="iw-mmp-title">${ce(m.title)}</div>` : ''}<div class="iw-mmp-land iw-mmp-n${Math.min(L.length, 6)}">${L.slice(0, 6).map((l, i) => `<span class="iw-mmp-r iw-mmp-r${i}">${ce(l.text)}</span>`).join('')}</div></div>`;
-    if (f === 'week') return `<div class="iw-meme-week">${m.title ? `<div class="iw-mwk-title">${ce(m.title)}</div>` : ''}<ul>${L.slice(0, 7).map((l, i, a) => `<li class="${i === a.length - 1 ? 'iw-last' : ''}"><b>${esc(l.who || ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][i])}</b><span>${ce(l.text)}</span></li>`).join('')}</ul></div>`;
-    if (f === 'wikihow') return `<div class="iw-meme-how"><div class="iw-mhow-title">${ce(m.title || 'Как сделать всё за 3 шага')}</div><div class="iw-mhow-steps">${L.slice(0, 3).map((l, i) => `<div class="iw-mhow-step"><div class="iw-mhow-pic">${doodle(l.pose || ['stand', 'think', 'happy'][i])}</div><b>${i + 1}</b><span>${ce(l.text)}</span></div>`).join('')}</div></div>`;
-    if (f === 'scroll') return `<div class="iw-meme-scroll"><div class="iw-msc-row">${doodle('read')}<div class="iw-msc-paper">${ce(m.text || '')}</div></div><div class="iw-msc-row iw-msc-2">${doodle('rage')}<span>${esc(m.who || '')}</span></div></div>`;
-    if (f === 'dating') return `<div class="iw-meme-dating"><div class="iw-mdt-photo" aria-hidden="true">${esc(m.emoji || '🙂')}</div><div class="iw-mdt-info"><b>${esc(m.who || 'Кто-то, 27')}</b><span>${ce(m.text || '')}</span>${L.length ? `<div class="iw-mdt-tags">${L.slice(0, 4).map(l => `<i>${esc(l.text)}</i>`).join('')}</div>` : ''}</div><div class="iw-mdt-btns" aria-hidden="true"><span>✕</span><span>★</span><span>♥</span></div></div>`;
-    if (f === 'sale') { const sc = Math.max(1, Math.min(5, Math.round(Number(m.score) || 4))); return `<div class="iw-meme-sale"><div class="iw-msl-pic" aria-hidden="true">${esc(m.emoji || '📦')}</div><div class="iw-msl-info"><b class="iw-msl-price">${esc(m.who || '999 ₽')}</b><span class="iw-msl-name">${ce(m.title || '')}</span><span class="iw-msl-stars">${'★'.repeat(sc)}${'☆'.repeat(5 - sc)} <small>${L.length || 12} ${plural(L.length || 12, 'отзыв', 'отзыва', 'отзывов')}</small></span>${m.text ? `<p>${ce(m.text)}</p>` : ''}${L.length ? L.slice(0, 2).map(l => `<q>${ce(l.text)}</q>`).join('') : ''}<span class="iw-msl-buy">В корзину</span></div></div>`; }
-    if (f === 'playlist') return `<div class="iw-meme-playlist"><div class="iw-mpl-head"><span class="iw-mpl-cover" aria-hidden="true">${esc(m.emoji || '♫')}</span><div><small>ПЛЕЙЛИСТ</small><b>${ce(m.title || 'Без названия')}</b></div></div><ol>${L.slice(0, 6).map((l, i) => `<li><span>${ce(l.text)}</span><small>${esc(l.who || '')}</small><i>${2 + (i * 7) % 3}:${String(10 + (i * 23) % 49).padStart(2, '0')}</i></li>`).join('')}</ol></div>`;
-    if (f === 'wrapped') return `<div class="iw-meme-wrapped"><div class="iw-mwr-title">${ce(m.title || 'Итоги года')}</div>${L.slice(0, 4).map((l, i) => `<div class="iw-mwr-card iw-mwr-${i}"><b>${esc(l.who || '')}</b><span>${ce(l.text)}</span></div>`).join('')}</div>`;
+    if (f === 'captcha') return `<div class="kb-meme-captcha"><div class="kb-mcp-head">${ce(m.title || 'Выберите все изображения')}<small>Если их нет, нажмите «Пропустить»</small></div><div class="kb-mcp-grid">${L.slice(0, 9).map((l, i) => `<span class="kb-mcp-cell${l.val ? ' kb-on' : ''}"><em aria-hidden="true">${esc([...(m.emoji || '')][i % Math.max(1, [...(m.emoji || '')].length)] || '▦')}</em>${ce(l.text)}</span>`).join('')}</div><div class="kb-mcp-foot"><span>↻ 🎧 ⓘ</span><b>ПОДТВЕРДИТЬ</b></div></div>`;
+    if (f === 'rpg') return `<div class="kb-meme-rpg"><div class="kb-mrp-box"><span class="kb-mrp-ava" aria-hidden="true">${esc(m.emoji || '🙂')}</span><div><b>${esc(m.who || '???')}</b><p>${ce(m.text || '')}</p></div></div>${L.length ? `<ul class="kb-mrp-opts">${L.slice(0, 3).map((l, i) => `<li>${i === 0 ? '▶ ' : '  '}${ce(l.text)}</li>`).join('')}</ul>` : ''}</div>`;
+    if (f === 'sms') return `<div class="kb-meme-sms"><div class="kb-msm-phone"><div class="kb-msm-screen"><div class="kb-msm-top"><span>▮▮▮▯</span><span>${esc(m.bottom || '23:47')}</span><span>▭</span></div><div class="kb-msm-from">✉ ${esc(m.who || 'Номер скрыт')}</div><div class="kb-msm-text">${esc(m.text || m.top || '')}</div><div class="kb-msm-keys"><span>Ответ</span><span>Назад</span></div></div></div></div>`;
+    if (f === 'tombstone') return `<div class="kb-meme-grave"><div class="kb-mgv-stone"><span class="kb-mgv-rip">R.I.P.</span><b>${ce(m.title || m.top || '')}</b>${m.text ? `<small>${ce(m.text)}</small>` : ''}</div><div class="kb-mgv-grass" aria-hidden="true"></div></div>`;
+    if (f === 'tearoff') return `<div class="kb-meme-tear"><div class="kb-mte-sheet"><b>${ce(m.title || 'ОБЪЯВЛЕНИЕ')}</b><p>${ce(m.text || '')}</p></div><div class="kb-mte-tabs">${L.slice(0, 6).map((l, i) => `<span class="${i === 1 ? 'kb-gone' : ''}">${esc(l.text)}</span>`).join('')}</div></div>`;
+    if (f === 'homework') return `<div class="kb-meme-hw"><div class="kb-mhw-task"><b>${ce(m.title || 'Задача №1')}</b> ${ce(m.text || '')}</div>${m.bottom ? `<div class="kb-mhw-ans"><span>Решение:</span> ${ce(m.bottom)}</div>` : ''}${m.who ? `<span class="kb-mhw-mark">${esc(m.who)}</span>` : ''}</div>`;
+    if (f === 'mock') { const mk = String(m.text || m.top || '').split('').map((c, i) => (i % 2 ? c.toLocaleUpperCase('ru') : c.toLocaleLowerCase('ru'))).join(''); return `<div class="kb-meme-mock"><div class="kb-mmk-said"><b>${esc(m.who || 'Он')}:</b> ${ce(m.top || '')}</div><div class="kb-mmk-row">${doodle('smug')}<div class="kb-mmk-text">${esc(mk)}</div></div></div>`; }
+    if (f === 'isthis') return `<div class="kb-meme-isthis"><div class="kb-mis-pic"><span class="kb-mis-me">${doodle('point', 'kb-mis-guy')}${m.who ? `<span class="kb-mis-who">${ce(m.who)}</span>` : ''}</span><span class="kb-mis-obj">${ce(m.top || '')}</span></div><div class="kb-mis-q">${ce(m.text || 'Это что, мем?')}</div></div>`;
+    if (f === 'shrug') return `<div class="kb-meme-shrug">${m.top ? `<div class="kb-msh-top">${ce(m.top)}</div>` : ''}<div class="kb-msh-row">${doodle('shrug')}<div class="kb-msh-text">${ce(m.text || '')}<span aria-hidden="true">¯\\_(ツ)_/¯</span></div></div></div>`;
+    if (f === 'facepalm') return `<div class="kb-meme-facepalm">${doodle('facepalm')}<div class="kb-mfp-text"><span>${ce(m.top || m.text || '')}</span>${m.who ? `<small>— ${esc(m.who)}</small>` : ''}</div></div>`;
+    if (f === 'buff') return `<div class="kb-meme-buff"><div class="kb-mbf-c">${doodle('buff')}<b>${esc((L[0] && L[0].who) || 'Тогда')}</b><span>${ce(pick(0, ''))}</span></div><div class="kb-mbf-c">${doodle('weak')}<b>${esc((L[1] && L[1].who) || 'Сейчас')}</b><span>${ce(pick(1, ''))}</span></div></div>`;
+    if (f === 'map') return `<div class="kb-meme-map">${m.title ? `<div class="kb-mmp-title">${ce(m.title)}</div>` : ''}<div class="kb-mmp-land kb-mmp-n${Math.min(L.length, 6)}">${L.slice(0, 6).map((l, i) => `<span class="kb-mmp-r kb-mmp-r${i}">${ce(l.text)}</span>`).join('')}</div></div>`;
+    if (f === 'week') return `<div class="kb-meme-week">${m.title ? `<div class="kb-mwk-title">${ce(m.title)}</div>` : ''}<ul>${L.slice(0, 7).map((l, i, a) => `<li class="${i === a.length - 1 ? 'kb-last' : ''}"><b>${esc(l.who || ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][i])}</b><span>${ce(l.text)}</span></li>`).join('')}</ul></div>`;
+    if (f === 'wikihow') return `<div class="kb-meme-how"><div class="kb-mhow-title">${ce(m.title || 'Как сделать всё за 3 шага')}</div><div class="kb-mhow-steps">${L.slice(0, 3).map((l, i) => `<div class="kb-mhow-step"><div class="kb-mhow-pic">${doodle(l.pose || ['stand', 'think', 'happy'][i])}</div><b>${i + 1}</b><span>${ce(l.text)}</span></div>`).join('')}</div></div>`;
+    if (f === 'scroll') return `<div class="kb-meme-scroll"><div class="kb-msc-row">${doodle('read')}<div class="kb-msc-paper">${ce(m.text || '')}</div></div><div class="kb-msc-row kb-msc-2">${doodle('rage')}<span>${esc(m.who || '')}</span></div></div>`;
+    if (f === 'dating') return `<div class="kb-meme-dating"><div class="kb-mdt-photo" aria-hidden="true">${esc(m.emoji || '🙂')}</div><div class="kb-mdt-info"><b>${esc(m.who || 'Кто-то, 27')}</b><span>${ce(m.text || '')}</span>${L.length ? `<div class="kb-mdt-tags">${L.slice(0, 4).map(l => `<i>${esc(l.text)}</i>`).join('')}</div>` : ''}</div><div class="kb-mdt-btns" aria-hidden="true"><span>✕</span><span>★</span><span>♥</span></div></div>`;
+    if (f === 'sale') { const sc = Math.max(1, Math.min(5, Math.round(Number(m.score) || 4))); return `<div class="kb-meme-sale"><div class="kb-msl-pic" aria-hidden="true">${esc(m.emoji || '📦')}</div><div class="kb-msl-info"><b class="kb-msl-price">${esc(m.who || '999 ₽')}</b><span class="kb-msl-name">${ce(m.title || '')}</span><span class="kb-msl-stars">${'★'.repeat(sc)}${'☆'.repeat(5 - sc)} <small>${L.length || 12} ${plural(L.length || 12, 'отзыв', 'отзыва', 'отзывов')}</small></span>${m.text ? `<p>${ce(m.text)}</p>` : ''}${L.length ? L.slice(0, 2).map(l => `<q>${ce(l.text)}</q>`).join('') : ''}<span class="kb-msl-buy">В корзину</span></div></div>`; }
+    if (f === 'playlist') return `<div class="kb-meme-playlist"><div class="kb-mpl-head"><span class="kb-mpl-cover" aria-hidden="true">${esc(m.emoji || '♫')}</span><div><small>ПЛЕЙЛИСТ</small><b>${ce(m.title || 'Без названия')}</b></div></div><ol>${L.slice(0, 6).map((l, i) => `<li><span>${ce(l.text)}</span><small>${esc(l.who || '')}</small><i>${2 + (i * 7) % 3}:${String(10 + (i * 23) % 49).padStart(2, '0')}</i></li>`).join('')}</ol></div>`;
+    if (f === 'wrapped') return `<div class="kb-meme-wrapped"><div class="kb-mwr-title">${ce(m.title || 'Итоги года')}</div>${L.slice(0, 4).map((l, i) => `<div class="kb-mwr-card kb-mwr-${i}"><b>${esc(l.who || '')}</b><span>${ce(l.text)}</span></div>`).join('')}</div>`;
     if (f === 'free') return memeFree(m);
-    if (f === 'comic') return `<div class="iw-meme-comic">${m.title ? `<div class="iw-mcm-title">${ce(m.title)}</div>` : ''}<div class="iw-mcm-grid iw-mcm-n${Math.min(L.length, 4)}">${L.slice(0, 4).map(l => `<div class="iw-mcm-cell"><span class="iw-mcm-say">${ce(l.text)}</span><span class="iw-mcm-face" aria-hidden="true">${esc(l.who && [...l.who].length <= 4 ? l.who : '😐')}</span></div>`).join('')}</div></div>`;
-    if (f === 'bebill') return `<div class="iw-meme-bebill"><span class="iw-mbb-fig" aria-hidden="true"><svg viewBox="0 0 40 80" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"><circle cx="20" cy="12" r="8"/><path d="M20 20v30M20 28L8 40M20 28l12 12M20 50L10 74M20 50l10 24"/><path d="M14 4h12l-2-4h-8z" fill="#111"/></svg></span><div class="iw-mbb-text"><b>${ce(m.title || 'Это он.')}</b>${L.map(l => `<span>${ce(l.text)}</span>`).join('')}${m.bottom ? `<b>${ce(m.bottom)}</b>` : ''}</div></div>`;
-    if (f === 'nothing' || f === 'likeif') return `<div class="iw-meme-vkpic iw-mvp-${f}"><div class="iw-mvp-cap">${ce(m.top || m.text || m.title || '')}</div>${memePic(m, drawing)}${m.bottom ? `<div class="iw-mvp-cap iw-mvp-bot">${ce(m.bottom)}</div>` : ''}${f === 'likeif' ? `<div class="iw-mvp-like" aria-hidden="true">♥ Мне нравится</div>` : ''}</div>`;
-    if (f === 'meanwhile') return `<div class="iw-meme-meanwhile">${memePic(m, drawing)}<div class="iw-mmw-cap">${ce(m.top || m.title || 'Тем временем…')}</div>${m.bottom || m.text ? `<div class="iw-mmw-sub">${ce(m.bottom || m.text)}</div>` : ''}</div>`;
-    if (f === 'rarephoto') return `<div class="iw-meme-rare">${memePic(m, drawing)}<div class="iw-mra-cap">${ce(m.top || m.title || m.text || '')}</div>${m.bottom ? `<div class="iw-mra-sub">${ce(m.bottom)}</div>` : ''}</div>`;
-    if (f === 'loveis') return `<div class="iw-meme-loveis"><div class="iw-mli-pic" aria-hidden="true">${esc(m.emoji || '👫')}</div><div class="iw-mli-text"><b>Love is…</b><span>${esc((t => t.charAt(0).toLowerCase() + t.slice(1))(String(m.text || m.top || m.title || '').replace(/^love is/i, '').replace(/^[\s….]+/, '')))}</span></div><span class="iw-mli-no" aria-hidden="true">№ ${String((Math.abs(Number(m.at) || 7) % 900) + 100)}</span></div>`;
-    if (f === 'story') { const sc = m.score != null ? m.score : 300 + (Math.abs(Number(m.at) || 7) % 1500); return `<div class="iw-meme-story"><div class="iw-msy-rate" aria-hidden="true"><i>▲</i><b>${shortNum(sc)}</b><i>▼</i></div><div class="iw-msy-main">${m.title ? `<div class="iw-msy-title">${ce(m.title)}</div>` : ''}<div class="iw-msy-text">${ce(m.text || '')}</div>${L.length ? `<div class="iw-msy-tags">${L.slice(0, 4).map(l => `<span>${esc(l.text)}</span>`).join('')}</div>` : ''}</div></div>`; }
-    if (f === 'saywithout') return `<div class="iw-meme-say"><div class="iw-msw-q"><span class="iw-rp-ava" aria-hidden="true">?</span><span>${ce(m.title || m.top || '')}</span></div><div class="iw-msw-a"><span class="iw-rp-ava" aria-hidden="true">${esc(String(m.who || '!').charAt(0).toUpperCase())}</span><div>${m.who ? `<b>${esc(m.who)}</b>` : ''}<span>${ce(m.text || m.bottom || '')}</span></div></div></div>`;
-    if (f === 'fact') return `<div class="iw-meme-fact"><div class="iw-mft-head"><span aria-hidden="true">${esc(m.emoji || '🧐')}</span><b>${ce(m.title || 'Интересный факт')}</b></div><div class="iw-mft-text">${ce(m.text || m.top || '')}</div></div>`;
+    if (f === 'comic') return `<div class="kb-meme-comic">${m.title ? `<div class="kb-mcm-title">${ce(m.title)}</div>` : ''}<div class="kb-mcm-grid kb-mcm-n${Math.min(L.length, 4)}">${L.slice(0, 4).map(l => `<div class="kb-mcm-cell"><span class="kb-mcm-say">${ce(l.text)}</span><span class="kb-mcm-face" aria-hidden="true">${esc(l.who && [...l.who].length <= 4 ? l.who : '😐')}</span></div>`).join('')}</div></div>`;
+    if (f === 'bebill') return `<div class="kb-meme-bebill"><span class="kb-mbb-fig" aria-hidden="true"><svg viewBox="0 0 40 80" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"><circle cx="20" cy="12" r="8"/><path d="M20 20v30M20 28L8 40M20 28l12 12M20 50L10 74M20 50l10 24"/><path d="M14 4h12l-2-4h-8z" fill="#111"/></svg></span><div class="kb-mbb-text"><b>${ce(m.title || 'Это он.')}</b>${L.map(l => `<span>${ce(l.text)}</span>`).join('')}${m.bottom ? `<b>${ce(m.bottom)}</b>` : ''}</div></div>`;
+    if (f === 'nothing' || f === 'likeif') return `<div class="kb-meme-vkpic kb-mvp-${f}"><div class="kb-mvp-cap">${ce(m.top || m.text || m.title || '')}</div>${memePic(m, drawing)}${m.bottom ? `<div class="kb-mvp-cap kb-mvp-bot">${ce(m.bottom)}</div>` : ''}${f === 'likeif' ? `<div class="kb-mvp-like" aria-hidden="true">♥ Мне нравится</div>` : ''}</div>`;
+    if (f === 'meanwhile') return `<div class="kb-meme-meanwhile">${memePic(m, drawing)}<div class="kb-mmw-cap">${ce(m.top || m.title || 'Тем временем…')}</div>${m.bottom || m.text ? `<div class="kb-mmw-sub">${ce(m.bottom || m.text)}</div>` : ''}</div>`;
+    if (f === 'rarephoto') return `<div class="kb-meme-rare">${memePic(m, drawing)}<div class="kb-mra-cap">${ce(m.top || m.title || m.text || '')}</div>${m.bottom ? `<div class="kb-mra-sub">${ce(m.bottom)}</div>` : ''}</div>`;
+    if (f === 'loveis') return `<div class="kb-meme-loveis"><div class="kb-mli-pic" aria-hidden="true">${esc(m.emoji || '👫')}</div><div class="kb-mli-text"><b>Love is…</b><span>${esc((t => t.charAt(0).toLowerCase() + t.slice(1))(String(m.text || m.top || m.title || '').replace(/^love is/i, '').replace(/^[\s….]+/, '')))}</span></div><span class="kb-mli-no" aria-hidden="true">№ ${String((Math.abs(Number(m.at) || 7) % 900) + 100)}</span></div>`;
+    if (f === 'story') { const sc = m.score != null ? m.score : 300 + (Math.abs(Number(m.at) || 7) % 1500); return `<div class="kb-meme-story"><div class="kb-msy-rate" aria-hidden="true"><i>▲</i><b>${shortNum(sc)}</b><i>▼</i></div><div class="kb-msy-main">${m.title ? `<div class="kb-msy-title">${ce(m.title)}</div>` : ''}<div class="kb-msy-text">${ce(m.text || '')}</div>${L.length ? `<div class="kb-msy-tags">${L.slice(0, 4).map(l => `<span>${esc(l.text)}</span>`).join('')}</div>` : ''}</div></div>`; }
+    if (f === 'saywithout') return `<div class="kb-meme-say"><div class="kb-msw-q"><span class="kb-rp-ava" aria-hidden="true">?</span><span>${ce(m.title || m.top || '')}</span></div><div class="kb-msw-a"><span class="kb-rp-ava" aria-hidden="true">${esc(String(m.who || '!').charAt(0).toUpperCase())}</span><div>${m.who ? `<b>${esc(m.who)}</b>` : ''}<span>${ce(m.text || m.bottom || '')}</span></div></div></div>`;
+    if (f === 'fact') return `<div class="kb-meme-fact"><div class="kb-mft-head"><span aria-hidden="true">${esc(m.emoji || '🧐')}</span><b>${ce(m.title || 'Интересный факт')}</b></div><div class="kb-mft-text">${ce(m.text || m.top || '')}</div></div>`;
     if (L.length) return memeList(m, L, 'top', '•');
-    return `<div class="iw-meme-lines">${ce([m.title, m.top, m.text, m.bottom].filter(Boolean).join(' — '))}</div>`;
+    return `<div class="kb-meme-lines">${ce([m.title, m.top, m.text, m.bottom].filter(Boolean).join(' — '))}</div>`;
 }
 // Мем как пост в паблике: шапка с названием паблика, сам мем, лайки и репосты
 const NO_POST = ['tweet', 'tiktok', 'status'];
@@ -816,39 +816,39 @@ export function memePost(m, body) {
     const likes = m.likes || 120 + (seed % 9000);
     const reposts = Math.round(likes / (6 + (seed % 7)));
     const hue = (seed * 37) % 360;
-    return `<div class="iw-mpost"><div class="iw-mpost-head"><span class="iw-mpost-ava" style="--h:${hue}" aria-hidden="true">${esc(String(name).replace(/[^\p{L}\d]/gu, '').charAt(0).toUpperCase() || 'М')}</span><span class="iw-mpost-names"><b>${esc(name)}</b><small>${esc(m.date ? 'запись к сцене' : 'только что')}</small></span><span class="iw-mpost-more" aria-hidden="true">⋯</span></div><div class="iw-mpost-body">${body}</div><div class="iw-mpost-foot" aria-hidden="true"><span>♥ ${shortNum(likes)}</span><span>💬 ${shortNum(Math.round(likes / 11))}</span><span>↪ ${shortNum(reposts)}</span></div></div>`;
+    return `<div class="kb-mpost"><div class="kb-mpost-head"><span class="kb-mpost-ava" style="--h:${hue}" aria-hidden="true">${esc(String(name).replace(/[^\p{L}\d]/gu, '').charAt(0).toUpperCase() || 'М')}</span><span class="kb-mpost-names"><b>${esc(name)}</b><small>${esc(m.date ? 'запись к сцене' : 'только что')}</small></span><span class="kb-mpost-more" aria-hidden="true">⋯</span></div><div class="kb-mpost-body">${body}</div><div class="kb-mpost-foot" aria-hidden="true"><span>♥ ${shortNum(likes)}</span><span>💬 ${shortNum(Math.round(likes / 11))}</span><span>↪ ${shortNum(reposts)}</span></div></div>`;
 }
 function memeCard(m, info) {
     const rerolling = (info.rerolling || []).includes(m.at);
-    const again = `<button type="button" class="iw-meme-draw iw-meme-again${rerolling ? ' iw-spin' : ''}" data-iw-meme-again="${esc(String(m.at))}"${rerolling ? ' disabled' : ''} title="Придумать другой мем — по другому моменту истории">${icon('rotate')}<span>${rerolling ? 'Придумываю…' : 'Другой мем'}</span></button>`;
-    return `<li class="iw-meme iw-mf-${esc(m.format || 'macro')}">
+    const again = `<button type="button" class="kb-meme-draw kb-meme-again${rerolling ? ' kb-spin' : ''}" data-kb-meme-again="${esc(String(m.at))}"${rerolling ? ' disabled' : ''} title="Придумать другой мем — по другому моменту истории">${icon('rotate')}<span>${rerolling ? 'Придумываю…' : 'Другой мем'}</span></button>`;
+    return `<li class="kb-meme kb-mf-${esc(m.format || 'macro')}">
         ${memePost(m, memeBody(m))}
-        <div class="iw-meme-meta">${again}</div>
-        <button type="button" class="iw-del iw-hist-x" data-iw-meme-del="${esc(String(m.at))}" title="Убрать этот мем" aria-label="Убрать мем">${icon('x')}</button>
+        <div class="kb-meme-meta">${again}</div>
+        <button type="button" class="kb-del kb-hist-x" data-kb-meme-del="${esc(String(m.at))}" title="Убрать этот мем" aria-label="Убрать мем">${icon('x')}</button>
       </li>`;
 }
 function renderMemes(info, L = {}) {
     const list = (info && info.list) || [];
     if (!list.length) {
         return `
-    <section class="iw-block iw-b-memes">
+    <section class="kb-block kb-b-memes">
       ${blockHead('memes', esc(L.memes || 'Мемы'))}
-      <div class="iw-muted">Пока без мемов. Раз в ${info.every} ${plural(info.every, 'сообщение', 'сообщения', 'сообщений')} дневник подберёт смешной мем к тому, что творится в истории — или придумай его прямо сейчас по последней сцене.</div>
-      <div class="iw-meme-meta iw-meme-first"><button type="button" class="iw-meme-draw${(info.rerolling || []).includes('new') ? ' iw-spin' : ''}" data-iw-meme-again="new"${(info.rerolling || []).includes('new') ? ' disabled' : ''} title="Придумать мем по последней сцене">${icon('sparkle')}<span>${(info.rerolling || []).includes('new') ? 'Придумываю…' : 'Сгенерировать мем'}</span></button></div>
+      <div class="kb-muted">Пока без мемов. Раз в ${info.every} ${plural(info.every, 'сообщение', 'сообщения', 'сообщений')} дневник подберёт смешной мем к тому, что творится в истории — или придумай его прямо сейчас по последней сцене.</div>
+      <div class="kb-meme-meta kb-meme-first"><button type="button" class="kb-meme-draw${(info.rerolling || []).includes('new') ? ' kb-spin' : ''}" data-kb-meme-again="new"${(info.rerolling || []).includes('new') ? ' disabled' : ''} title="Придумать мем по последней сцене">${icon('sparkle')}<span>${(info.rerolling || []).includes('new') ? 'Придумываю…' : 'Сгенерировать мем'}</span></button></div>
     </section>`;
     }
     // мем всегда один — его можно только заменить другим
     const cur = list[list.length - 1];
     return `
-    <section class="iw-block iw-b-memes">
+    <section class="kb-block kb-b-memes">
       ${blockHead('memes', esc(L.memes || 'Мемы'))}
-      <ul class="iw-memes iw-hist-list">${memeCard(cur, info)}</ul>
+      <ul class="kb-memes kb-hist-list">${memeCard(cur, info)}</ul>
     </section>`;
 }
 
 function scoreBadge(score) {
     const tone = score > 0 ? 'good' : (score < 0 ? 'bad' : 'mid');
-    return `<span class="iw-score iw-score-${tone}">${esc(signed(score))}</span>`;
+    return `<span class="kb-score kb-score-${tone}">${esc(signed(score))}</span>`;
 }
 
 // Маленький график: как менялось отношение от −3 до +3.
@@ -869,12 +869,12 @@ function attitudeChart(points, mark = '♥') {
     const prev = val(points[points.length - 2]);
     const trend = last > prev ? 'up' : (last < prev ? 'down' : 'flat');
     const trendName = { up: 'теплеет', down: 'остывает', flat: 'без перемен' }[trend];
-    const dots = points.slice(0, -1).map((p, i) => `<span class="iw-chart-dot" style="left:${pct(xs[i], w)}%;top:${pct(y(val(p)), h)}%"></span>`).join('');
-    const end = `<span class="iw-chart-end iw-trend-${trend}" style="left:${pct(xs[xs.length - 1], w)}%;top:${pct(y(last), h)}%" title="${trendName}">${esc(mark)}</span>`;
+    const dots = points.slice(0, -1).map((p, i) => `<span class="kb-chart-dot" style="left:${pct(xs[i], w)}%;top:${pct(y(val(p)), h)}%"></span>`).join('');
+    const end = `<span class="kb-chart-end kb-trend-${trend}" style="left:${pct(xs[xs.length - 1], w)}%;top:${pct(y(last), h)}%" title="${trendName}">${esc(mark)}</span>`;
     return `
-      <div class="iw-chart-wrap" role="img" aria-label="${esc(`Как менялось отношение: ${points.map(p => signed(val(p))).join(', ')} — ${trendName}`)}">
-        <svg class="iw-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
-          <line class="iw-chart-zero" x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}"/>
+      <div class="kb-chart-wrap" role="img" aria-label="${esc(`Как менялось отношение: ${points.map(p => signed(val(p))).join(', ')} — ${trendName}`)}">
+        <svg class="kb-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+          <line class="kb-chart-zero" x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}"/>
           <polyline points="${coords.join(' ')}"/>
         </svg>
         ${dots}${end}
@@ -887,17 +887,17 @@ function chemPlate(c) {
     const known = c.impression && cleanKnown(c.impression.known);
     const nowScore = Math.max(-3, Math.min(3, Math.round(safeNum(c.chemNow ? c.chemNow.score : (CHEM_SCORE[c.chem.level] ?? 0), 0))));
     const nowLevel = chemLevelOf(nowScore);
-    const cells = [-3, -2, -1, 0, 1, 2, 3].map(v => `<span class="iw-chem-cell${(nowScore > 0 && v > 0 && v <= nowScore) || (nowScore < 0 && v < 0 && v >= nowScore) || (v === 0) ? ' on' : ''}${v < 0 ? ' neg' : (v > 0 ? ' pos' : ' mid')}"></span>`).join('');
-    return `<div class="iw-chem-wrap">
-      <div class="iw-chem iw-chem-${esc(c.chem.level)}" title="Совместимость по чертам и типу личности">
-        <span class="iw-chem-ico">${icon('chem_' + c.chem.level)}</span>
-        <span class="iw-chem-body"><span class="iw-att-cap">${known ? `Давно знакомы: ${esc(known)}` : (c.impression && c.impression.via ? `${esc(c.impression.via)}` + ' · первая совместимость' : 'Первая совместимость')}</span><b class="iw-chem-name">${esc(CHEM_NAMES[c.chem.level])}</b>${c.chem.why ? `<span class="iw-chem-why">${ce(c.chem.why)}</span>` : ''}</span>
+    const cells = [-3, -2, -1, 0, 1, 2, 3].map(v => `<span class="kb-chem-cell${(nowScore > 0 && v > 0 && v <= nowScore) || (nowScore < 0 && v < 0 && v >= nowScore) || (v === 0) ? ' on' : ''}${v < 0 ? ' neg' : (v > 0 ? ' pos' : ' mid')}"></span>`).join('');
+    return `<div class="kb-chem-wrap">
+      <div class="kb-chem kb-chem-${esc(c.chem.level)}" title="Совместимость по чертам и типу личности">
+        <span class="kb-chem-ico">${icon('chem_' + c.chem.level)}</span>
+        <span class="kb-chem-body"><span class="kb-att-cap">${known ? `Давно знакомы: ${esc(known)}` : (c.impression && c.impression.via ? `${esc(c.impression.via)}` + ' · первая совместимость' : 'Первая совместимость')}</span><b class="kb-chem-name">${esc(CHEM_NAMES[c.chem.level])}</b>${c.chem.why ? `<span class="kb-chem-why">${ce(c.chem.why)}</span>` : ''}</span>
       </div>
-      <div class="iw-chem iw-chem-now iw-chem-${nowLevel}" title="Как совместимость складывается сейчас, по событиям чата">
-        <span class="iw-chem-ico">${icon('chem_' + nowLevel)}</span>
-        <span class="iw-chem-body"><span class="iw-att-cap">Сейчас</span><b class="iw-chem-name">${esc(CHEM_NOW_NAMES[nowScore] || '')}</b>
-          <span class="iw-chem-meter" aria-label="от отторжения до притяжения: ${nowScore > 0 ? '+' : ''}${nowScore}">${cells}</span>
-          ${c.chemNow && c.chemNow.why ? `<span class="iw-chem-why">${ce(c.chemNow.why)}</span>` : ''}</span>
+      <div class="kb-chem kb-chem-now kb-chem-${nowLevel}" title="Как совместимость складывается сейчас, по событиям чата">
+        <span class="kb-chem-ico">${icon('chem_' + nowLevel)}</span>
+        <span class="kb-chem-body"><span class="kb-att-cap">Сейчас</span><b class="kb-chem-name">${esc(CHEM_NOW_NAMES[nowScore] || '')}</b>
+          <span class="kb-chem-meter" aria-label="от отторжения до притяжения: ${nowScore > 0 ? '+' : ''}${nowScore}">${cells}</span>
+          ${c.chemNow && c.chemNow.why ? `<span class="kb-chem-why">${ce(c.chemNow.why)}</span>` : ''}</span>
       </div>
     </div>`;
 }
@@ -921,30 +921,30 @@ function renderLife(c, L = {}, opts = {}) {
         const cur = f === 'count' ? String(life.count || '') : (life[f] || '');
         const list = Object.entries(opts).map(([v, t]) => `<option value="${esc(v)}"${String(v) === cur ? ' selected' : ''}>${esc(t)}</option>`).join('');
         const locked = !!(c.lifeLock && c.lifeLock[f]) && !c.lifeSet;
-        return `<label class="iw-life-row${locked ? ' iw-life-locked' : ''}"><span class="iw-life-cap">${esc(cap)}</span><select class="iw-life-sel${cur ? '' : ' iw-unk'}" data-iw-life="${f}"><option value=""${cur ? '' : ' selected'}>не ясно</option>${list}</select>${locked ? `<button type="button" class="iw-life-lock" data-iw-life-unlock="${f}" title="Ты поменяла это сама — модель этот пункт не трогает. Нажми, чтобы снова отдать его истории" aria-label="Снять замок">${icon('lock')}</button>` : ''}</label>`;
+        return `<label class="kb-life-row${locked ? ' kb-life-locked' : ''}"><span class="kb-life-cap">${esc(cap)}</span><select class="kb-life-sel${cur ? '' : ' kb-unk'}" data-kb-life="${f}"><option value=""${cur ? '' : ' selected'}>не ясно</option>${list}</select>${locked ? `<button type="button" class="kb-life-lock" data-kb-life-unlock="${f}" title="Ты поменяла это сама — модель этот пункт не трогает. Нажми, чтобы снова отдать его истории" aria-label="Снять замок">${icon('lock')}</button>` : ''}</label>`;
     };
     const counts = Object.fromEntries(COUNT_WORDS.slice(1).map((w, i) => [String(i + 1), w]));
     // не хочет своих детей — «когда» и «сколько» не к месту
     const ownOff = life.own === 'no';
     const log = (c.lifeLog || []).slice().reverse();
     const pinned = !!c.lifeSet;
-    const pin = `<button type="button" class="iw-life-pin${pinned ? ' on' : ''}" data-iw-life-pin="1" aria-pressed="${pinned}" title="${pinned ? 'Весь блок закреплён: модель не меняет ни один пункт. Нажми, чтобы открепить' : 'Закрепить весь блок: модель не будет менять ни один пункт. Отдельный пункт закрепляется сам, когда меняешь его руками'}" aria-label="${pinned ? 'Открепить' : 'Закрепить'}">${icon('pin')}</button>`;
+    const pin = `<button type="button" class="kb-life-pin${pinned ? ' on' : ''}" data-kb-life-pin="1" aria-pressed="${pinned}" title="${pinned ? 'Весь блок закреплён: модель не меняет ни один пункт. Нажми, чтобы открепить' : 'Закрепить весь блок: модель не будет менять ни один пункт. Отдельный пункт закрепляется сам, когда меняешь его руками'}" aria-label="${pinned ? 'Открепить' : 'Закрепить'}">${icon('pin')}</button>`;
     const whyId = spoilerId('life_why', opts.key || c.name);
-    const whyHtml = life.why ? spoilerWrap(whyId, `<div class="iw-life-why"${isSpoilerHidden(whyId) ? '' : ` title="${esc(life.why)}"`}>${ce(life.why)}</div>`, { cls: 'iw-sp-life' }) : '';
+    const whyHtml = life.why ? spoilerWrap(whyId, `<div class="kb-life-why"${isSpoilerHidden(whyId) ? '' : ` title="${esc(life.why)}"`}>${ce(life.why)}</div>`, { cls: 'kb-sp-life' }) : '';
     return `
-    <section class="iw-block iw-b-life">
+    <section class="kb-block kb-b-life">
       ${blockHead('life', esc(L.life || 'Брак и дети'), pin)}
-      <div class="iw-life">
-        <div class="iw-life-sec">${icon('ring')}<span>Брак</span></div>
+      <div class="kb-life">
+        <div class="kb-life-sec">${icon('ring')}<span>Брак</span></div>
         ${sel('marry', LIFE_FIELDS.marry.opts, 'Хочет ли в брак')}
-        <div class="iw-life-sec">${icon('users')}<span>Дети</span></div>
+        <div class="kb-life-sec">${icon('users')}<span>Дети</span></div>
         ${sel('kids', LIFE_FIELDS.kids.opts, 'Как относится')}
         ${sel('own', LIFE_FIELDS.own.opts, 'Свои дети')}
         ${ownOff ? '' : sel('when', LIFE_FIELDS.when.opts, 'Когда')}
         ${ownOff ? '' : sel('count', counts, 'Сколько')}
       </div>
       ${whyHtml}
-      ${log.length ? `<details class="iw-more"><summary>Как менялись · ${log.length}</summary><ul class="iw-life-log">${log.map(e => `<li><b>${esc(e.from || 'не ясно')} → ${esc(e.to)}</b>${e.why ? ` — ${ce(e.why)}` : ''}</li>`).join('')}</ul></details>` : ''}
+      ${log.length ? `<details class="kb-more"><summary>Как менялись · ${log.length}</summary><ul class="kb-life-log">${log.map(e => `<li><b>${esc(e.from || 'не ясно')} → ${esc(e.to)}</b>${e.why ? ` — ${ce(e.why)}` : ''}</li>`).join('')}</ul></details>` : ''}
     </section>`;
 }
 
@@ -955,35 +955,35 @@ function renderAttraction(c, L, opts = {}) {
     const likes = c.likes || [];
     const dislikes = c.dislikes || [];
     const mode = opts.attrMode === 'dislikes' ? 'dislikes' : 'likes';
-    const chip = (list, t, i) => `<span class="iw-attr-chip iw-attr-${list}"><span>${ce(t)}</span><button type="button" class="iw-attr-x" data-iw-attr="del:${list}:${i}" title="Убрать" aria-label="Убрать">${icon('x')}</button></span>`;
+    const chip = (list, t, i) => `<span class="kb-attr-chip kb-attr-${list}"><span>${ce(t)}</span><button type="button" class="kb-attr-x" data-kb-attr="del:${list}:${i}" title="Убрать" aria-label="Убрать">${icon('x')}</button></span>`;
     const row = (list, cap, items) => `
-        <div class="iw-attr-row iw-attr-row-${list}">
-          <span class="iw-attr-cap">${icon(list === 'likes' ? 'heart' : 'x')}<span>${cap}</span><span class="iw-attr-count">${items.length || ''}</span></span>
-          <div class="iw-attr-chips">${items.length ? items.map((t, i) => (i < ATTR_SHOWN || (opts.attrMore && opts.attrMore[list]) ? chip(list, t, i) : '')).join('') : '<span class="iw-muted">Пока ничего</span>'}${items.length > ATTR_SHOWN ? `<button type="button" class="iw-attr-more${opts.attrMore && opts.attrMore[list] ? ' on' : ''}" data-iw-attr="more:${list}" aria-expanded="${!!(opts.attrMore && opts.attrMore[list])}">${opts.attrMore && opts.attrMore[list] ? 'свернуть' : `ещё ${items.length - ATTR_SHOWN}`}${icon('chevron')}</button>` : ''}</div>
+        <div class="kb-attr-row kb-attr-row-${list}">
+          <span class="kb-attr-cap">${icon(list === 'likes' ? 'heart' : 'x')}<span>${cap}</span><span class="kb-attr-count">${items.length || ''}</span></span>
+          <div class="kb-attr-chips">${items.length ? items.map((t, i) => (i < ATTR_SHOWN || (opts.attrMore && opts.attrMore[list]) ? chip(list, t, i) : '')).join('') : '<span class="kb-muted">Пока ничего</span>'}${items.length > ATTR_SHOWN ? `<button type="button" class="kb-attr-more${opts.attrMore && opts.attrMore[list] ? ' on' : ''}" data-kb-attr="more:${list}" aria-expanded="${!!(opts.attrMore && opts.attrMore[list])}">${opts.attrMore && opts.attrMore[list] ? 'свернуть' : `ещё ${items.length - ATTR_SHOWN}`}${icon('chevron')}</button>` : ''}</div>
         </div>`;
     const have = new Set((mode === 'likes' ? likes : dislikes).map(x => x.toLowerCase()));
     const other = new Set((mode === 'likes' ? dislikes : likes).map(x => x.toLowerCase()));
     const cats = Object.entries(ATTRACT_CATALOG).map(([cat, tags]) => `
-          <div class="iw-attr-cat"><div class="iw-attr-cat-name">${esc(cat)}</div><div class="iw-attr-opts">${tags.map(t => `<button type="button" class="iw-attr-opt${have.has(t) ? ' on' : ''}${other.has(t) ? ' other' : ''}" data-iw-attr="toggle:${mode}:${esc(t)}" aria-pressed="${have.has(t)}">${ce(t)}</button>`).join('')}</div></div>`).join('');
+          <div class="kb-attr-cat"><div class="kb-attr-cat-name">${esc(cat)}</div><div class="kb-attr-opts">${tags.map(t => `<button type="button" class="kb-attr-opt${have.has(t) ? ' on' : ''}${other.has(t) ? ' other' : ''}" data-kb-attr="toggle:${mode}:${esc(t)}" aria-pressed="${have.has(t)}">${ce(t)}</button>`).join('')}</div></div>`).join('');
     const empty = !likes.length && !dislikes.length;
     return `
-    <section class="iw-block iw-b-attraction">
+    <section class="kb-block kb-b-attraction">
       ${blockHead('attraction', esc(L.attraction || 'Что привлекает'))}
       ${chemPlate(c)}
-      ${empty ? '<div class="iw-muted">Определится при следующем разборе, или выбери сама.</div>' : ''}
-      <div class="iw-attr-cols">
+      ${empty ? '<div class="kb-muted">Определится при следующем разборе, или выбери сама.</div>' : ''}
+      <div class="kb-attr-cols">
       ${row('likes', 'Привлекает', likes)}
       ${row('dislikes', 'Отталкивает', dislikes)}
       </div>
-      <details class="iw-attr-pick"${opts.attrOpen ? ' open' : ''}>
-        <summary class="iw-btn iw-attr-add"><span class="iw-pm-plus">${icon('plus')}</span><span class="iw-pm-minus">${icon('minus')}</span><span>Выбрать из списка</span></summary>
-        <div class="iw-attr-panel">
-          <div class="iw-attr-modes">
-            <button type="button" class="iw-qopt${mode === 'likes' ? ' on' : ''}" data-iw-attr="mode:likes" aria-pressed="${mode === 'likes'}">Привлекает</button>
-            <button type="button" class="iw-qopt${mode === 'dislikes' ? ' on' : ''}" data-iw-attr="mode:dislikes" aria-pressed="${mode === 'dislikes'}">Отталкивает</button>
+      <details class="kb-attr-pick"${opts.attrOpen ? ' open' : ''}>
+        <summary class="kb-btn kb-attr-add"><span class="kb-pm-plus">${icon('plus')}</span><span class="kb-pm-minus">${icon('minus')}</span><span>Выбрать из списка</span></summary>
+        <div class="kb-attr-panel">
+          <div class="kb-attr-modes">
+            <button type="button" class="kb-qopt${mode === 'likes' ? ' on' : ''}" data-kb-attr="mode:likes" aria-pressed="${mode === 'likes'}">Привлекает</button>
+            <button type="button" class="kb-qopt${mode === 'dislikes' ? ' on' : ''}" data-kb-attr="mode:dislikes" aria-pressed="${mode === 'dislikes'}">Отталкивает</button>
           </div>
           ${cats}
-          <div class="iw-attr-own"><input type="text" class="iw-input iw-attr-input" maxlength="40" placeholder="Своё, например «шрам на брови»"><button type="button" class="iw-btn" data-iw-attr="own:${mode}">${icon('plus')}<span>Добавить</span></button></div>
+          <div class="kb-attr-own"><input type="text" class="kb-input kb-attr-input" maxlength="40" placeholder="Своё, например «шрам на брови»"><button type="button" class="kb-btn" data-kb-attr="own:${mode}">${icon('plus')}<span>Добавить</span></button></div>
         </div>
       </details>
     </section>`;
@@ -993,10 +993,10 @@ let LOVE = null; // данные Love Score для этого чата, если
 function renderAttitude(c, L, opts = {}) {
     if (!c.impression && !opts.persona && (c.unmet || opts.npc)) {
         return `
-    <section class="iw-block iw-b-impression iw-unmet">
-      <span class="iw-tape iw-tape-blue"></span>
+    <section class="kb-block kb-b-impression kb-unmet">
+      <span class="kb-tape kb-tape-blue"></span>
       ${blockHead('impression', esc(L.attitude))}
-      <div class="iw-muted iw-unmet-note">${c.unmet ? 'Вы ещё не встречались лично — мыслей о тебе пока нет. Появятся после первой встречи в сцене.' : 'Мыслей о тебе пока нет — появятся, когда вы встретитесь в сцене.'}</div>
+      <div class="kb-muted kb-unmet-note">${c.unmet ? 'Вы ещё не встречались лично — мыслей о тебе пока нет. Появятся после первой встречи в сцене.' : 'Мыслей о тебе пока нет — появятся, когда вы встретитесь в сцене.'}</div>
       ${relPlate(c)}
     </section>`;
     }
@@ -1006,8 +1006,8 @@ function renderAttitude(c, L, opts = {}) {
     if (!c.impression) {
         if (!opts.persona || !plate) return '';
         return `
-    <section class="iw-block iw-b-impression">
-      <span class="iw-tape iw-tape-blue"></span>
+    <section class="kb-block kb-b-impression">
+      <span class="kb-tape kb-tape-blue"></span>
       ${blockHead('impression', esc(L.attitude))}
       ${plate}
     </section>`;
@@ -1017,20 +1017,20 @@ function renderAttitude(c, L, opts = {}) {
     // если стоит соседнее расширение со счётом отношений — «сейчас» тихо сверяется с ним
     const nowScore = love ? loveToAttitude(love.score, love.max) : (im.nowScore ?? im.score);
     return `
-    <section class="iw-block iw-b-impression">
-      <span class="iw-tape iw-tape-blue"></span>
+    <section class="kb-block kb-b-impression">
+      <span class="kb-tape kb-tape-blue"></span>
       ${blockHead('impression', esc(L.attitude))}
       ${opts.attrBlock ? '' : chemPlate(c)}
-      <div class="iw-att-row">
-        <div class="iw-att-cell">
-          <div class="iw-att-cap">${cleanKnown(im.known) ? `Давно знакомы: ${esc(cleanKnown(im.known))}` : (im.via ? `Связаны через общего знакомого: ${esc(im.via)}` : ce(L.first))}</div>
-          <div class="iw-imp-row">${scoreBadge(im.score)}<span class="iw-imp-label">${ce(im.label)}</span></div>
-          ${im.why ? `<div class="iw-imp-why">${ce(im.why)}</div>` : ''}
+      <div class="kb-att-row">
+        <div class="kb-att-cell">
+          <div class="kb-att-cap">${cleanKnown(im.known) ? `Давно знакомы: ${esc(cleanKnown(im.known))}` : (im.via ? `Связаны через общего знакомого: ${esc(im.via)}` : ce(L.first))}</div>
+          <div class="kb-imp-row">${scoreBadge(im.score)}<span class="kb-imp-label">${ce(im.label)}</span></div>
+          ${im.why ? `<div class="kb-imp-why">${ce(im.why)}</div>` : ''}
         </div>
         ${im.now ? `
-        <div class="iw-att-cell">
-          <div class="iw-att-cap">${ce(L.now)}</div>
-          <div class="iw-imp-row">${scoreBadge(nowScore)}<span class="iw-imp-now">${ce(im.now || '')}</span></div>
+        <div class="kb-att-cell">
+          <div class="kb-att-cap">${ce(L.now)}</div>
+          <div class="kb-imp-row">${scoreBadge(nowScore)}<span class="kb-imp-now">${ce(im.now || '')}</span></div>
         </div>` : ''}
       </div>
       ${opts.persona ? (plate || attitudeChart(c.attitude, L.chartMark)) : plate}
@@ -1090,9 +1090,9 @@ function relPlate(c) {
     const tone = (v, lo) => (v <= -lo ? 'neg' : (v < lo ? 'mid' : 'pos'));
     const log = (c.relLog || []).slice(-1)[0];
     const bar = (cls, ic, cap, lvl, v, t, tip) => `
-          <div class="iw-rel-bar ${cls} iw-rel-${t}" title="${esc(tip)}">
-            <span class="iw-rel-cap">${icon(ic)}<span>${cap}</span><em>${esc(lvl)}</em></span>
-            <span class="iw-rel-track"><span class="iw-rel-fill" style="left:${v < 0 ? 50 + v / 2 : 50}%;width:${Math.abs(v) / 2}%"></span><span class="iw-rel-ends"><i>−100</i><b>${v > 0 ? '+' + v : (v < 0 ? '−' + -v : '0')}</b><i>100</i></span></span>
+          <div class="kb-rel-bar ${cls} kb-rel-${t}" title="${esc(tip)}">
+            <span class="kb-rel-cap">${icon(ic)}<span>${cap}</span><em>${esc(lvl)}</em></span>
+            <span class="kb-rel-track"><span class="kb-rel-fill" style="left:${v < 0 ? 50 + v / 2 : 50}%;width:${Math.abs(v) / 2}%"></span><span class="kb-rel-ends"><i>−100</i><b>${v > 0 ? '+' + v : (v < 0 ? '−' + -v : '0')}</b><i>100</i></span></span>
           </div>`;
     const grp = REL_GROUP[st.key] || 'hello';
     // в «классических» темах — рисунки от руки; в остальных — свой набор под стиль темы
@@ -1101,18 +1101,18 @@ function relPlate(c) {
     const art = th ? `${th.acc}<g transform="translate(64 10) scale(1.5)">${th.m[grp]}</g>` : REL_ART[grp];
     const hideRomance = st.key === 'kin' && isKinPlatonically({ rel });
     return `
-      <div class="iw-rel iw-rel-${esc(st.key)}">
-        <div class="iw-rel-head">
-          <div class="iw-rel-badge" title="${esc(log && log.why ? `${log.from ? log.from + ' → ' : ''}${log.to}: ${log.why}` : 'Кто вы друг другу')}">
-            <span class="iw-rel-ico">${icon(REL_ICON[st.key] || 'heart')}</span><b>${esc(st.label)}</b>
+      <div class="kb-rel kb-rel-${esc(st.key)}">
+        <div class="kb-rel-head">
+          <div class="kb-rel-badge" title="${esc(log && log.why ? `${log.from ? log.from + ' → ' : ''}${log.to}: ${log.why}` : 'Кто вы друг другу')}">
+            <span class="kb-rel-ico">${icon(REL_ICON[st.key] || 'heart')}</span><b>${esc(st.label)}</b>
           </div>
-          <svg class="iw-rel-doodle${th ? ' iw-rel-th' : ''}" viewBox="0 0 150 48" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${doodle}</svg>
+          <svg class="kb-rel-doodle${th ? ' kb-rel-th' : ''}" viewBox="0 0 150 48" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${doodle}</svg>
         </div>
-        <div class="iw-rel-bars">
-          ${bar('iw-rel-fr', 'handshake', 'Дружба', fl[1], f, tone(f, 20), `Дружба: ${signed(f)} — ${fl[1]}. Как в «Симс»: ноль посередине, вправо — теплее, влево — хуже`)}
-          ${hideRomance ? '' : bar('iw-rel-ro', 'heart', 'Романтика', rl[1], r, tone(r, 10), `Романтика: ${signed(r)} — ${rl[1]}. Ноль — романтики нет; вправо — симпатия и любовь, влево — неловкость и отвращение`)}
+        <div class="kb-rel-bars">
+          ${bar('kb-rel-fr', 'handshake', 'Дружба', fl[1], f, tone(f, 20), `Дружба: ${signed(f)} — ${fl[1]}. Как в «Симс»: ноль посередине, вправо — теплее, влево — хуже`)}
+          ${hideRomance ? '' : bar('kb-rel-ro', 'heart', 'Романтика', rl[1], r, tone(r, 10), `Романтика: ${signed(r)} — ${rl[1]}. Ноль — романтики нет; вправо — симпатия и любовь, влево — неловкость и отвращение`)}
         </div>
-        <div class="iw-rel-art${th ? ' iw-rel-th' : ''}" aria-hidden="true"><svg class="iw-rel-main" viewBox="0 0 200 92" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${art}</svg></div>
+        <div class="kb-rel-art${th ? ' kb-rel-th' : ''}" aria-hidden="true"><svg class="kb-rel-main" viewBox="0 0 200 92" preserveAspectRatio="xMidYMid meet" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${art}</svg></div>
       </div>`;
 }
 
@@ -1177,7 +1177,7 @@ function simsIco(prefix, text, cls = '') {
     if (REL_THEME !== 'sims') return '';
     const map = { w: [SIMS_W, SIMS_W_ANY], f: [SIMS_F, SIMS_F_ANY], t: [SIMS_T, SIMS_T_ANY], d: [SIMS_D, SIMS_D_ANY] }[prefix];
     const k = simsPick(text, map[0], map[1]);
-    return `<span class="iw-si${cls ? ' ' + cls : ''}" style="--si:url('icons/sims/${prefix}-${k}.webp')" aria-hidden="true"></span>`;
+    return `<span class="kb-si${cls ? ' ' + cls : ''}" style="--si:url('icons/sims/${prefix}-${k}.webp')" aria-hidden="true"></span>`;
 }
 
 function renderWants(c, L) {
@@ -1189,32 +1189,32 @@ function renderWants(c, L) {
         const done = w.status === 'done';
         const dropped = w.status === 'dropped';
         const pin = !done && !dropped
-            ? `<button type="button" class="iw-mini iw-want-pin${w.pinned ? ' on' : ''}" data-iw-want-pin="${i}" title="${w.pinned ? 'Закреплено: не изменится, пока не исполнится. Нажми, чтобы открепить' : 'Закрепить желание: оно останется, пока не исполнится'}" aria-pressed="${!!w.pinned}">${icon(w.pinned ? 'pin' : 'unpin')}</button>`
+            ? `<button type="button" class="kb-mini kb-want-pin${w.pinned ? ' on' : ''}" data-kb-want-pin="${i}" title="${w.pinned ? 'Закреплено: не изменится, пока не исполнится. Нажми, чтобы открепить' : 'Закрепить желание: оно останется, пока не исполнится'}" aria-pressed="${!!w.pinned}">${icon(w.pinned ? 'pin' : 'unpin')}</button>`
             : '';
         return `
-      <li class="iw-want${done ? ' done' : ''}${dropped ? ' dropped' : ''}${w.pinned && !done ? ' pinned' : ''}">
-        <span class="iw-box">${done ? ICON_CHECK : ''}</span>${simsIco('w', w.text, 'iw-si-want')}
-        <span class="iw-want-text">${ce(w.text)}${done && !w.unclaimed ? ' <b class="iw-tag">Сбылось</b>' : ''}${dropped ? ' <b class="iw-tag">Уже неважно</b>' : ''}${done && w.unclaimed ? `<br><button type="button" class="iw-claim" data-iw-want-claim="${i}" title="Желание сбылось! Забрать награду — монеты придут в кошелёк, желание уйдёт из списка">${icon('gift')}<span>Забрать награду</span><b>+${Number(w.unclaimed)}${icon('coin')}</b></button>` : ''}</span>
-        <span class="iw-row-tools">${pin}${done && w.unclaimed ? '' : delBtn('wants', i)}</span>
+      <li class="kb-want${done ? ' done' : ''}${dropped ? ' dropped' : ''}${w.pinned && !done ? ' pinned' : ''}">
+        <span class="kb-box">${done ? ICON_CHECK : ''}</span>${simsIco('w', w.text, 'kb-si-want')}
+        <span class="kb-want-text">${ce(w.text)}${done && !w.unclaimed ? ' <b class="kb-tag">Сбылось</b>' : ''}${dropped ? ' <b class="kb-tag">Уже неважно</b>' : ''}${done && w.unclaimed ? `<br><button type="button" class="kb-claim" data-kb-want-claim="${i}" title="Желание сбылось! Забрать награду — монеты придут в кошелёк, желание уйдёт из списка">${icon('gift')}<span>Забрать награду</span><b>+${Number(w.unclaimed)}${icon('coin')}</b></button>` : ''}</span>
+        <span class="kb-row-tools">${pin}${done && w.unclaimed ? '' : delBtn('wants', i)}</span>
       </li>`;
     }).join('');
     return `
-    <section class="iw-block iw-b-wants">
+    <section class="kb-block kb-b-wants">
       ${blockHead('wants', esc(L.wants), wishTools('wants'))}
-      ${items ? `<ul class="iw-list">${items}</ul>` : '<div class="iw-muted">Ничего особенного</div>'}
+      ${items ? `<ul class="kb-list">${items}</ul>` : '<div class="kb-muted">Ничего особенного</div>'}
       ${(() => {
         // несколько несобранных наград — одна кнопка на все сразу
         const open = (c.wants || []).filter(w => w.status === 'done' && w.unclaimed);
         if (open.length < 2) return '';
         const sum = open.reduce((n, w) => n + (Number(w.unclaimed) || 0), 0);
-        return `<button type="button" class="iw-claim iw-claim-all" data-iw-want-claim-all title="Забрать награды за все сбывшиеся желания: монеты придут в кошелёк, желания уйдут из списка">${icon('gift')}<span>Забрать все награды · ${open.length}</span><b>+${sum.toLocaleString('ru-RU')}${icon('coin')}</b></button>`;
+        return `<button type="button" class="kb-claim kb-claim-all" data-kb-want-claim-all title="Забрать награды за все сбывшиеся желания: монеты придут в кошелёк, желания уйдут из списка">${icon('gift')}<span>Забрать все награды · ${open.length}</span><b>+${sum.toLocaleString('ru-RU')}${icon('coin')}</b></button>`;
       })()}
     </section>`;
 }
 
 const wishTools = (kind) => (WISH_BUSY
-    ? `<span class="iw-dream-tools"><button type="button" class="iw-mini iw-mini-stop" data-iw-stop="wishes" title="Остановить: желания и страхи останутся прежними" aria-label="Остановить">${icon('stop')}</button></span>`
-    : `<span class="iw-dream-tools"><button type="button" class="iw-mini" data-iw-wishes="regen" title="Придумать желания и страхи заново (закреплённые желания останутся)">${icon('dice')}</button></span>`);
+    ? `<span class="kb-dream-tools"><button type="button" class="kb-mini kb-mini-stop" data-kb-stop="wishes" title="Остановить: желания и страхи останутся прежними" aria-label="Остановить">${icon('stop')}</button></span>`
+    : `<span class="kb-dream-tools"><button type="button" class="kb-mini" data-kb-wishes="regen" title="Придумать желания и страхи заново (закреплённые желания останутся)">${icon('dice')}</button></span>`);
 const FEAR_POWER = { 1: 'слабый', 2: 'сильный', 3: 'очень сильный' };
 
 function renderFears(c, L) {
@@ -1222,26 +1222,26 @@ function renderFears(c, L) {
         const fs = Math.max(1, Math.min(3, Math.round(safeNum(f.strength, 1))));
         const st = f.status === 'realized' || f.status === 'gone' ? f.status : 'active';
         return `
-      <li class="iw-fear iw-fs-${fs}${st !== 'active' ? ' ' + st : ''}">
-        <span class="iw-fear-mark" aria-hidden="true">${icon('ghost')}</span>${simsIco('f', f.text, 'iw-si-fear')}
-        <span class="iw-fear-text">${ce(f.text)}${st === 'realized' ? ' <b class="iw-tag">Сбылся</b>' : ''}${st === 'gone' ? ' <b class="iw-tag">Прошёл</b>' : ''}${st !== 'active' ? `<br><button type="button" class="iw-claim iw-fear-cross" data-iw-fear-cross="${i}" title="${st === 'realized' ? 'Страх сбылся — вычеркнуть его из списка' : 'Страх прошёл — вычеркнуть его из списка'}">${icon('check')}<span>Вычеркнуть</span></button>` : ''}</span>
-        <span class="iw-row-tools"><span class="iw-fear-power">${ce(f.level || FEAR_POWER[fs])}</span>${delBtn('fears', i)}</span>
+      <li class="kb-fear kb-fs-${fs}${st !== 'active' ? ' ' + st : ''}">
+        <span class="kb-fear-mark" aria-hidden="true">${icon('ghost')}</span>${simsIco('f', f.text, 'kb-si-fear')}
+        <span class="kb-fear-text">${ce(f.text)}${st === 'realized' ? ' <b class="kb-tag">Сбылся</b>' : ''}${st === 'gone' ? ' <b class="kb-tag">Прошёл</b>' : ''}${st !== 'active' ? `<br><button type="button" class="kb-claim kb-fear-cross" data-kb-fear-cross="${i}" title="${st === 'realized' ? 'Страх сбылся — вычеркнуть его из списка' : 'Страх прошёл — вычеркнуть его из списка'}">${icon('check')}<span>Вычеркнуть</span></button>` : ''}</span>
+        <span class="kb-row-tools"><span class="kb-fear-power">${ce(f.level || FEAR_POWER[fs])}</span>${delBtn('fears', i)}</span>
       </li>`;
     }).join('');
     return `
-    <section class="iw-block iw-b-fears">
+    <section class="kb-block kb-b-fears">
       ${blockHead('fears', esc(L.fears), wishTools('fears'))}
-      ${items ? `<ul class="iw-list">${items}</ul>` : '<div class="iw-muted">Ничего не пугает</div>'}
+      ${items ? `<ul class="kb-list">${items}</ul>` : '<div class="kb-muted">Ничего не пугает</div>'}
     </section>`;
 }
 
 function dreamTools(c, busy) {
     const pinned = !!(c.dream && c.dream.pinned);
-    return `<span class="iw-dream-tools">
-      <button type="button" class="iw-mini${pinned ? ' on' : ''}" data-iw-dream="pin" title="${pinned ? 'Мечта закреплена — не изменится. Нажми, чтобы отпустить' : 'Закрепить мечту: она не будет меняться'}" aria-pressed="${pinned}">${icon(pinned ? 'pin' : 'unpin')}</button>
+    return `<span class="kb-dream-tools">
+      <button type="button" class="kb-mini${pinned ? ' on' : ''}" data-kb-dream="pin" title="${pinned ? 'Мечта закреплена — не изменится. Нажми, чтобы отпустить' : 'Закрепить мечту: она не будет меняться'}" aria-pressed="${pinned}">${icon(pinned ? 'pin' : 'unpin')}</button>
       ${busy
-        ? `<button type="button" class="iw-mini iw-mini-stop" data-iw-stop="dream" title="Остановить: мечта останется прежней" aria-label="Остановить">${icon('stop')}</button>`
-        : `<button type="button" class="iw-mini" data-iw-dream="regen" title="${pinned ? 'Сначала открепи мечту' : 'Придумать мечту заново'}"${pinned ? ' disabled' : ''}>${icon('dice')}</button>`}
+        ? `<button type="button" class="kb-mini kb-mini-stop" data-kb-stop="dream" title="Остановить: мечта останется прежней" aria-label="Остановить">${icon('stop')}</button>`
+        : `<button type="button" class="kb-mini" data-kb-dream="regen" title="${pinned ? 'Сначала открепи мечту' : 'Придумать мечту заново'}"${pinned ? ' disabled' : ''}>${icon('dice')}</button>`}
     </span>`;
 }
 
@@ -1250,29 +1250,29 @@ function dreamDoneBox(c, opts) {
     const busy = opts.dreamBusy === true || (!!opts.dreamBusy && opts.dreamBusy === opts.key);
     const list = c.dreamOptions || [];
     if (list.length) {
-        return `<div class="iw-dream-done"><div class="iw-dream-done-cap">${icon('sparkle')}<span>Мечта исполнена. Какой будет новая?</span></div>
-        <div class="iw-dream-opts">${list.map((o, i) => `<button type="button" class="iw-dream-opt" data-iw-dream-pick="${i}"${busy ? ' disabled' : ''}><b>${esc(o.title)}${o.plus ? `, <span class="iw-dream-plus">${esc(o.plus)}</span>` : ''}</b>${o.why ? `<small>${ce(o.why)}</small>` : ''}<span class="iw-dream-opt-steps">${o.steps.length} ${plural(o.steps.length, 'этап', 'этапа', 'этапов')}</span></button>`).join('')}</div>
-        <button type="button" class="iw-mini-btn iw-btn iw-dream-more" data-iw-dream="choose"${busy ? ' disabled' : ''}>${icon('dice')}<span>${busy ? 'Придумываю…' : 'Другие варианты'}</span></button></div>`;
+        return `<div class="kb-dream-done"><div class="kb-dream-done-cap">${icon('sparkle')}<span>Мечта исполнена. Какой будет новая?</span></div>
+        <div class="kb-dream-opts">${list.map((o, i) => `<button type="button" class="kb-dream-opt" data-kb-dream-pick="${i}"${busy ? ' disabled' : ''}><b>${esc(o.title)}${o.plus ? `, <span class="kb-dream-plus">${esc(o.plus)}</span>` : ''}</b>${o.why ? `<small>${ce(o.why)}</small>` : ''}<span class="kb-dream-opt-steps">${o.steps.length} ${plural(o.steps.length, 'этап', 'этапа', 'этапов')}</span></button>`).join('')}</div>
+        <button type="button" class="kb-mini-btn kb-btn kb-dream-more" data-kb-dream="choose"${busy ? ' disabled' : ''}>${icon('dice')}<span>${busy ? 'Придумываю…' : 'Другие варианты'}</span></button></div>`;
     }
-    return `<div class="iw-dream-done"><div class="iw-dream-done-cap">${icon('sparkle')}<span>Мечта исполнена!</span></div>
-      <button type="button" class="iw-btn iw-dream-new${busy ? ' iw-spin' : ''}" data-iw-dream="choose"${busy ? ' disabled' : ''}>${icon('star')}<span>${busy ? 'Придумываю варианты…' : 'Выбрать новую мечту'}</span></button></div>`;
+    return `<div class="kb-dream-done"><div class="kb-dream-done-cap">${icon('sparkle')}<span>Мечта исполнена!</span></div>
+      <button type="button" class="kb-btn kb-dream-new${busy ? ' kb-spin' : ''}" data-kb-dream="choose"${busy ? ' disabled' : ''}>${icon('star')}<span>${busy ? 'Придумываю варианты…' : 'Выбрать новую мечту'}</span></button></div>`;
 }
 function renderDream(c, L, opts = {}) {
     if (!c.dream) {
-        return `<section class="iw-block iw-b-dream">${blockHead('dream', esc(L.dream), dreamTools(c, opts.dreamBusy === true || (!!opts.dreamBusy && opts.dreamBusy === opts.key)))}<div class="iw-muted">Ещё не ясна</div></section>`;
+        return `<section class="kb-block kb-b-dream">${blockHead('dream', esc(L.dream), dreamTools(c, opts.dreamBusy === true || (!!opts.dreamBusy && opts.dreamBusy === opts.key)))}<div class="kb-muted">Ещё не ясна</div></section>`;
     }
     const steps = dedupeSteps(c.dream.steps); // старые дневники могли записать один этап дважды
     const done = steps.filter(s => s.done).length;
     const fulfilled = steps.length > 0 && done === steps.length;
     const dreamInner = `
-      <div class="iw-dream-title">${simsIco('d', c.dream.title + ' ' + (c.dream.plus || ''), 'iw-si-dream')}${REL_THEME === 'sims' ? '<span class="iw-dream-tt">' : ''}${esc(c.dream.title)}${c.dream.plus ? `${/^[…,;:—–-]/.test(c.dream.plus.trim()) ? ' ' : ', '}<span class="iw-dream-plus">${esc(c.dream.plus.trim())}</span>` : ''}${REL_THEME === 'sims' ? '</span>' : ''}</div>
-      ${fulfilled ? `<div class="iw-dream-stamp">${icon('check')}<span>Исполнена</span></div>` : ''}
-      <ol class="iw-steps">${steps.map(s => `<li class="iw-step${s.done ? ' done' : ''}"><span class="iw-star">${s.done ? '★' : '☆'}</span><span>${ce(s.text)}</span></li>`).join('')}</ol>
+      <div class="kb-dream-title">${simsIco('d', c.dream.title + ' ' + (c.dream.plus || ''), 'kb-si-dream')}${REL_THEME === 'sims' ? '<span class="kb-dream-tt">' : ''}${esc(c.dream.title)}${c.dream.plus ? `${/^[…,;:—–-]/.test(c.dream.plus.trim()) ? ' ' : ', '}<span class="kb-dream-plus">${esc(c.dream.plus.trim())}</span>` : ''}${REL_THEME === 'sims' ? '</span>' : ''}</div>
+      ${fulfilled ? `<div class="kb-dream-stamp">${icon('check')}<span>Исполнена</span></div>` : ''}
+      <ol class="kb-steps">${steps.map(s => `<li class="kb-step${s.done ? ' done' : ''}"><span class="kb-star">${s.done ? '★' : '☆'}</span><span>${ce(s.text)}</span></li>`).join('')}</ol>
       ${steps.length && done === steps.length ? dreamDoneBox(c, opts) : ''}`;
     return `
-    <section class="iw-block iw-b-dream${c.dream.pinned ? ' pinned' : ''}${fulfilled ? ' iw-dream-fulfilled' : ''}">
-      ${blockHead('dream', esc(L.dream), `<span class="iw-count">${done} из ${steps.length}</span>${dreamTools(c, opts.dreamBusy === true || (!!opts.dreamBusy && opts.dreamBusy === opts.key))}`)}
-      ${spoilerWrap(spoilerId('dream', opts.key || c.name), dreamInner, { cls: 'iw-sp-dream' })}
+    <section class="kb-block kb-b-dream${c.dream.pinned ? ' pinned' : ''}${fulfilled ? ' kb-dream-fulfilled' : ''}">
+      ${blockHead('dream', esc(L.dream), `<span class="kb-count">${done} из ${steps.length}</span>${dreamTools(c, opts.dreamBusy === true || (!!opts.dreamBusy && opts.dreamBusy === opts.key))}`)}
+      ${spoilerWrap(spoilerId('dream', opts.key || c.name), dreamInner, { cls: 'kb-sp-dream' })}
     </section>`;
 }
 
@@ -1280,27 +1280,27 @@ function traitChip(t, i) {
     const kind = ['base', 'new', 'up', 'down', 'gone'].includes(t.kind) ? t.kind : 'base';
     const gone = kind === 'gone';
     const acquired = kind === 'new' || !!t.kept || (gone && t.was === 'new');
-    const mark = kind === 'up' ? '<span class="iw-trait-mark">Усилилась</span>' : (kind === 'down' ? '<span class="iw-trait-mark">Слабеет</span>' : (gone ? '<span class="iw-trait-mark">Ушла</span>' : ''));
+    const mark = kind === 'up' ? '<span class="kb-trait-mark">Усилилась</span>' : (kind === 'down' ? '<span class="kb-trait-mark">Слабеет</span>' : (gone ? '<span class="kb-trait-mark">Ушла</span>' : ''));
     const tools = gone
-        ? `<button type="button" class="iw-trait-tool" data-iw-trait="back:${i}" title="Вернуть черту: событие её не сломало" aria-label="Вернуть черту">${icon('rotate')}</button>`
-        : `${kind === 'new' ? `<button type="button" class="iw-trait-tool" data-iw-trait="keep:${i}" title="Сделать постоянной: перенести в основные черты" aria-label="Сделать постоянной">${icon('tobase')}</button>` : ''}${delBtn('traits', i)}`;
+        ? `<button type="button" class="kb-trait-tool" data-kb-trait="back:${i}" title="Вернуть черту: событие её не сломало" aria-label="Вернуть черту">${icon('rotate')}</button>`
+        : `${kind === 'new' ? `<button type="button" class="kb-trait-tool" data-kb-trait="keep:${i}" title="Сделать постоянной: перенести в основные черты" aria-label="Сделать постоянной">${icon('tobase')}</button>` : ''}${delBtn('traits', i)}`;
     const leftN = Math.max(0, Math.round(safeNum(t.left, 0)));
-    const left = gone && leftN ? `<span class="iw-trait-left">${leftN > 1 ? 'исчезнет через ' + leftN + ' ' + plural(leftN, 'ответ', 'ответа', 'ответов') : 'исчезнет после следующего ответа'}</span>` : '';
+    const left = gone && leftN ? `<span class="kb-trait-left">${leftN > 1 ? 'исчезнет через ' + leftN + ' ' + plural(leftN, 'ответ', 'ответа', 'ответов') : 'исчезнет после следующего ответа'}</span>` : '';
     // «Подробнее»: откуда черта у персонажа, а у приобретённой — какое событие её породило.
     const more = [];
     if (t.about) more.push(`<p>${esc(t.about)}</p>`);
-    if (t.why) more.push(`<p class="iw-trait-origin"><b>${kind === 'up' ? 'Усилилась' : (kind === 'down' ? 'Слабеет' : (gone ? 'Ушла' : 'Появилась'))}:</b> ${ce(t.why)}</p>`);
-    if (!more.length) more.push(`<p class="iw-muted">${acquired ? 'Подробности появятся после следующего разбора.' : 'Откуда эта черта, станет ясно после разбора «Всё сразу» или «Лорбук».'}</p>`);
+    if (t.why) more.push(`<p class="kb-trait-origin"><b>${kind === 'up' ? 'Усилилась' : (kind === 'down' ? 'Слабеет' : (gone ? 'Ушла' : 'Появилась'))}:</b> ${ce(t.why)}</p>`);
+    if (!more.length) more.push(`<p class="kb-muted">${acquired ? 'Подробности появятся после следующего разбора.' : 'Откуда эта черта, станет ясно после разбора «Всё сразу» или «Лорбук».'}</p>`);
     return `
-      <span class="iw-trait iw-k-${kind}${acquired ? ' iw-acquired' : ''}">
-        <span class="iw-trait-head">
-        <details class="iw-trait-det">
-          <summary class="iw-trait-name" title="Подробнее о черте">${simsIco('t', t.name, 'iw-si-trait')}<span class="iw-trait-label">${ce(t.name)}</span><span class="iw-trait-chev" aria-hidden="true">${icon('chevron')}</span>${mark}</summary>
-          <span class="iw-trait-more">${more.join('')}</span>
+      <span class="kb-trait kb-k-${kind}${acquired ? ' kb-acquired' : ''}">
+        <span class="kb-trait-head">
+        <details class="kb-trait-det">
+          <summary class="kb-trait-name" title="Подробнее о черте">${simsIco('t', t.name, 'kb-si-trait')}<span class="kb-trait-label">${ce(t.name)}</span><span class="kb-trait-chev" aria-hidden="true">${icon('chevron')}</span>${mark}</summary>
+          <span class="kb-trait-more">${more.join('')}</span>
         </details>
-        <span class="iw-trait-tools">${tools}</span>
+        <span class="kb-trait-tools">${tools}</span>
         </span>
-        ${t.kept ? '<span class="iw-trait-kept">Приобретена</span>' : ''}
+        ${t.kept ? '<span class="kb-trait-kept">Приобретена</span>' : ''}
         ${left}
       </span>`;
 }
@@ -1349,71 +1349,71 @@ function renderPersona(c, L, opts = {}) {
     const cards = [];
     {
         // тип личности (MBTI): выбирается в окне в стиле темы — как знак зодиака
-        const ptypeBtn = opts.key ? `<button type="button" class="iw-born-edit iw-pc-edit" data-iw-ptype="${esc(opts.key)}" title="${name ? 'Поменять тип личности или вернуть автовыбор' : 'Выбрать тип личности вручную'}" aria-label="${name ? 'Изменить тип личности' : 'Выбрать тип личности'}">${icon('feather')}</button>` : '';
+        const ptypeBtn = opts.key ? `<button type="button" class="kb-born-edit kb-pc-edit" data-kb-ptype="${esc(opts.key)}" title="${name ? 'Поменять тип личности или вернуть автовыбор' : 'Выбрать тип личности вручную'}" aria-label="${name ? 'Изменить тип личности' : 'Выбрать тип личности'}">${icon('feather')}</button>` : '';
         const ptypeBusy = !!(opts.key && opts.noteBusy === `ptype:${opts.key}`);
         const ptypeSub = name ? `${esc(PTYPE_GROUPS[grp] || '')}${c.ptypeManual ? ' · вручную' : ''}` : 'MBTI · выбери или разбери';
         cards.push(`
-        <div class="iw-persona-card iw-pc-editable iw-pt-${grp || 'none'}">
-          <div class="iw-persona-top">
-            <span class="iw-persona-code">${name ? `${esc(code)}${tail ? `<i>-${esc(tail)}</i>` : ''}` : '?'}</span>
-            <span class="iw-persona-name">${esc(name || 'Тип не выбран')}<small>${ptypeSub}</small></span>
+        <div class="kb-persona-card kb-pc-editable kb-pt-${grp || 'none'}">
+          <div class="kb-persona-top">
+            <span class="kb-persona-code">${name ? `${esc(code)}${tail ? `<i>-${esc(tail)}</i>` : ''}` : '?'}</span>
+            <span class="kb-persona-name">${esc(name || 'Тип не выбран')}<small>${ptypeSub}</small></span>
             ${ptypeBtn}
           </div>
-          ${name ? `<p class="iw-persona-general">${esc(byGender(PTYPE_TEXT[code], g))}${tailPair ? ` ${esc(tailPair[0].charAt(0).toUpperCase() + tailPair[0].slice(1))}: ${esc(tailPair[1])}.` : ''}</p>` : ''}
-          ${ptypeBusy ? '<p class="iw-persona-own iw-muted">Подбираю описание под персонажа…</p>' : (name && c.ptypeNote ? spoilerWrap(spoilerId('ptype_note', opts.key || c.name), `<p class="iw-persona-own">${ce(c.ptypeNote)}</p>`, { cls: 'iw-sp-note' }) : '')}
+          ${name ? `<p class="kb-persona-general">${esc(byGender(PTYPE_TEXT[code], g))}${tailPair ? ` ${esc(tailPair[0].charAt(0).toUpperCase() + tailPair[0].slice(1))}: ${esc(tailPair[1])}.` : ''}</p>` : ''}
+          ${ptypeBusy ? '<p class="kb-persona-own kb-muted">Подбираю описание под персонажа…</p>' : (name && c.ptypeNote ? spoilerWrap(spoilerId('ptype_note', opts.key || c.name), `<p class="kb-persona-own">${ce(c.ptypeNote)}</p>`, { cls: 'kb-sp-note' }) : '')}
         </div>`);
     }
     {
         // темперамент: тоже выбирается в окне в стиле темы
         const tm = TEMPERS[c.temper] ? c.temper : '';
-        const tmBtn = opts.key ? `<button type="button" class="iw-born-edit iw-pc-edit" data-iw-temper="${esc(opts.key)}" title="${tm ? 'Поменять темперамент или вернуть автовыбор' : 'Выбрать темперамент вручную'}" aria-label="${tm ? 'Изменить темперамент' : 'Выбрать темперамент'}">${icon('feather')}</button>` : '';
+        const tmBtn = opts.key ? `<button type="button" class="kb-born-edit kb-pc-edit" data-kb-temper="${esc(opts.key)}" title="${tm ? 'Поменять темперамент или вернуть автовыбор' : 'Выбрать темперамент вручную'}" aria-label="${tm ? 'Изменить темперамент' : 'Выбрать темперамент'}">${icon('feather')}</button>` : '';
         const tmBusy = !!(opts.key && opts.noteBusy === `temper:${opts.key}`);
         cards.push(`
-        <div class="iw-persona-card iw-pc-editable iw-tm-${tm || 'none'}">
-          <div class="iw-persona-top">
-            <span class="iw-persona-code">${icon('flame')}</span>
-            <span class="iw-persona-name">${esc(tm ? cap1(TEMPERS[tm]) : 'Не выбран')}<small>Темперамент${tm && c.temperManual ? ' · вручную' : (!tm ? ' · выбери или разбери' : '')}</small></span>
+        <div class="kb-persona-card kb-pc-editable kb-tm-${tm || 'none'}">
+          <div class="kb-persona-top">
+            <span class="kb-persona-code">${icon('flame')}</span>
+            <span class="kb-persona-name">${esc(tm ? cap1(TEMPERS[tm]) : 'Не выбран')}<small>Темперамент${tm && c.temperManual ? ' · вручную' : (!tm ? ' · выбери или разбери' : '')}</small></span>
             ${tmBtn}
           </div>
-          ${tm ? `<p class="iw-persona-general">${esc(byGender(TEMPER_TEXT[tm], g))}</p>` : ''}
-          ${tmBusy ? '<p class="iw-persona-own iw-muted">Подбираю описание под персонажа…</p>' : (tm && c.temperNote ? spoilerWrap(spoilerId('temper_note', opts.key || c.name), `<p class="iw-persona-own">${ce(c.temperNote)}</p>`, { cls: 'iw-sp-note' }) : '')}
+          ${tm ? `<p class="kb-persona-general">${esc(byGender(TEMPER_TEXT[tm], g))}</p>` : ''}
+          ${tmBusy ? '<p class="kb-persona-own kb-muted">Подбираю описание под персонажа…</p>' : (tm && c.temperNote ? spoilerWrap(spoilerId('temper_note', opts.key || c.name), `<p class="kb-persona-own">${ce(c.temperNote)}</p>`, { cls: 'kb-sp-note' }) : '')}
         </div>`);
     }
     const z = ZODIAC[c.zodiac];
     // дату рождения можно вписать или поправить руками — она же попадает в календарь и на карточку
-    const bornBtn = opts.key ? `<button type="button" class="iw-born-edit iw-pc-edit" data-iw-born="${esc(opts.key)}" title="${c.born ? 'Поправить дату рождения или знак зодиака' : 'Вписать дату рождения или выбрать знак зодиака'}" aria-label="${c.born ? 'Изменить' : 'Вписать'}">${icon('feather')}</button>` : '';
+    const bornBtn = opts.key ? `<button type="button" class="kb-born-edit kb-pc-edit" data-kb-born="${esc(opts.key)}" title="${c.born ? 'Поправить дату рождения или знак зодиака' : 'Вписать дату рождения или выбрать знак зодиака'}" aria-label="${c.born ? 'Изменить' : 'Вписать'}">${icon('feather')}</button>` : '';
     {
         const born = c.born ? `${gw(g, 'Родился', 'Родилась', 'День рождения:')} ${esc(bornText(c.born, CAL_NOW))}` : 'Дата рождения не указана';
         cards.push(`
-        <div class="iw-persona-card iw-pc-editable iw-zd-${z ? z.el : 'none'}">
-          <div class="iw-persona-top">
-            <span class="iw-persona-code iw-zodiac-glyph">${z ? `${z.glyph}\uFE0E` : icon('zodiac')}</span>
-            <span class="iw-persona-name${pnLong(z ? z.name : 'Знак не ясен')}">${esc(z ? z.name : 'Знак не ясен')}<small>${born}</small></span>
+        <div class="kb-persona-card kb-pc-editable kb-zd-${z ? z.el : 'none'}">
+          <div class="kb-persona-top">
+            <span class="kb-persona-code kb-zodiac-glyph">${z ? `${z.glyph}\uFE0E` : icon('zodiac')}</span>
+            <span class="kb-persona-name${pnLong(z ? z.name : 'Знак не ясен')}">${esc(z ? z.name : 'Знак не ясен')}<small>${born}</small></span>
             ${bornBtn}
           </div>
-          ${z ? `<p class="iw-persona-general">${esc(z.text)}</p>` : ''}
+          ${z ? `<p class="kb-persona-general">${esc(z.text)}</p>` : ''}
         </div>`);
     }
     {
         // ориентация — из карточки, лорбука или описания персоны; если не названа, можно выбрать самой
         const ok = ORIENTS[c.orient] ? c.orient : '';
         const opts2 = ['<option value="">не указана</option>'].concat(Object.keys(ORIENTS).map(k => `<option value="${k}"${k === ok ? ' selected' : ''}>${esc(orientName(k, g))}</option>`)).join('');
-        const pick = opts.key ? `<label class="iw-orient-pick iw-pc-edit" title="Выбрать ориентацию вручную — модель её больше не поменяет">${icon('feather')}<select data-iw-orient="${esc(opts.key)}" aria-label="Ориентация">${opts2}</select></label>` : '';
+        const pick = opts.key ? `<label class="kb-orient-pick kb-pc-edit" title="Выбрать ориентацию вручную — модель её больше не поменяет">${icon('feather')}<select data-kb-orient="${esc(opts.key)}" aria-label="Ориентация">${opts2}</select></label>` : '';
         const src = ok ? (c.orientManual ? 'выбрано вручную' : 'из карточки и лорбука') : 'в карточке не указана';
         cards.push(`
-        <div class="iw-persona-card iw-pc-editable iw-or-${ok || 'none'}">
-          <div class="iw-persona-top">
-            <span class="iw-persona-code iw-orient-glyph">${icon('heart')}</span>
-            <span class="iw-persona-name${pnLong(ok ? orientName(ok, g) : 'Ориентация не ясна')}">${esc(ok ? cap1(orientName(ok, g)) : 'Ориентация не ясна')}<small>Ориентация · ${src}</small></span>
+        <div class="kb-persona-card kb-pc-editable kb-or-${ok || 'none'}">
+          <div class="kb-persona-top">
+            <span class="kb-persona-code kb-orient-glyph">${icon('heart')}</span>
+            <span class="kb-persona-name${pnLong(ok ? orientName(ok, g) : 'Ориентация не ясна')}">${esc(ok ? cap1(orientName(ok, g)) : 'Ориентация не ясна')}<small>Ориентация · ${src}</small></span>
             ${pick}
           </div>
-          ${ok ? `<p class="iw-persona-general">${esc(ORIENTS[ok].text)}</p>` : ''}
+          ${ok ? `<p class="kb-persona-general">${esc(ORIENTS[ok].text)}</p>` : ''}
         </div>`);
     }
     return `
-    <section class="iw-block iw-b-persona">
+    <section class="kb-block kb-b-persona">
       ${blockHead('persona', esc(L.persona || 'Тип личности'))}
-      ${cards.length ? `<div class="iw-persona-grid">${cards.join('')}</div>` : '<div class="iw-muted">Определится при следующем разборе: «Всё сразу» или «Лорбук»</div>'}
+      ${cards.length ? `<div class="kb-persona-grid">${cards.join('')}</div>` : '<div class="kb-muted">Определится при следующем разборе: «Всё сразу» или «Лорбук»</div>'}
     </section>`;
 }
 
@@ -1423,19 +1423,19 @@ function renderTraits(c, L) {
     const base = list.filter(x => !isNew(x.t));
     const gained = list.filter(x => isNew(x.t));
     if (!list.length) {
-        return `<section class="iw-block iw-b-traits">${blockHead('traits', esc(L.traits))}<span class="iw-muted">Пока не разобрались</span></section>`;
+        return `<section class="kb-block kb-b-traits">${blockHead('traits', esc(L.traits))}<span class="kb-muted">Пока не разобрались</span></section>`;
     }
     return `
-    <section class="iw-block iw-b-traits">
+    <section class="kb-block kb-b-traits">
       ${blockHead('traits', esc(L.traits))}
-      <div class="iw-trait-groups">
-        <div class="iw-group">
+      <div class="kb-trait-groups">
+        <div class="kb-group">
           ${groupHead(L.traitsBase)}
-          <div class="iw-traits">${base.map(x => traitChip(x.t, x.i)).join('') || '<span class="iw-muted">—</span>'}</div>
+          <div class="kb-traits">${base.map(x => traitChip(x.t, x.i)).join('') || '<span class="kb-muted">—</span>'}</div>
         </div>
-        <div class="iw-group">
+        <div class="kb-group">
           ${groupHead(L.traitsGained, 'после важных событий')}
-          <div class="iw-traits">${gained.map(x => traitChip(x.t, x.i)).join('') || '<span class="iw-muted iw-group-empty">Пока ничего</span>'}</div>
+          <div class="kb-traits">${gained.map(x => traitChip(x.t, x.i)).join('') || '<span class="kb-muted kb-group-empty">Пока ничего</span>'}</div>
         </div>
       </div>
     </section>`;
@@ -1443,15 +1443,15 @@ function renderTraits(c, L) {
 
 function renderChronicle(c, L) {
     const items = (c.log || []).map(e => `
-      <li class="iw-log iw-ev-${safeCls(e.type, 'note')}">
-        <span class="iw-log-icon">${icon(EVENT_ICONS[e.type] || 'star')}</span>
-        <span class="iw-log-body"><b>${esc(eventTitle(e))}</b> ${ce(e.text)}</span>
-        ${e.m !== null && e.m !== undefined ? `<span class="iw-log-at">#${esc(e.m)}</span>` : ''}
+      <li class="kb-log kb-ev-${safeCls(e.type, 'note')}">
+        <span class="kb-log-icon">${icon(EVENT_ICONS[e.type] || 'star')}</span>
+        <span class="kb-log-body"><b>${esc(eventTitle(e))}</b> ${ce(e.text)}</span>
+        ${e.m !== null && e.m !== undefined ? `<span class="kb-log-at">#${esc(e.m)}</span>` : ''}
       </li>`).join('');
     return `
-    <section class="iw-block iw-b-chronicle">
+    <section class="kb-block kb-b-chronicle">
       ${blockHead('chronicle', esc(L.chronicle))}
-      ${items ? `<ul class="iw-list iw-logs">${items}</ul>` : `<div class="iw-muted">${esc(L.chronicleEmpty)}</div>`}
+      ${items ? `<ul class="kb-list kb-logs">${items}</ul>` : `<div class="kb-muted">${esc(L.chronicleEmpty)}</div>`}
     </section>`;
 }
 
@@ -1459,15 +1459,15 @@ function renderChronicle(c, L) {
 export function buffNotes(c, key) {
     const list = (c && c.buffs) || [];
     if (!list.length) return '';
-    return `<div class="iw-notes" role="list">${list.map((b, i) => {
+    return `<div class="kb-notes" role="list">${list.map((b, i) => {
         const leftN = Math.max(0, Math.round(safeNum(b.left, 0)));
         const costN = Math.max(0, Math.round(safeNum(b.cost, 0)));
         return `
-      <div class="iw-note iw-note-${b.kind === 'event' || b.kind === 'gift' ? b.kind : 'buff'}" role="listitem" style="--iw-tilt:${(i % 2 ? 1 : -1) * (1 + (i % 3) * 0.6)}deg">
-        <span class="iw-note-pin" aria-hidden="true"></span>
-        <span class="iw-note-ico">${icon(b.icon || (b.kind === 'event' ? 'sparkle' : 'potion'))}</span>
-        <span class="iw-note-body"><b>${ce(b.title)}</b><small>${b.kind === 'event' ? 'случится в следующем ответе' : b.kind === 'gift' ? 'подарит в ближайшей сцене' : `действует ещё ${leftN} ${plural(leftN, 'ответ', 'ответа', 'ответов')}`}</small></span>
-        <button type="button" class="iw-note-x" data-iw-unbuy="${esc(key)}:${esc(b.id)}" title="Отменить — монеты вернутся${costN ? ` (${costN})` : ''}" aria-label="Отменить">${icon('x')}</button>
+      <div class="kb-note kb-note-${b.kind === 'event' || b.kind === 'gift' ? b.kind : 'buff'}" role="listitem" style="--kb-tilt:${(i % 2 ? 1 : -1) * (1 + (i % 3) * 0.6)}deg">
+        <span class="kb-note-pin" aria-hidden="true"></span>
+        <span class="kb-note-ico">${icon(b.icon || (b.kind === 'event' ? 'sparkle' : 'potion'))}</span>
+        <span class="kb-note-body"><b>${ce(b.title)}</b><small>${b.kind === 'event' ? 'случится в следующем ответе' : b.kind === 'gift' ? 'подарит в ближайшей сцене' : `действует ещё ${leftN} ${plural(leftN, 'ответ', 'ответа', 'ответов')}`}</small></span>
+        <button type="button" class="kb-note-x" data-kb-unbuy="${esc(key)}:${esc(b.id)}" title="Отменить — монеты вернутся${costN ? ` (${costN})` : ''}" aria-label="Отменить">${icon('x')}</button>
       </div>`;
     }).join('')}</div>`;
 }
@@ -1492,11 +1492,11 @@ export function renderShop(c, theme, key, { shopBusy = false, purse = null, pers
         const rTurns = Math.max(0, Math.round(safeNum(r.turns, 0)));
         const rKind = safeCls(r.kind, 'buff');
         return `
-      <li class="iw-reward iw-rk-${rKind}${pts < rCost || buyBlock(c, r.kind, buyOne) ? ' locked' : ''}${r.pinned ? ' pinned' : ''}">
-        <span class="iw-rw-ico iw-rw-big">${icon(r.icon || 'gift')}</span>
-        <span class="iw-rw-body"><b class="iw-rw-title">${ce(r.title)}</b>${r.forUser ? `<span class="iw-rw-for">для ${esc(personaName || 'тебя')}</span>` : ''}<span class="iw-rw-desc">${ce(r.desc || r.effect || '')}</span>${r.kind === 'buff' ? `<span class="iw-rw-kind">действует ${rTurns} ${plural(rTurns, 'ответ', 'ответа', 'ответов')}</span>` : ''}</span>
-        <button type="button" class="iw-mini iw-shop-pin${r.pinned ? ' on' : ''}" data-iw-shop-pin="${esc(r.id)}" title="${r.pinned ? 'Закреплено: останется в лавке при «Подобрать заново» и после разборов — можно купить позже. Нажми, чтобы открепить' : 'Закрепить: награда не пропадёт при «Подобрать заново», можно купить позже'}" aria-pressed="${!!r.pinned}">${icon(r.pinned ? 'pin' : 'unpin')}</button>
-        <button type="button" class="iw-buy" data-iw-buy="${esc(r.id)}"${pts < rCost || buyBlock(c, r.kind, buyOne) ? ' disabled' : ''} title="${esc(buyBlock(c, r.kind, buyOne) || (pts < rCost ? 'Не хватает очков' : 'Купить'))}">${icon(currencyIcon(theme))}<span>${rCost}</span></button>
+      <li class="kb-reward kb-rk-${rKind}${pts < rCost || buyBlock(c, r.kind, buyOne) ? ' locked' : ''}${r.pinned ? ' pinned' : ''}">
+        <span class="kb-rw-ico kb-rw-big">${icon(r.icon || 'gift')}</span>
+        <span class="kb-rw-body"><b class="kb-rw-title">${ce(r.title)}</b>${r.forUser ? `<span class="kb-rw-for">для ${esc(personaName || 'тебя')}</span>` : ''}<span class="kb-rw-desc">${ce(r.desc || r.effect || '')}</span>${r.kind === 'buff' ? `<span class="kb-rw-kind">действует ${rTurns} ${plural(rTurns, 'ответ', 'ответа', 'ответов')}</span>` : ''}</span>
+        <button type="button" class="kb-mini kb-shop-pin${r.pinned ? ' on' : ''}" data-kb-shop-pin="${esc(r.id)}" title="${r.pinned ? 'Закреплено: останется в лавке при «Подобрать заново» и после разборов — можно купить позже. Нажми, чтобы открепить' : 'Закрепить: награда не пропадёт при «Подобрать заново», можно купить позже'}" aria-pressed="${!!r.pinned}">${icon(r.pinned ? 'pin' : 'unpin')}</button>
+        <button type="button" class="kb-buy" data-kb-buy="${esc(r.id)}"${pts < rCost || buyBlock(c, r.kind, buyOne) ? ' disabled' : ''} title="${esc(buyBlock(c, r.kind, buyOne) || (pts < rCost ? 'Не хватает очков' : 'Купить'))}">${icon(currencyIcon(theme))}<span>${rCost}</span></button>
       </li>`;
     };
     // купленное уходит с полки: действующее висит листочком, памятная вещь — уже на витрине
@@ -1509,25 +1509,25 @@ export function renderShop(c, theme, key, { shopBusy = false, purse = null, pers
         const list = shop.filter(r => r.kind === g.kind);
         if (!list.length) return '';
         const gift = g.kind === 'collect' && persona
-            ? `<div class="iw-gift-to" role="group" aria-label="Кому купить"><span class="iw-muted">Кому:</span><button type="button" class="iw-gift-opt${forPersona ? '' : ' on'}" data-iw-giftto="owner" aria-pressed="${!forPersona}">${esc(c.name)}</button><button type="button" class="iw-gift-opt${forPersona ? ' on' : ''}" data-iw-giftto="persona" aria-pressed="${forPersona}">${esc(persona.name)}</button></div>`
+            ? `<div class="kb-gift-to" role="group" aria-label="Кому купить"><span class="kb-muted">Кому:</span><button type="button" class="kb-gift-opt${forPersona ? '' : ' on'}" data-kb-giftto="owner" aria-pressed="${!forPersona}">${esc(c.name)}</button><button type="button" class="kb-gift-opt${forPersona ? ' on' : ''}" data-kb-giftto="persona" aria-pressed="${forPersona}">${esc(persona.name)}</button></div>`
             : '';
         return `
-    <div class="iw-rw-group iw-rg-${g.kind}${buyBlock(c, g.kind, buyOne) ? ' iw-rg-wait' : ''}">
-      <div class="iw-rw-cat"><span class="iw-rw-cat-name">${icon(g.icon)}${g.kind === 'gift' ? `Подарок ${esc(personaName ? `для ${personaName}` : 'тебе')}` : g.name}</span><span class="iw-rw-cat-hint">${g.kind === 'gift' ? `${esc(c.name)} ${gw(genderOf(c.g, c.name, c.who), "сам", "сама", "сам")} подарит это в ближайшей сцене — как умеет и как сейчас относится` : (own && g.kind === 'collect' ? `вещи для ${esc(c.name)}, лягут в ${gw(genderOf(c.g, c.name, c.who), 'его', 'её', 'его')} коллекцию` : g.hint)}</span></div>${gift}
-      <ul class="iw-list iw-rewards">${list.map(row).join('')}</ul>
+    <div class="kb-rw-group kb-rg-${g.kind}${buyBlock(c, g.kind, buyOne) ? ' kb-rg-wait' : ''}">
+      <div class="kb-rw-cat"><span class="kb-rw-cat-name">${icon(g.icon)}${g.kind === 'gift' ? `Подарок ${esc(personaName ? `для ${personaName}` : 'тебе')}` : g.name}</span><span class="kb-rw-cat-hint">${g.kind === 'gift' ? `${esc(c.name)} ${gw(genderOf(c.g, c.name, c.who), "сам", "сама", "сам")} подарит это в ближайшей сцене — как умеет и как сейчас относится` : (own && g.kind === 'collect' ? `вещи для ${esc(c.name)}, лягут в ${gw(genderOf(c.g, c.name, c.who), 'его', 'её', 'его')} коллекцию` : g.hint)}</span></div>${gift}
+      <ul class="kb-list kb-rewards">${list.map(row).join('')}</ul>
     </div>`;
     }).join('');
     // лавку ещё ни разу не подбирали — кнопка «наполнить» на языке темы; уже подбирали — «Подобрать заново»
     const shopMade = (c.shop || []).length > 0;
     const firstLabel = SHOP_FIRST[theme] || 'Подобрать награды';
     return `
-<button type="button" class="iw-back" data-iw-view="${own ? 'me' : 'main'}:${esc(key)}">${icon('back')}<span>к дневнику</span></button>
-<section class="iw-block iw-b-shop">
-  ${blockHead('rewards', esc(L.shop), `<span class="iw-points" title="${Number(pts || 0).toLocaleString('ru-RU')}"><span class="iw-cheat-coin" data-iw-cheat="1">${icon(currencyIcon(theme))}</span><b>${shortPoints(pts)}</b></span>`)}
-  <div class="iw-muted">${own ? `Памятные вещи для ${esc(c.name)}: покупаются за общие монеты чата и встают на витрину.` : `Очки: желание +10, этап мечты +25, мечта целиком +100. Награды подобраны под персонажа: ${esc(c.name)}.`}</div>
-  <div class="iw-shop-top"><button type="button" class="iw-btn${shopBusy ? ' busy' : ''}" data-iw-shop="regen"${shopBusy ? ' disabled' : ''}>${icon(shopBusy ? 'rotate' : 'dice')}<span>${shopMade ? 'Подобрать заново' : esc(firstLabel)}</span></button></div>
+<button type="button" class="kb-back" data-kb-view="${own ? 'me' : 'main'}:${esc(key)}">${icon('back')}<span>к дневнику</span></button>
+<section class="kb-block kb-b-shop">
+  ${blockHead('rewards', esc(L.shop), `<span class="kb-points" title="${Number(pts || 0).toLocaleString('ru-RU')}"><span class="kb-cheat-coin" data-kb-cheat="1">${icon(currencyIcon(theme))}</span><b>${shortPoints(pts)}</b></span>`)}
+  <div class="kb-muted">${own ? `Памятные вещи для ${esc(c.name)}: покупаются за общие монеты чата и встают на витрину.` : `Очки: желание +10, этап мечты +25, мечта целиком +100. Награды подобраны под персонажа: ${esc(c.name)}.`}</div>
+  <div class="kb-shop-top"><button type="button" class="kb-btn${shopBusy ? ' busy' : ''}" data-kb-shop="regen"${shopBusy ? ' disabled' : ''}>${icon(shopBusy ? 'rotate' : 'dice')}<span>${shopMade ? 'Подобрать заново' : esc(firstLabel)}</span></button></div>
   ${buffNotes(c, key)}
-  ${groups || (shopMade ? '<div class="iw-empty">Всё уже куплено. Нажми «Подобрать заново» — появятся новые награды.</div>' : `<div class="iw-empty">Наград пока нет — нажми «${esc(firstLabel)}».</div>`)}
+  ${groups || (shopMade ? '<div class="kb-empty">Всё уже куплено. Нажми «Подобрать заново» — появятся новые награды.</div>' : `<div class="kb-empty">Наград пока нет — нажми «${esc(firstLabel)}».</div>`)}
 </section>`;
 }
 
@@ -1544,14 +1544,14 @@ const TIER_STARS = { bronze: 1, silver: 2, gold: 3 };
 export function achIcon(name) {
     const sims = simsPict(name || 'trophy');
     if (sims) return sims;
-    return ACH_FACES.includes(name) ? faceIcon(name, 'iw-ach-face') : pictIcon(name || 'trophy');
+    return ACH_FACES.includes(name) ? faceIcon(name, 'kb-ach-face') : pictIcon(name || 'trophy');
 }
 // «Симулятор жизни»: значки достижений и вещей — из пака иконок игры
 const SIMS_PICT = new Set(['trophy', 'star', 'crown', 'heart', 'lips', 'flower', 'gift', 'ribbon', 'cake', 'cup', 'potion', 'shield', 'flame', 'key', 'lock', 'ghost', 'eye', 'letter', 'scroll', 'book', 'feather', 'note', 'dice', 'coin', 'gem', 'sun', 'moon', 'clock', 'chat', 'users', 'sparkle', 'alert', 'trash']);
 function simsPict(name) {
     if (REL_THEME !== 'sims') return '';
     const file = SIMS_PICT.has(name) ? `a-${name}` : (ACH_FACES.includes(name) ? `e-${name}` : '');
-    return file ? `<span class="iw-si-pict" style="--si:url('icons/sims/${file}.webp')" aria-hidden="true"></span>` : '';
+    return file ? `<span class="kb-si-pict" style="--si:url('icons/sims/${file}.webp')" aria-hidden="true"></span>` : '';
 }
 // Витрина: два сворачиваемых раздела — достижения (внутри по золоту, серебру, бронзе) и памятные вещи.
 // Что открыто, а что свёрнуто — запоминается. Памятные вещи могут быть нарисованы моделью (настройка «Рисовать…»).
@@ -1562,7 +1562,7 @@ function drawBtn(x, art, artBusy) {
     const id = `${x.key}:${x.pending ? 'b' + x.bi : x.i}`;
     const busyHere = artBusy === id;
     const label = busyHere ? 'рисую…' : (x.art ? 'перерисовать' : 'нарисовать');
-    return `<button type="button" class="iw-case-draw${busyHere ? ' iw-spin' : ''}" data-iw-art="${esc(id)}"${artBusy ? ' disabled' : ''} title="${x.art ? 'Перерисовать картинку' : 'Нарисовать картинку по смыслу вещи и истории'}">${icon('feather')}<span>${label}</span></button>`;
+    return `<button type="button" class="kb-case-draw${busyHere ? ' kb-spin' : ''}" data-kb-art="${esc(id)}"${artBusy ? ' disabled' : ''} title="${x.art ? 'Перерисовать картинку' : 'Нарисовать картинку по смыслу вещи и истории'}">${icon('feather')}<span>${label}</span></button>`;
 }
 function renderShowcase({ state, theme, got = [], sel = '', fold = {}, art = true, artBusy = '', view = 'list' }) {
     const all = collectionOf(state);
@@ -1577,15 +1577,15 @@ function renderShowcase({ state, theme, got = [], sel = '', fold = {}, art = tru
     const list = (Array.isArray(got) ? got : []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
     const stars = (t, word = true) => {
         const tier = t === 'gold' || t === 'silver' || t === 'bronze' ? t : 'bronze';
-        return `<span class="iw-case-stars iw-tier-${tier}" title="${esc(TIER_NAMES_RU[tier] || '')}">${Array.from({ length: TIER_STARS[tier] || 1 }, () => icon('star')).join('')}${word ? `<em>${esc(TIER_NAMES_RU[tier] || '')}</em>` : ''}</span>`;
+        return `<span class="kb-case-stars kb-tier-${tier}" title="${esc(TIER_NAMES_RU[tier] || '')}">${Array.from({ length: TIER_STARS[tier] || 1 }, () => icon('star')).join('')}${word ? `<em>${esc(TIER_NAMES_RU[tier] || '')}</em>` : ''}</span>`;
     };
-    const kindTag = a => (a.kind && Object.hasOwn(ACH_KINDS, a.kind) ? `<span class="iw-ach-kind iw-ach-${esc(a.kind)}">${esc(ACH_KINDS[a.kind])}</span>` : '');
+    const kindTag = a => (a.kind && Object.hasOwn(ACH_KINDS, a.kind) ? `<span class="kb-ach-kind kb-ach-${esc(a.kind)}">${esc(ACH_KINDS[a.kind])}</span>` : '');
     const safeArt = x => (art && x && x.art ? cleanArt(x.art, x.key || 'art') : '');
     const pic = x => {
         const svg = safeArt(x);
-        return svg ? `<span class="iw-case-art" aria-hidden="true">${svg}</span>` : `<span class="iw-case-ico">${simsPict(x.icon || 'gift') || pictIcon(x.icon || 'gift')}</span>`;
+        return svg ? `<span class="kb-case-art" aria-hidden="true">${svg}</span>` : `<span class="kb-case-ico">${simsPict(x.icon || 'gift') || pictIcon(x.icon || 'gift')}</span>`;
     };
-    const achDel = a => `<button type="button" class="iw-mini iw-case-x" data-iw-achdel="${esc(a.id)}" title="Убрать с витрины" aria-label="Убрать с витрины">${icon('x')}</button>`;
+    const achDel = a => `<button type="button" class="kb-mini kb-case-x" data-kb-achdel="${esc(a.id)}" title="Убрать с витрины" aria-label="Убрать с витрины">${icon('x')}</button>`;
     const achMeta = a => `${a.scene ? `<span>${esc(a.scene)}</span>` : ''}${a.mes !== undefined ? `<span>сообщение #${esc(a.mes)}</span>` : ''}`;
     const owner = x => (x.pending ? `${esc(x.owner)} подарит в ближайшей сцене` : (x.gift ? `подарок · ${esc(x.desc && /^Подарок от ([^:]+)/.test(x.desc) ? x.desc.match(/^Подарок от ([^:]+)/)[1] : x.owner)}` : `в коллекции: ${esc(x.owner)}`));
     const itemDesc = x => (x.gift && x.desc ? x.desc.replace(/^Подарок от [^:]+:?\s*/, '') : x.desc);
@@ -1593,82 +1593,82 @@ function renderShowcase({ state, theme, got = [], sel = '', fold = {}, art = tru
     const achRow = a => {
         const tier = a.tier === 'gold' || a.tier === 'silver' || a.tier === 'bronze' ? a.tier : 'bronze';
         return `
-      <li class="iw-reward iw-case-row iw-case-ach iw-tier-${tier}${sel === `a:${a.id}` ? ' on' : ''}">
-        <span class="iw-case-ico">${achIcon(a.icon)}</span>
-        <span class="iw-rw-body"><span class="iw-case-titleline"><b class="iw-rw-title">${ce(a.title)}</b>${kindTag(a)}</span>${a.desc ? `<span class="iw-rw-desc">${ce(a.desc)}</span>` : ''}<span class="iw-rw-kind">${stars(tier)}${achMeta(a)}</span></span>
+      <li class="kb-reward kb-case-row kb-case-ach kb-tier-${tier}${sel === `a:${a.id}` ? ' on' : ''}">
+        <span class="kb-case-ico">${achIcon(a.icon)}</span>
+        <span class="kb-rw-body"><span class="kb-case-titleline"><b class="kb-rw-title">${ce(a.title)}</b>${kindTag(a)}</span>${a.desc ? `<span class="kb-rw-desc">${ce(a.desc)}</span>` : ''}<span class="kb-rw-kind">${stars(tier)}${achMeta(a)}</span></span>
         ${achDel(a)}
       </li>`;
     };
     const itemRow = (x, cls) => `
-      <li class="iw-reward ${cls} iw-case-row${safeArt(x) ? ' iw-has-art' : ''}${x.pending ? ' iw-case-pending' : ''}">
+      <li class="kb-reward ${cls} kb-case-row${safeArt(x) ? ' kb-has-art' : ''}${x.pending ? ' kb-case-pending' : ''}">
         ${pic(x)}
-        <span class="iw-rw-body"><b class="iw-rw-title">${ce(x.title)}</b>${itemDesc(x) ? `<span class="iw-rw-desc">${ce(itemDesc(x))}</span>` : ''}<span class="iw-rw-kind">${owner(x)}</span>${drawBtn(x, art, artBusy)}</span>
+        <span class="kb-rw-body"><b class="kb-rw-title">${ce(x.title)}</b>${itemDesc(x) ? `<span class="kb-rw-desc">${ce(itemDesc(x))}</span>` : ''}<span class="kb-rw-kind">${owner(x)}</span>${drawBtn(x, art, artBusy)}</span>
       </li>`;
     // сеткой: значок, название и ранг; нажала — плитка раскрывается во всю строку
     const achTile = a => {
         const tier = a.tier === 'gold' || a.tier === 'silver' || a.tier === 'bronze' ? a.tier : 'bronze';
         return `
-      <li class="iw-case-cell iw-case-ach iw-tier-${tier}"><details class="iw-case-tile" data-iw-tile="a:${esc(a.id)}"${sel === `a:${a.id}` ? ' open' : ''}>
-        <summary class="iw-case-tile-sum"><span class="iw-case-ico">${achIcon(a.icon)}</span><span class="iw-case-tile-name">${ce(a.title)}</span>${stars(tier, false)}</summary>
-        <div class="iw-case-tile-more"><div class="iw-case-tile-tags">${stars(tier)}${kindTag(a)}</div>${a.desc ? `<p class="iw-case-tile-desc">${ce(a.desc)}</p>` : ''}<div class="iw-case-tile-meta">${achMeta(a)}${achDel(a)}</div></div>
+      <li class="kb-case-cell kb-case-ach kb-tier-${tier}"><details class="kb-case-tile" data-kb-tile="a:${esc(a.id)}"${sel === `a:${a.id}` ? ' open' : ''}>
+        <summary class="kb-case-tile-sum"><span class="kb-case-ico">${achIcon(a.icon)}</span><span class="kb-case-tile-name">${ce(a.title)}</span>${stars(tier, false)}</summary>
+        <div class="kb-case-tile-more"><div class="kb-case-tile-tags">${stars(tier)}${kindTag(a)}</div>${a.desc ? `<p class="kb-case-tile-desc">${ce(a.desc)}</p>` : ''}<div class="kb-case-tile-meta">${achMeta(a)}${achDel(a)}</div></div>
       </details></li>`;
     };
     const itemTile = (x, cls) => `
-      <li class="iw-case-cell ${cls}${x.pending ? ' iw-case-pending' : ''}"><details class="iw-case-tile" data-iw-tile="i:${esc(x.key)}:${x.i ?? 'p'}:${esc(x.title)}"${sel === `i:${x.key}:${x.i ?? 'p'}:${x.title}` ? ' open' : ''}>
-        <summary class="iw-case-tile-sum">${pic(x)}<span class="iw-case-tile-name">${ce(x.title)}</span></summary>
-        <div class="iw-case-tile-more">${itemDesc(x) ? `<p class="iw-case-tile-desc">${ce(itemDesc(x))}</p>` : ''}<div class="iw-case-tile-meta"><span>${owner(x)}</span></div>${drawBtn(x, art, artBusy)}</div>
+      <li class="kb-case-cell ${cls}${x.pending ? ' kb-case-pending' : ''}"><details class="kb-case-tile" data-kb-tile="i:${esc(x.key)}:${x.i ?? 'p'}:${esc(x.title)}"${sel === `i:${x.key}:${x.i ?? 'p'}:${x.title}` ? ' open' : ''}>
+        <summary class="kb-case-tile-sum">${pic(x)}<span class="kb-case-tile-name">${ce(x.title)}</span></summary>
+        <div class="kb-case-tile-more">${itemDesc(x) ? `<p class="kb-case-tile-desc">${ce(itemDesc(x))}</p>` : ''}<div class="kb-case-tile-meta"><span>${owner(x)}</span></div>${drawBtn(x, art, artBusy)}</div>
       </details></li>`;
     // карточками по две в ряд: крупная картинка сверху, под ней всё о вещи
     const achCard = a => {
         const tier = a.tier === 'gold' || a.tier === 'silver' || a.tier === 'bronze' ? a.tier : 'bronze';
         return `
-      <li class="iw-case-card iw-case-ach iw-tier-${tier}">
-        <span class="iw-case-card-pic">${achIcon(a.icon)}</span>
-        <span class="iw-case-card-body"><b class="iw-rw-title">${ce(a.title)}</b>${stars(tier)}${kindTag(a)}${a.desc ? `<span class="iw-rw-desc">${ce(a.desc)}</span>` : ''}<span class="iw-case-card-meta">${achMeta(a)}</span></span>
+      <li class="kb-case-card kb-case-ach kb-tier-${tier}">
+        <span class="kb-case-card-pic">${achIcon(a.icon)}</span>
+        <span class="kb-case-card-body"><b class="kb-rw-title">${ce(a.title)}</b>${stars(tier)}${kindTag(a)}${a.desc ? `<span class="kb-rw-desc">${ce(a.desc)}</span>` : ''}<span class="kb-case-card-meta">${achMeta(a)}</span></span>
         ${achDel(a)}
       </li>`;
     };
     const itemCard = (x, cls) => {
         const svg = safeArt(x);
         return `
-      <li class="iw-case-card ${cls}${svg ? ' iw-has-art' : ''}${x.pending ? ' iw-case-pending' : ''}">
-        <span class="iw-case-card-pic">${svg ? `<span class="iw-case-art" aria-hidden="true">${svg}</span>` : (simsPict(x.icon || 'gift') || pictIcon(x.icon || 'gift'))}</span>
-        <span class="iw-case-card-body"><b class="iw-rw-title">${ce(x.title)}</b>${itemDesc(x) ? `<span class="iw-rw-desc">${ce(itemDesc(x))}</span>` : ''}<span class="iw-rw-kind">${owner(x)}</span>${drawBtn(x, art, artBusy)}</span>
+      <li class="kb-case-card ${cls}${svg ? ' kb-has-art' : ''}${x.pending ? ' kb-case-pending' : ''}">
+        <span class="kb-case-card-pic">${svg ? `<span class="kb-case-art" aria-hidden="true">${svg}</span>` : (simsPict(x.icon || 'gift') || pictIcon(x.icon || 'gift'))}</span>
+        <span class="kb-case-card-body"><b class="kb-rw-title">${ce(x.title)}</b>${itemDesc(x) ? `<span class="kb-rw-desc">${ce(itemDesc(x))}</span>` : ''}<span class="kb-rw-kind">${owner(x)}</span>${drawBtn(x, art, artBusy)}</span>
       </li>`;
     };
-    const ul = (rows, f, cls = '') => `<ul class="iw-list iw-rewards${grid ? ' iw-case-grid' : ''}" lang="ru">${rows.map(x => f(x, cls)).join('')}</ul>`;
+    const ul = (rows, f, cls = '') => `<ul class="kb-list kb-rewards${grid ? ' kb-case-grid' : ''}" lang="ru">${rows.map(x => f(x, cls)).join('')}</ul>`;
     const tiers = ['gold', 'silver', 'bronze'].map(tier => {
         const rows = list.filter(a => (a.tier || 'bronze') === tier);
         if (!rows.length) return '';
         return `
-    <details class="iw-case-tier iw-tier-${tier}" data-iw-case="${tier}"${isOpen(tier) ? ' open' : ''}>
-      <summary class="iw-case-tier-head">${stars(tier)}<span class="iw-case-n">${rows.length}</span><span class="iw-case-pm" aria-hidden="true">${icon('plus')}${icon('minus')}</span></summary>
+    <details class="kb-case-tier kb-tier-${tier}" data-kb-case="${tier}"${isOpen(tier) ? ' open' : ''}>
+      <summary class="kb-case-tier-head">${stars(tier)}<span class="kb-case-n">${rows.length}</span><span class="kb-case-pm" aria-hidden="true">${icon('plus')}${icon('minus')}</span></summary>
       ${ul(rows, grid ? achTile : achRow)}
     </details>`;
     }).join('');
     const sec = (k, cls, ico, name, hint, body) => `
-  <details class="iw-rw-group iw-case-sec ${cls}" data-iw-case="${k}"${isOpen(k) ? ' open' : ''}>
-    <summary class="iw-rw-cat"><span class="iw-rw-cat-name">${icon(ico)}${name}</span><span class="iw-rw-cat-hint">${hint}</span><span class="iw-case-pm" aria-hidden="true">${icon('plus')}${icon('minus')}</span></summary>
+  <details class="kb-rw-group kb-case-sec ${cls}" data-kb-case="${k}"${isOpen(k) ? ' open' : ''}>
+    <summary class="kb-rw-cat"><span class="kb-rw-cat-name">${icon(ico)}${name}</span><span class="kb-rw-cat-hint">${hint}</span><span class="kb-case-pm" aria-hidden="true">${icon('plus')}${icon('minus')}</span></summary>
     ${body}
   </details>`;
     // «Нарисовать все сразу» — у своей полки: памятные вещи и подарки рисуются отдельно
-    const drawAll = (which, rows) => (art && rows.length ? `<div class="iw-case-sectools"><button type="button" class="iw-case-vbtn iw-case-drawall" data-iw-art-all="${which}"${artBusy || !rows.some(x => !x.art) ? ' disabled' : ''} title="${rows.some(x => !x.art) ? `Нарисовать ${which === 'gifts' ? 'подарки' : 'памятные вещи'} без картинки: ${rows.filter(x => !x.art).length}. Уже нарисованные не трогаются — перерисовать можно кнопкой у самой вещи` : 'Всё уже нарисовано. Перерисовать можно кнопкой у самой вещи'}">${icon('feather')}<span>${artBusy ? 'рисую…' : 'Нарисовать все сразу'}</span></button></div>` : '');
-    const doodles = '<div class="iw-cal-doodles iw-case-doodles" aria-hidden="true"><i class="iw-dd iw-dd-a"></i><i class="iw-dd iw-dd-b"></i><i class="iw-dd iw-dd-c"></i></div>';
-    const toolbar = `<div class="iw-case-bar">
-    <div class="iw-case-views" role="group" aria-label="Как показывать витрину">
-      <button type="button" class="iw-case-vbtn${grid ? '' : ' on'}" data-iw-caseview="list" aria-pressed="${!grid}" title="Столбиком: всё сразу подробно">${icon('list')}<span>Столбиком</span></button>
-      <button type="button" class="iw-case-vbtn${grid ? ' on' : ''}" data-iw-caseview="grid" aria-pressed="${grid}" title="Сеткой: значки с названиями; нажми, чтобы раскрыть">${icon('grid')}<span>Сеткой</span></button>
+    const drawAll = (which, rows) => (art && rows.length ? `<div class="kb-case-sectools"><button type="button" class="kb-case-vbtn kb-case-drawall" data-kb-art-all="${which}"${artBusy || !rows.some(x => !x.art) ? ' disabled' : ''} title="${rows.some(x => !x.art) ? `Нарисовать ${which === 'gifts' ? 'подарки' : 'памятные вещи'} без картинки: ${rows.filter(x => !x.art).length}. Уже нарисованные не трогаются — перерисовать можно кнопкой у самой вещи` : 'Всё уже нарисовано. Перерисовать можно кнопкой у самой вещи'}">${icon('feather')}<span>${artBusy ? 'рисую…' : 'Нарисовать все сразу'}</span></button></div>` : '');
+    const doodles = '<div class="kb-cal-doodles kb-case-doodles" aria-hidden="true"><i class="kb-dd kb-dd-a"></i><i class="kb-dd kb-dd-b"></i><i class="kb-dd kb-dd-c"></i></div>';
+    const toolbar = `<div class="kb-case-bar">
+    <div class="kb-case-views" role="group" aria-label="Как показывать витрину">
+      <button type="button" class="kb-case-vbtn${grid ? '' : ' on'}" data-kb-caseview="list" aria-pressed="${!grid}" title="Столбиком: всё сразу подробно">${icon('list')}<span>Столбиком</span></button>
+      <button type="button" class="kb-case-vbtn${grid ? ' on' : ''}" data-kb-caseview="grid" aria-pressed="${grid}" title="Сеткой: значки с названиями; нажми, чтобы раскрыть">${icon('grid')}<span>Сеткой</span></button>
     </div>
   </div>`;
     return `
-<button type="button" class="iw-back" data-iw-view="back">${icon('back')}<span>к дневнику</span></button>
-<section class="iw-block iw-b-shop iw-b-showcase${grid ? ' iw-case-gridview' : ''}${cards ? ' iw-case-cardview' : ''}">
-  ${blockHead('rewards', 'Витрина', `<span class="iw-points iw-case-count" title="Достижений: ${list.length}">${icon('trophy')}<b>${list.length}</b></span>`)}
-  <div class="iw-muted">Памятные вещи, подарки и достижения истории. Достижения появляются сами, когда случается что-то по-настоящему важное.</div>
+<button type="button" class="kb-back" data-kb-view="back">${icon('back')}<span>к дневнику</span></button>
+<section class="kb-block kb-b-shop kb-b-showcase${grid ? ' kb-case-gridview' : ''}${cards ? ' kb-case-cardview' : ''}">
+  ${blockHead('rewards', 'Витрина', `<span class="kb-points kb-case-count" title="Достижений: ${list.length}">${icon('trophy')}<b>${list.length}</b></span>`)}
+  <div class="kb-muted">Памятные вещи, подарки и достижения истории. Достижения появляются сами, когда случается что-то по-настоящему важное.</div>
   ${toolbar}
-  ${sec('ach', 'iw-rg-ach', 'trophy', 'Достижения', list.length ? `получено: ${list.length}` : 'появятся по ходу истории', list.length ? tiers : '<p class="iw-case-empty-text">Пока пусто. Признание, спасение, предательство, большая победа — и здесь появится первая запись.</p>')}
-  ${sec('items', 'iw-rg-collect', 'gem', 'Памятные вещи', items.length ? `${items.length} ${plural(items.length, 'вещь', 'вещи', 'вещей')}` : 'покупаются в лавке «в коллекцию»', items.length ? drawAll('items', items) + ul(items, grid ? itemTile : itemRow, 'iw-rk-collect') : '<p class="iw-case-empty-text">Пока пусто. Загляни в лавку — там есть вещицы «в коллекцию».</p>')}
-  ${sec('gifts', 'iw-rg-gift', 'gift', 'Подарки', gifts.length ? `${gifts.length} ${plural(gifts.length, 'подарок', 'подарка', 'подарков')}` : 'покупаются в лавке персонажа «в подарок»', gifts.length ? drawAll('gifts', gifts) + ul(gifts, grid ? itemTile : itemRow, 'iw-rk-gift') : '<p class="iw-case-empty-text">Пока пусто. В лавке персонажа можно купить подарок — он вручит его сам, и подарок ляжет сюда.</p>')}
+  ${sec('ach', 'kb-rg-ach', 'trophy', 'Достижения', list.length ? `получено: ${list.length}` : 'появятся по ходу истории', list.length ? tiers : '<p class="kb-case-empty-text">Пока пусто. Признание, спасение, предательство, большая победа — и здесь появится первая запись.</p>')}
+  ${sec('items', 'kb-rg-collect', 'gem', 'Памятные вещи', items.length ? `${items.length} ${plural(items.length, 'вещь', 'вещи', 'вещей')}` : 'покупаются в лавке «в коллекцию»', items.length ? drawAll('items', items) + ul(items, grid ? itemTile : itemRow, 'kb-rk-collect') : '<p class="kb-case-empty-text">Пока пусто. Загляни в лавку — там есть вещицы «в коллекцию».</p>')}
+  ${sec('gifts', 'kb-rg-gift', 'gift', 'Подарки', gifts.length ? `${gifts.length} ${plural(gifts.length, 'подарок', 'подарка', 'подарков')}` : 'покупаются в лавке персонажа «в подарок»', gifts.length ? drawAll('gifts', gifts) + ul(gifts, grid ? itemTile : itemRow, 'kb-rk-gift') : '<p class="kb-case-empty-text">Пока пусто. В лавке персонажа можно купить подарок — он вручит его сам, и подарок ляжет сюда.</p>')}
   ${doodles}
 </section>`;
 }
@@ -1691,8 +1691,8 @@ export function orderOfBlocks(custom) {
     return out;
 }
 export function layoutBlocks(blocks, collapsed = {}) {
-    const items = blocks.filter(Boolean).map(h => ({ h, k: (h.match(/class="iw-block iw-b-([a-z]+)/) || [])[1] || '' }));
-    const mark = (x, cls) => (cls ? x.h.replace(/class="iw-block iw-b-([a-z]+)(?=[" ])/, m => `${m}${cls}`) : x.h);
+    const items = blocks.filter(Boolean).map(h => ({ h, k: (h.match(/class="kb-block kb-b-([a-z]+)/) || [])[1] || '' }));
+    const mark = (x, cls) => (cls ? x.h.replace(/class="kb-block kb-b-([a-z]+)(?=[" ])/, m => `${m}${cls}`) : x.h);
     const out = [];
     let run = [];
     // блоки держат своё место: пару составляют соседи в одном состоянии (оба открыты или оба свёрнуты),
@@ -1700,12 +1700,12 @@ export function layoutBlocks(blocks, collapsed = {}) {
     const flush = () => {
         for (let i = 0; i < run.length;) {
             const a = run[i], b = run[i + 1];
-            const fa = collapsed[a.k] ? ' iw-collapsed' : '';
+            const fa = collapsed[a.k] ? ' kb-collapsed' : '';
             if (b && !!collapsed[a.k] === !!collapsed[b.k]) {
                 out.push(mark(a, fa), mark(b, fa));
                 i += 2;
             } else {
-                out.push(mark(a, `${fa} iw-solo`));
+                out.push(mark(a, `${fa} kb-solo`));
                 i += 1;
             }
         }
@@ -1714,7 +1714,7 @@ export function layoutBlocks(blocks, collapsed = {}) {
     for (const x of items) {
         if (NARROW_BLOCKS.has(x.k)) { run.push(x); continue; }
         flush();
-        out.push(mark(x, collapsed[x.k] ? ' iw-collapsed iw-solo' : ''));
+        out.push(mark(x, collapsed[x.k] ? ' kb-collapsed kb-solo' : ''));
     }
     flush();
     return out.join('');
@@ -1751,7 +1751,7 @@ function vkSong(c) {
 function vkStatus(c) {
     if (REL_THEME !== 'vk' || !c) return '';
     const [who, title] = vkSong(c);
-    return `<div class="iw-vk-status" title="Статус: сейчас играет. Меняется после каждого разбора дневника"><span class="iw-vk-status-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"><path d="M9 17.5a3 3 0 1 1-2-2.83V5.6c0-.7.46-1.3 1.13-1.48l9-2.4A1.5 1.5 0 0 1 19 3.17v11.83a3 3 0 1 1-2-2.83V6.9l-8 2.13z"/></svg></span><span class="iw-vk-status-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="iw-vk-status-txt"><b>${esc(who)}</b> — ${esc(title)}</span><button type="button" class="iw-vk-status-x" data-iw-vkmusic="hide" title="Скрыть песню. Вернуть — в настройках оформления" aria-label="Скрыть песню">${icon('x')}</button></div>`;
+    return `<div class="kb-vk-status" title="Статус: сейчас играет. Меняется после каждого разбора дневника"><span class="kb-vk-status-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"><path d="M9 17.5a3 3 0 1 1-2-2.83V5.6c0-.7.46-1.3 1.13-1.48l9-2.4A1.5 1.5 0 0 1 19 3.17v11.83a3 3 0 1 1-2-2.83V6.9l-8 2.13z"/></svg></span><span class="kb-vk-status-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="kb-vk-status-txt"><b>${esc(who)}</b> — ${esc(title)}</span><button type="button" class="kb-vk-status-x" data-kb-vkmusic="hide" title="Скрыть песню. Вернуть — в настройках оформления" aria-label="Скрыть песню">${icon('x')}</button></div>`;
 }
 
 export function renderCharacter(c, modules, theme, opts = {}) {
@@ -1783,11 +1783,11 @@ export function renderCharacter(c, modules, theme, opts = {}) {
         if (opts.memes && !opts.npc) blocks.push(renderMemes(opts.memes, L));
         // порядок блоков: свой (перетащила игрок) или обычный; хроника — в самом низу
         const order = orderOfBlocks(opts.blockOrder);
-        const kindOf = h => (String(h || '').match(/class="iw-block iw-b-([a-z]+)/) || [])[1] || '';
+        const kindOf = h => (String(h || '').match(/class="kb-block kb-b-([a-z]+)/) || [])[1] || '';
         blocks.sort((a, b) => order.indexOf(kindOf(a)) - order.indexOf(kindOf(b)));
         const collapsed = FOLD.collapsed;
         FOLD = { collapsed: {} };
-        return `${opts.key ? buffNotes(c, opts.key) : ''}<div class="iw-grid">${layoutBlocks(blocks, collapsed)}</div>`;
+        return `${opts.key ? buffNotes(c, opts.key) : ''}<div class="kb-grid">${layoutBlocks(blocks, collapsed)}</div>`;
     } finally {
         SPOILERS = prevSpoilers;
     }
@@ -1800,12 +1800,12 @@ function npcTile({ tag = 'button', cls = '', attrs = '', title = '', x = '', fac
     const noteTitle = hideWhoTitle ? 'Спойлер — нажми на стикер, чтобы отодрать' : fullWho;
     const noteBody = whoHtml || (fullWho ? ce(fullWho) : '&nbsp;');
     return `
-      <${tag}${tag === 'button' ? ' type="button"' : ''} class="iw-npc ${cls}" ${attrs} title="${esc(title)}">
-        ${x}<span class="iw-npc-face-wrap">${face}</span>
-        <span class="iw-npc-body">
-          <span class="iw-npc-top"><span class="iw-npc-name" title="${esc(name)}">${esc(name)}</span>${born || ''}</span>
-          <span class="iw-npc-mood${moodMark ? ' iw-npc-mark' : ''}">${mood ? (moodMark ? ce(mood) : `<span class="iw-hl iw-hl-main">${ce(mood)}</span>`) : '&nbsp;'}</span>
-          <span class="iw-npc-note${fullWho ? '' : ' empty'}" title="${esc(noteTitle)}">${noteBody}</span>
+      <${tag}${tag === 'button' ? ' type="button"' : ''} class="kb-npc ${cls}" ${attrs} title="${esc(title)}">
+        ${x}<span class="kb-npc-face-wrap">${face}</span>
+        <span class="kb-npc-body">
+          <span class="kb-npc-top"><span class="kb-npc-name" title="${esc(name)}">${esc(name)}</span>${born || ''}</span>
+          <span class="kb-npc-mood${moodMark ? ' kb-npc-mark' : ''}">${mood ? (moodMark ? ce(mood) : `<span class="kb-hl kb-hl-main">${ce(mood)}</span>`) : '&nbsp;'}</span>
+          <span class="kb-npc-note${fullWho ? '' : ' empty'}" title="${esc(noteTitle)}">${noteBody}</span>
           ${action}
         </span>
       </${tag}>`;
@@ -1829,13 +1829,13 @@ export function renderNpcList({ state, npcKeys, roster, rosterBusy, avatarFor, s
         const who = (entry && entry.who) || c.who || '';
         const dead = isDead(c, entry);
         if (isHearsay(c)) {
-            const deadMark = dead ? '<span class="iw-dead-mark" aria-hidden="true"></span>' : '';
+            const deadMark = dead ? '<span class="kb-dead-mark" aria-hidden="true"></span>' : '';
             const g = genderOf(c.g && c.g !== 'n' ? c.g : (entry && entry.g), c.name, c.who || '');
             const whoH = c.who || ''; // только то, что знает персона, а не лорбук
             heardCards.push(npcTile({
-                cls: `met iw-npc-heard${dead ? ' iw-dead' : ''}`, attrs: `data-iw-view="npc:${esc(key)}"`,
+                cls: `met kb-npc-heard${dead ? ' kb-dead' : ''}`, attrs: `data-kb-view="npc:${esc(key)}"`,
                 title: dead ? `${c.name}: нет в живых` : `${personaName || 'Твой герой'} знает ${gw(g, 'его', 'её', 'его')} только понаслышке`,
-                x: `${deadMark}<span class="iw-npc-x" data-iw-npcx="${esc(key)}" role="button" tabindex="0" title="Убрать из НПС" aria-label="Убрать ${esc(c.name)} из НПС">${icon('x')}</span>`,
+                x: `${deadMark}<span class="kb-npc-x" data-kb-npcx="${esc(key)}" role="button" tabindex="0" title="Убрать из НПС" aria-label="Убрать ${esc(c.name)} из НПС">${icon('x')}</span>`,
                 face: npcBadge(badgeInfo(c, entry)), name: c.name, mood: dead ? 'нет в живых' : 'понаслышке', moodMark: true, who: whoH,
             }));
             continue;
@@ -1843,12 +1843,12 @@ export function renderNpcList({ state, npcKeys, roster, rosterBusy, avatarFor, s
         const sid = spoilerId('npc_who', c.name);
         const hidden = isSpoilerHidden(sid);
         const hideDead = dead && hidden;
-        const deadMark = dead && !hideDead ? '<span class="iw-dead-mark" aria-hidden="true"></span>' : '';
+        const deadMark = dead && !hideDead ? '<span class="kb-dead-mark" aria-hidden="true"></span>' : '';
         const whoHtml = who && SPOILERS.on ? spoilerWrap(sid, ce(who), { compact: true, inline: true }) : '';
         cards.push(npcTile({
-            cls: `met${dead && !hideDead ? ' iw-dead' : ''}`, attrs: `data-iw-view="npc:${esc(key)}"`,
+            cls: `met${dead && !hideDead ? ' kb-dead' : ''}`, attrs: `data-kb-view="npc:${esc(key)}"`,
             title: hideDead ? `Открыть: ${c.name}` : (dead ? `${c.name}: нет в живых` : `Открыть: ${c.name}`),
-            x: `${deadMark}<span class="iw-npc-x" data-iw-npcx="${esc(key)}" role="button" tabindex="0" title="Убрать из НПС" aria-label="Убрать ${esc(c.name)} из НПС">${icon('x')}</span>`,
+            x: `${deadMark}<span class="kb-npc-x" data-kb-npcx="${esc(key)}" role="button" tabindex="0" title="Убрать из НПС" aria-label="Убрать ${esc(c.name)} из НПС">${icon('x')}</span>`,
             face: `${npcBadge(badgeInfo(c, entry))}${dead && !hideDead ? '' : faceBadge(c, true)}`, name: c.name,
             mood: hideDead ? 'статус скрыт' : (dead ? 'нет в живых' : (c.mood || '')), moodMark: dead, who, whoHtml, hideWhoTitle: hidden,
             born: (!dead || hideDead) && (c.born || c.ageAt || c.ageSaid) ? tabBorn(c, clock, key) : '',
@@ -1866,10 +1866,10 @@ export function renderNpcList({ state, npcKeys, roster, rosterBusy, avatarFor, s
         const whoHtml = e.who && SPOILERS.on ? spoilerWrap(sid, ce(e.who), { compact: true, inline: true }) : '';
         cards.push(npcTile({
             tag: 'div', cls: `seen${e.checked ? ' checked' : ''}`, title: tip,
-            x: `<span class="iw-npc-x" data-iw-npcx="${esc(e.name)}" role="button" tabindex="0" title="Убрать из НПС" aria-label="Убрать ${esc(e.name)} из НПС">${icon('x')}</span>`,
+            x: `<span class="kb-npc-x" data-kb-npcx="${esc(e.name)}" role="button" tabindex="0" title="Убрать из НПС" aria-label="Убрать ${esc(e.name)} из НПС">${icon('x')}</span>`,
             face: npcBadge(badgeInfo(e, e)), name: e.name,
             mood: e.checked ? gw(g, 'не появлялся в сцене', 'не появлялась в сцене', 'не появлялся в сцене') : 'Ещё не разобран', moodMark: true, who: e.who, whoHtml, hideWhoTitle: hidden,
-            action: `<button type="button" class="iw-npc-study" data-iw-npc-study="${esc(e.name)}" title="Завести карточку: характер, желания, страхи, мечта">${icon('rotate')}<span>разобрать</span></button>`,
+            action: `<button type="button" class="kb-npc-study" data-kb-npc-study="${esc(e.name)}" title="Завести карточку: характер, желания, страхи, мечта">${icon('rotate')}<span>разобрать</span></button>`,
         }));
     }
     const ign = new Set(ignored.map(n => String(n).toLowerCase()));
@@ -1885,29 +1885,29 @@ export function renderNpcList({ state, npcKeys, roster, rosterBusy, avatarFor, s
         const whoHtml = e.who && SPOILERS.on ? spoilerWrap(sid, ce(e.who), { compact: true, inline: true }) : '';
         cards.push(npcTile({
             tag: 'div', cls: 'seen known', title: `${e.name}: ${tie}. В сцене ${gw(g, 'ещё не появлялся', 'ещё не появлялась', 'ещё не появлялся')}.`,
-            x: `<span class="iw-npc-x" data-iw-npcx="${esc(e.name)}" role="button" tabindex="0" title="Убрать из НПС" aria-label="Убрать ${esc(e.name)} из НПС">${icon('x')}</span>`,
+            x: `<span class="kb-npc-x" data-kb-npcx="${esc(e.name)}" role="button" tabindex="0" title="Убрать из НПС" aria-label="Убрать ${esc(e.name)} из НПС">${icon('x')}</span>`,
             face: npcBadge(badgeInfo(e, e)), name: e.name, mood: gw(g, 'ещё не появлялся', 'ещё не появлялась', 'ещё не появлялся'), moodMark: true, who: e.who, whoHtml, hideWhoTitle: hidden,
-            action: `<button type="button" class="iw-npc-study" data-iw-npc-study="${esc(e.name)}" title="Завести карточку заранее: характер, желания, страхи, мечта">${icon('rotate')}<span>разобрать</span></button>`,
+            action: `<button type="button" class="kb-npc-study" data-kb-npc-study="${esc(e.name)}" title="Завести карточку заранее: характер, желания, страхи, мечта">${icon('rotate')}<span>разобрать</span></button>`,
         }));
     }
     const unknownTiles = unknown.filter(e => !knownBefore.includes(e)).map(() => `
-      <span class="iw-npc-unknown" title="Ещё не было в сцене"><span class="iw-unknown-mark"></span></span>`).join('');
+      <span class="kb-npc-unknown" title="Ещё не было в сцене"><span class="kb-unknown-mark"></span></span>`).join('');
     const known = (roster && roster.npc && roster.npc.length) || 0;
     const studyLabel = known ? 'Изучить заново' : 'Изучить лорбук и карточку';
     return `
-<div class="iw-npc-view">
-  <div class="iw-npc-bar">
-    <div class="iw-npc-bar-text">
-      <span class="iw-label">Другие персонажи</span>
-      <span class="iw-muted">${known ? `в лорбуке и карточке: ${known} · в дневнике: ${npcKeys.length}${seenOnly.filter(e => !e.checked).length ? ` · не разобраны: ${seenOnly.filter(e => !e.checked).length}` : ''}${seenOnly.filter(e => e.checked).length ? ` · не появлялись в сцене: ${seenOnly.filter(e => e.checked).length}` : ''}` : 'появляются здесь, когда приходят в сцену'}</span>
+<div class="kb-npc-view">
+  <div class="kb-npc-bar">
+    <div class="kb-npc-bar-text">
+      <span class="kb-label">Другие персонажи</span>
+      <span class="kb-muted">${known ? `в лорбуке и карточке: ${known} · в дневнике: ${npcKeys.length}${seenOnly.filter(e => !e.checked).length ? ` · не разобраны: ${seenOnly.filter(e => !e.checked).length}` : ''}${seenOnly.filter(e => e.checked).length ? ` · не появлялись в сцене: ${seenOnly.filter(e => e.checked).length}` : ''}` : 'появляются здесь, когда приходят в сцену'}</span>
     </div>
-    <button type="button" class="iw-study${rosterBusy ? ' busy' : ''}" data-iw-study="1"${rosterBusy ? ' disabled' : ''}>${icon(rosterBusy ? 'rotate' : 'scroll')}<span>${rosterBusy ? 'Изучаю…' : studyLabel}</span></button>
+    <button type="button" class="kb-study${rosterBusy ? ' busy' : ''}" data-kb-study="1"${rosterBusy ? ' disabled' : ''}>${icon(rosterBusy ? 'rotate' : 'scroll')}<span>${rosterBusy ? 'Изучаю…' : studyLabel}</span></button>
   </div>
-  ${cards.length && heardCards.length ? `<div class="iw-group">${groupHead(`Знакомы лично${personaName ? ` с ${esc(personaName)}` : ''} · ${cards.length}`, 'встречались в сцене или знакомы до истории')}</div>` : ''}
-  ${cards.length ? `<div class="iw-npc-grid">${cards.join('')}</div>` : (heardCards.length ? '' : unknown.length ? '<div class="iw-muted">Пока никто из них не появлялся в сцене.</div>' : '<div class="iw-empty">Пока никого. Нажми «Изучить лорбук и карточку» — и я узнаю, кто живёт в этом мире. В дневнике они появятся, когда придут в сцену.</div>')}
-  ${heardCards.length ? `<div class="iw-group iw-group-heard">${groupHead(`${REL_THEME === 'vk' ? 'Возможно, вы знакомы' : 'Знает понаслышке'} · ${heardCards.length}`, `${personaName ? esc(personaName) : 'твой герой'} с ними лично не ${gw(personaG, 'встречался', 'встречалась', 'встречался')} — только ${gw(personaG, 'слышал', 'слышала', 'слышал')}: из рассказов, слухов, газет`)}<div class="iw-npc-grid">${heardCards.join('')}</div></div>` : ''}
-  ${unknown.length ? `<div class="iw-group">${groupHead(`Ещё не встречались · ${unknown.length}`, 'появятся, когда придут в сцену')}<div class="iw-npc-unknowns">${unknownTiles}</div></div>` : ''}
-  ${ignored.length ? `<div class="iw-group iw-group-ignored">${groupHead(`Забыты навсегда · ${ignored.length}`, 'дневник их не ведёт; стрелочка — вернуть')}<div class="iw-forget-ignored">${ignored.map(n => `<button type="button" class="iw-btn iw-forget-chip iw-unignore" data-iw-unignore="${esc(n)}" title="Вернуть: дневник снова будет замечать ${esc(n)}">${esc(n)} ${icon('undo')}</button>`).join('')}</div></div>` : ''}
+  ${cards.length && heardCards.length ? `<div class="kb-group">${groupHead(`Знакомы лично${personaName ? ` с ${esc(personaName)}` : ''} · ${cards.length}`, 'встречались в сцене или знакомы до истории')}</div>` : ''}
+  ${cards.length ? `<div class="kb-npc-grid">${cards.join('')}</div>` : (heardCards.length ? '' : unknown.length ? '<div class="kb-muted">Пока никто из них не появлялся в сцене.</div>' : '<div class="kb-empty">Пока никого. Нажми «Изучить лорбук и карточку» — и я узнаю, кто живёт в этом мире. В дневнике они появятся, когда придут в сцену.</div>')}
+  ${heardCards.length ? `<div class="kb-group kb-group-heard">${groupHead(`${REL_THEME === 'vk' ? 'Возможно, вы знакомы' : 'Знает понаслышке'} · ${heardCards.length}`, `${personaName ? esc(personaName) : 'твой герой'} с ними лично не ${gw(personaG, 'встречался', 'встречалась', 'встречался')} — только ${gw(personaG, 'слышал', 'слышала', 'слышал')}: из рассказов, слухов, газет`)}<div class="kb-npc-grid">${heardCards.join('')}</div></div>` : ''}
+  ${unknown.length ? `<div class="kb-group">${groupHead(`Ещё не встречались · ${unknown.length}`, 'появятся, когда придут в сцену')}<div class="kb-npc-unknowns">${unknownTiles}</div></div>` : ''}
+  ${ignored.length ? `<div class="kb-group kb-group-ignored">${groupHead(`Забыты навсегда · ${ignored.length}`, 'дневник их не ведёт; стрелочка — вернуть')}<div class="kb-forget-ignored">${ignored.map(n => `<button type="button" class="kb-btn kb-forget-chip kb-unignore" data-kb-unignore="${esc(n)}" title="Вернуть: дневник снова будет замечать ${esc(n)}">${esc(n)} ${icon('undo')}</button>`).join('')}</div></div>` : ''}
 </div>`;
     } finally {
         SPOILERS = prevSpoilers;
@@ -1922,12 +1922,12 @@ export function setSignInfo(version = '', updated = '') {
 // Внизу дневника — только маленькая подпись с версией в правом углу, чтобы подвал не закрывал записи.
 function footHtml() {
     const { version, updated } = SIGN_INFO;
-    return `<div class="iw-foot iw-foot-mini"><a class="iw-foot-ver" href="https://t.me/sillysloppy" target="_blank" rel="noopener" title="«Внутренний мир»${updated ? ` · обновлено ${esc(updated)}` : ''} · от Слоппи ♥">Внутренний мир${version ? ` v${esc(version)}` : ''}</a></div>`;
+    return `<div class="kb-foot kb-foot-mini"><a class="kb-foot-ver" href="https://t.me/sillysloppy" target="_blank" rel="noopener" title="«Клубок»${updated ? ` · обновлено ${esc(updated)}` : ''} · от Слоппи ♥">Клубок${version ? ` v${esc(version)}` : ''}</a></div>`;
 }
 
 function signHtml() {
     const { version, updated } = SIGN_INFO;
-    return `<span class="iw-foot-sign">«Внутренний мир»${version ? ` · v${esc(version)}` : ''}${updated ? ` · ${esc(updated)}` : ''} · от <a class="iw-sign-nick" href="https://t.me/sillysloppy" target="_blank" rel="noopener" title="Телеграм-канал: t.me/sillysloppy">Слоппи ♥</a></span>`;
+    return `<span class="kb-foot-sign">«Клубок»${version ? ` · v${esc(version)}` : ''}${updated ? ` · ${esc(updated)}` : ''} · от <a class="kb-sign-nick" href="https://t.me/sillysloppy" target="_blank" rel="noopener" title="Телеграм-канал: t.me/sillysloppy">Слоппи ♥</a></span>`;
 }
 
 // ---------- Часы и календарь сцены ----------
@@ -1949,10 +1949,10 @@ function evDateBox(e) {
     const txt = String(e.dateText || '');
     const m = txt.match(/^([\d–-]+)\s+(.+)$/);
     // значок вида даты (торт, подарок, сердце) — уголком на самом листке, чтобы справа было больше места под название
-    const ico = `<span class="iw-ev-ico iw-ev-corner" aria-hidden="true">${calIcon(e.kind)}</span>`;
-    if (!m) return `<span class="iw-ev-date iw-ev-date-text">${esc(txt)}${ico}</span>`;
+    const ico = `<span class="kb-ev-ico kb-ev-corner" aria-hidden="true">${calIcon(e.kind)}</span>`;
+    if (!m) return `<span class="kb-ev-date kb-ev-date-text">${esc(txt)}${ico}</span>`;
     const mon = m[2].split(/[\s–-]+/)[0];
-    return `<span class="iw-ev-date"><b>${esc(m[1])}</b><i>${esc(mon.length > 4 ? mon.slice(0, 3) + '.' : mon)}</i>${ico}</span>`;
+    return `<span class="kb-ev-date"><b>${esc(m[1])}</b><i>${esc(mon.length > 4 ? mon.slice(0, 3) + '.' : mon)}</i>${ico}</span>`;
 }
 
 const EVENT_ICON = { birthday: 'cake', canon: 'feather', holiday: 'gift', anniv: 'heart' };
@@ -1961,7 +1961,7 @@ const calIcon = kind => (iconStyle() === 'icq' ? pictIcon(kind) : icon(EVENT_ICO
 
 // Свой выпадающий список в стиле темы (вместо системного): key — что меняем, options — [[значение, подпись, выбрано]].
 function clockPick(key, label, options, cls = '') {
-    return `<details class="iw-pick ${cls}"><summary class="iw-pick-sum"><span>${esc(label)}</span>${icon('chevron')}</summary><div class="iw-pick-list">${options.map(([v, t, on]) => `<button type="button" class="iw-pick-opt${on ? ' on' : ''}" data-iw-clock="${key}:${v}">${esc(t)}</button>`).join('')}</div></details>`;
+    return `<details class="kb-pick ${cls}"><summary class="kb-pick-sum"><span>${esc(label)}</span>${icon('chevron')}</summary><div class="kb-pick-list">${options.map(([v, t, on]) => `<button type="button" class="kb-pick-opt${on ? ' on' : ''}" data-kb-clock="${key}:${v}">${esc(t)}</button>`).join('')}</div></details>`;
 }
 
 const pad2 = n => String(n).padStart(2, '0');
@@ -1972,27 +1972,27 @@ export function renderClock(clock) {
     const cal = clock.cal || { type: 'greg', name: '' };
     const nowDef = new Date();
     const d = clock.draft || (cal.type === 'days' ? { d: 1, h: 12, mi: 0 } : { y: nowDef.getFullYear(), m: nowDef.getMonth() + 1, d: nowDef.getDate(), h: 12, mi: 0 });
-    const today = unset ? '' : (clock.today || []).map(e => `<span class="iw-clock-tag iw-clock-${safeCls(e.kind, 'holiday')}">${calIcon(e.kind)}<span>${esc(clockEventText(e))}</span></span>`).join('');
+    const today = unset ? '' : (clock.today || []).map(e => `<span class="kb-clock-tag kb-clock-${safeCls(e.kind, 'holiday')}">${calIcon(e.kind)}<span>${esc(clockEventText(e))}</span></span>`).join('');
     let grid = '';
     if (clock.grid) {
         const g = clock.grid;
         const monthOpts = (clock.monthNames || []).map((n, i) => [i + 1, n, i + 1 === g.m]);
         grid = `
-    <div class="iw-cal">
-      <div class="iw-cal-nav">
-        <button type="button" class="iw-mini" data-iw-clock="month:-1" aria-label="Прошлый месяц">${icon('chevron', 'iw-rot90')}</button>
-        <div class="iw-cal-head">
-          ${clockPick('vmonth', clock.monthNames[g.m - 1] || '', monthOpts, 'iw-pick-month')}
-          <span class="iw-cal-year">
-            <button type="button" class="iw-cal-ystep" data-iw-clock="year:-1" aria-label="Год назад">${icon('chevron', 'iw-rot90')}</button>
-            <input type="number" class="iw-cal-yin" data-iw-clock-in="vy" value="${g.y}" aria-label="Год">
-            <button type="button" class="iw-cal-ystep" data-iw-clock="year:1" aria-label="Год вперёд">${icon('chevron', 'iw-rot-90')}</button>
+    <div class="kb-cal">
+      <div class="kb-cal-nav">
+        <button type="button" class="kb-mini" data-kb-clock="month:-1" aria-label="Прошлый месяц">${icon('chevron', 'kb-rot90')}</button>
+        <div class="kb-cal-head">
+          ${clockPick('vmonth', clock.monthNames[g.m - 1] || '', monthOpts, 'kb-pick-month')}
+          <span class="kb-cal-year">
+            <button type="button" class="kb-cal-ystep" data-kb-clock="year:-1" aria-label="Год назад">${icon('chevron', 'kb-rot90')}</button>
+            <input type="number" class="kb-cal-yin" data-kb-clock-in="vy" value="${g.y}" aria-label="Год">
+            <button type="button" class="kb-cal-ystep" data-kb-clock="year:1" aria-label="Год вперёд">${icon('chevron', 'kb-rot-90')}</button>
           </span>
         </div>
-        <button type="button" class="iw-mini" data-iw-clock="month:1" aria-label="Следующий месяц">${icon('chevron', 'iw-rot-90')}</button>
+        <button type="button" class="kb-mini" data-kb-clock="month:1" aria-label="Следующий месяц">${icon('chevron', 'kb-rot-90')}</button>
       </div>
-      ${cal.era ? `<div class="iw-cal-era-row">${esc(cal.era)}</div>` : ''}
-      <table class="iw-cal-grid">
+      ${cal.era ? `<div class="kb-cal-era-row">${esc(cal.era)}</div>` : ''}
+      <table class="kb-cal-grid">
         ${g.heads.length ? `<thead><tr>${g.heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>` : ''}
         <tbody>${g.weeks.map(w => `<tr>${w.map(c => {
             if (!c) return '<td></td>';
@@ -2000,30 +2000,30 @@ export function renderClock(clock) {
             const isSel = g.y === d.y && g.m === d.m && c.d === d.d;
             const kinds = new Set(c.marks.map(x => x.kind));
             const title = c.marks.map(clockEventText).join(', ');
-            const cls = ['iw-cal-day', isToday ? 'iw-cal-today' : '', isSel ? 'iw-cal-sel' : '', kinds.has('holiday') ? 'iw-cal-hol' : '', kinds.has('birthday') ? 'iw-cal-bday' : '', kinds.has('canon') || kinds.has('anniv') ? 'iw-cal-canon' : ''].filter(Boolean).join(' ');
-            return `<td><button type="button" class="${cls}" data-iw-clock="day:${c.d}"${title ? ` title="${esc(title)}"` : ''}><span>${c.d}</span></button></td>`;
+            const cls = ['kb-cal-day', isToday ? 'kb-cal-today' : '', isSel ? 'kb-cal-sel' : '', kinds.has('holiday') ? 'kb-cal-hol' : '', kinds.has('birthday') ? 'kb-cal-bday' : '', kinds.has('canon') || kinds.has('anniv') ? 'kb-cal-canon' : ''].filter(Boolean).join(' ');
+            return `<td><button type="button" class="${cls}" data-kb-clock="day:${c.d}"${title ? ` title="${esc(title)}"` : ''}><span>${c.d}</span></button></td>`;
         }).join('')}</tr>`).join('')}</tbody>
       </table>
-      ${unset ? '' : '<div class="iw-cal-legend"><span class="iw-lg iw-lg-hol">праздник</span><span class="iw-lg iw-lg-canon">личная дата</span><span class="iw-lg iw-lg-bday">день рождения</span><span class="iw-lg iw-lg-today">сейчас в истории</span></div>'}
-      <div class="iw-cal-doodles" aria-hidden="true"><i class="iw-dd iw-dd-a"></i><i class="iw-dd iw-dd-b"></i><i class="iw-dd iw-dd-c"></i></div>
+      ${unset ? '' : '<div class="kb-cal-legend"><span class="kb-lg kb-lg-hol">праздник</span><span class="kb-lg kb-lg-canon">личная дата</span><span class="kb-lg kb-lg-bday">день рождения</span><span class="kb-lg kb-lg-today">сейчас в истории</span></div>'}
+      <div class="kb-cal-doodles" aria-hidden="true"><i class="kb-dd kb-dd-a"></i><i class="kb-dd kb-dd-b"></i><i class="kb-dd kb-dd-c"></i></div>
     </div>`;
     } else if (cal.type === 'days') {
-        grid = `<div class="iw-cal iw-cal-days">
-      <div class="iw-clock-sub">День истории</div>
-      <span class="iw-cal-year iw-cal-dayno">
-        <button type="button" class="iw-cal-ystep" data-iw-clock="dday:-1" aria-label="День назад">${icon('chevron', 'iw-rot90')}</button>
-        <input type="number" class="iw-cal-yin" data-iw-clock-in="dd" value="${safeNum(d.d, 1)}" min="1" aria-label="День истории">
-        <button type="button" class="iw-cal-ystep" data-iw-clock="dday:1" aria-label="День вперёд">${icon('chevron', 'iw-rot-90')}</button>
+        grid = `<div class="kb-cal kb-cal-days">
+      <div class="kb-clock-sub">День истории</div>
+      <span class="kb-cal-year kb-cal-dayno">
+        <button type="button" class="kb-cal-ystep" data-kb-clock="dday:-1" aria-label="День назад">${icon('chevron', 'kb-rot90')}</button>
+        <input type="number" class="kb-cal-yin" data-kb-clock-in="dd" value="${safeNum(d.d, 1)}" min="1" aria-label="День истории">
+        <button type="button" class="kb-cal-ystep" data-kb-clock="dday:1" aria-label="День вперёд">${icon('chevron', 'kb-rot-90')}</button>
       </span>
     </div>`;
     } else {
-        grid = `<div class="iw-cal">
-      <div class="iw-cal-nav">
-        <div class="iw-cal-head">
-          <span class="iw-cal-year">
-            <button type="button" class="iw-cal-ystep" data-iw-clock="year:-1" aria-label="Год назад">${icon('chevron', 'iw-rot90')}</button>
-            <input type="number" class="iw-cal-yin" data-iw-clock-in="vy" value="${safeNum(d.y, nowDef.getFullYear())}" aria-label="Год">
-            <button type="button" class="iw-cal-ystep" data-iw-clock="year:1" aria-label="Год вперёд">${icon('chevron', 'iw-rot-90')}</button>
+        grid = `<div class="kb-cal">
+      <div class="kb-cal-nav">
+        <div class="kb-cal-head">
+          <span class="kb-cal-year">
+            <button type="button" class="kb-cal-ystep" data-kb-clock="year:-1" aria-label="Год назад">${icon('chevron', 'kb-rot90')}</button>
+            <input type="number" class="kb-cal-yin" data-kb-clock-in="vy" value="${safeNum(d.y, nowDef.getFullYear())}" aria-label="Год">
+            <button type="button" class="kb-cal-ystep" data-kb-clock="year:1" aria-label="Год вперёд">${icon('chevron', 'kb-rot-90')}</button>
           </span>
         </div>
       </div>
@@ -2034,101 +2034,101 @@ export function renderClock(clock) {
     const hours = Array.from({ length: 24 }, (_, h) => [h, pad2(h), h === dh]);
     const mins = Array.from({ length: 12 }, (_, i) => [i * 5, pad2(i * 5), i * 5 === dmi - (dmi % 5)]);
     const changed = unset || clock.draftChanged;
-    const typeToggle = `<div class="iw-clock-row iw-clock-types"><button type="button" class="iw-qopt${clock.calOpen || cal.type === 'custom' ? ' on' : ''}" data-iw-clock="cal-open" aria-expanded="${!!clock.calOpen}">Настроить календарь</button>${cal.type === 'custom' && (clock.calName || clock.typeName) ? `<span class="iw-muted">${esc(clock.calName || clock.typeName)}</span>` : ''}</div>`;
+    const typeToggle = `<div class="kb-clock-row kb-clock-types"><button type="button" class="kb-qopt${clock.calOpen || cal.type === 'custom' ? ' on' : ''}" data-kb-clock="cal-open" aria-expanded="${!!clock.calOpen}">Настроить календарь</button>${cal.type === 'custom' && (clock.calName || clock.typeName) ? `<span class="kb-muted">${esc(clock.calName || clock.typeName)}</span>` : ''}</div>`;
     let calEdit = '';
     if (clock.calOpen && clock.calDraft) {
         const cd = clock.calDraft;
         const months = Array.isArray(cd.months) ? cd.months : [];
         const weekdays = Array.isArray(cd.weekdays) ? cd.weekdays : [];
         calEdit = `
-    <div class="iw-clock-add iw-clock-caledit">
-      <div class="iw-clock-row iw-clock-calhead">
-        <input type="text" class="iw-input iw-clock-calname" data-iw-clock-in="cname" maxlength="80" value="${esc(cd.name || '')}" placeholder="Название календаря" aria-label="Название календаря">
-        <input type="text" class="iw-input iw-clock-calera" data-iw-clock-in="cera" maxlength="40" value="${esc(cd.era || '')}" placeholder="Эра (напр. от н.э.)" aria-label="Эра">
+    <div class="kb-clock-add kb-clock-caledit">
+      <div class="kb-clock-row kb-clock-calhead">
+        <input type="text" class="kb-input kb-clock-calname" data-kb-clock-in="cname" maxlength="80" value="${esc(cd.name || '')}" placeholder="Название календаря" aria-label="Название календаря">
+        <input type="text" class="kb-input kb-clock-calera" data-kb-clock-in="cera" maxlength="40" value="${esc(cd.era || '')}" placeholder="Эра (напр. от н.э.)" aria-label="Эра">
       </div>
-      <div class="iw-clock-row iw-clock-calsec">
-        <span class="iw-clock-sub">Месяцы (${safeNum(months.length, 0)})</span>
-        <button type="button" class="iw-btn iw-mini-btn" data-iw-clock="cal-madd"${months.length >= 24 ? ' disabled' : ''}>${icon('plus')}<span>Месяц</span></button>
+      <div class="kb-clock-row kb-clock-calsec">
+        <span class="kb-clock-sub">Месяцы (${safeNum(months.length, 0)})</span>
+        <button type="button" class="kb-btn kb-mini-btn" data-kb-clock="cal-madd"${months.length >= 24 ? ' disabled' : ''}>${icon('plus')}<span>Месяц</span></button>
       </div>
-      <div class="iw-clock-calmonths">
+      <div class="kb-clock-calmonths">
         ${months.map((m, i) => `
-        <div class="iw-clock-row iw-clock-calrow">
-          <span class="iw-muted iw-clock-calidx">${i + 1}.</span>
-          <input type="text" class="iw-input" data-iw-clock-in="cm-name-${i}" maxlength="40" value="${esc(m && m.name ? m.name : '')}" placeholder="Месяц ${i + 1}" aria-label="Название месяца ${i + 1}">
-          <input type="number" class="iw-input iw-clock-add-d" data-iw-clock-in="cm-days-${i}" min="1" max="99" value="${safeNum(m && m.days, 30)}" aria-label="Дней в месяце ${i + 1}" title="Дней в месяце">
-          <button type="button" class="iw-mini iw-clock-x" data-iw-clock="cal-mdel:${i}"${months.length <= 1 ? ' disabled' : ''} title="Убрать месяц" aria-label="Убрать месяц">${icon('x')}</button>
+        <div class="kb-clock-row kb-clock-calrow">
+          <span class="kb-muted kb-clock-calidx">${i + 1}.</span>
+          <input type="text" class="kb-input" data-kb-clock-in="cm-name-${i}" maxlength="40" value="${esc(m && m.name ? m.name : '')}" placeholder="Месяц ${i + 1}" aria-label="Название месяца ${i + 1}">
+          <input type="number" class="kb-input kb-clock-add-d" data-kb-clock-in="cm-days-${i}" min="1" max="99" value="${safeNum(m && m.days, 30)}" aria-label="Дней в месяце ${i + 1}" title="Дней в месяце">
+          <button type="button" class="kb-mini kb-clock-x" data-kb-clock="cal-mdel:${i}"${months.length <= 1 ? ' disabled' : ''} title="Убрать месяц" aria-label="Убрать месяц">${icon('x')}</button>
         </div>`).join('')}
       </div>
-      <div class="iw-clock-row iw-clock-calsec">
-        <span class="iw-clock-sub">Дни недели (${safeNum(weekdays.length, 0)})</span>
-        <button type="button" class="iw-btn iw-mini-btn" data-iw-clock="cal-wdadd"${weekdays.length >= 14 ? ' disabled' : ''}>${icon('plus')}<span>День</span></button>
+      <div class="kb-clock-row kb-clock-calsec">
+        <span class="kb-clock-sub">Дни недели (${safeNum(weekdays.length, 0)})</span>
+        <button type="button" class="kb-btn kb-mini-btn" data-kb-clock="cal-wdadd"${weekdays.length >= 14 ? ' disabled' : ''}>${icon('plus')}<span>День</span></button>
       </div>
-      <div class="iw-clock-calwds">
+      <div class="kb-clock-calwds">
         ${weekdays.length ? weekdays.map((w, i) => `
-        <div class="iw-clock-row iw-clock-calwd">
-          <input type="text" class="iw-input" data-iw-clock-in="cwd-${i}" maxlength="30" value="${esc(w || '')}" placeholder="День ${i + 1}" aria-label="День недели ${i + 1}">
-          <button type="button" class="iw-mini iw-clock-x" data-iw-clock="cal-wddel:${i}" title="Убрать день недели" aria-label="Убрать день недели">${icon('x')}</button>
-        </div>`).join('') : '<span class="iw-muted">Без дней недели</span>'}
+        <div class="kb-clock-row kb-clock-calwd">
+          <input type="text" class="kb-input" data-kb-clock-in="cwd-${i}" maxlength="30" value="${esc(w || '')}" placeholder="День ${i + 1}" aria-label="День недели ${i + 1}">
+          <button type="button" class="kb-mini kb-clock-x" data-kb-clock="cal-wddel:${i}" title="Убрать день недели" aria-label="Убрать день недели">${icon('x')}</button>
+        </div>`).join('') : '<span class="kb-muted">Без дней недели</span>'}
       </div>
-      <div class="iw-clock-row iw-clock-calacts">
-        <button type="button" class="iw-btn iw-mini-btn" data-iw-clock="cal-save">${icon('tick')}<span>Сохранить</span></button>
-        <button type="button" class="iw-btn iw-mini-btn" data-iw-clock="cal-cancel">${icon('x')}<span>Отмена</span></button>
-        <button type="button" class="iw-btn iw-mini-btn iw-clock-calreset" data-iw-clock="cal-reset" title="Отменить ручные правки календаря (время сцены сохранится)">${icon('back')}<span>Сбросить календарь</span></button>
+      <div class="kb-clock-row kb-clock-calacts">
+        <button type="button" class="kb-btn kb-mini-btn" data-kb-clock="cal-save">${icon('tick')}<span>Сохранить</span></button>
+        <button type="button" class="kb-btn kb-mini-btn" data-kb-clock="cal-cancel">${icon('x')}<span>Отмена</span></button>
+        <button type="button" class="kb-btn kb-mini-btn kb-clock-calreset" data-kb-clock="cal-reset" title="Отменить ручные правки календаря (время сцены сохранится)">${icon('back')}<span>Сбросить календарь</span></button>
       </div>
     </div>`;
     }
     // ближайшие праздники и личные даты: первые четыре видны сразу, остальные — «ещё»
-    const evRow = e => `<li class="iw-clock-ev iw-ev2 iw-clock-${safeCls(e.kind, 'holiday')}${e.inDays === 0 ? ' iw-ev-now' : ''}" title="${esc([e.dateText, e.about].filter(Boolean).join(' — '))}">${evDateBox(e)}<span class="iw-ev-body"><span class="iw-ev-name"><span class="iw-ev-title">${esc(clockEventText(e))}</span></span>${e.about ? `<small>${esc(e.about)}</small>` : ''}</span><em class="iw-ev-in">${esc(clockWhen(e))}</em>${e.key ? `<button type="button" class="iw-mini iw-clock-x iw-ev-del" data-iw-clock="ev-del:${esc(encodeURIComponent(e.key))}" title="Убрать эту дату" aria-label="Убрать">${icon('x')}</button>` : ''}</li>`;
+    const evRow = e => `<li class="kb-clock-ev kb-ev2 kb-clock-${safeCls(e.kind, 'holiday')}${e.inDays === 0 ? ' kb-ev-now' : ''}" title="${esc([e.dateText, e.about].filter(Boolean).join(' — '))}">${evDateBox(e)}<span class="kb-ev-body"><span class="kb-ev-name"><span class="kb-ev-title">${esc(clockEventText(e))}</span></span>${e.about ? `<small>${esc(e.about)}</small>` : ''}</span><em class="kb-ev-in">${esc(clockWhen(e))}</em>${e.key ? `<button type="button" class="kb-mini kb-clock-x kb-ev-del" data-kb-clock="ev-del:${esc(encodeURIComponent(e.key))}" title="Убрать эту дату" aria-label="Убрать">${icon('x')}</button>` : ''}</li>`;
     const evAll = clock.upcoming || [];
     // справа — ближайшие; «ещё» раскрывается под календарём и часами двумя столбиками: правый продолжает список, слева добавляется
     const SHOWN = 3;
-    const events = evAll.length ? `<ul class="iw-clock-events">${evAll.slice(0, SHOWN).map(evRow).join('')}</ul>${evAll.length > SHOWN ? `<button type="button" class="iw-clock-evtoggle${clock.evOpen ? ' on' : ''}" data-iw-clock="evmore" aria-expanded="${!!clock.evOpen}">${icon('chevron')}<span>${clock.evOpen ? 'Свернуть' : `Ещё ${evAll.length - SHOWN}`}</span></button>` : ''}` : '<p class="iw-muted iw-clock-noev">В ближайший год ничего не отмечено</p>';
-    const evMore = evAll.length > SHOWN && clock.evOpen ? `<ul class="iw-clock-events iw-clock-evrest">${evAll.slice(SHOWN).map(evRow).join('')}</ul>` : '';
+    const events = evAll.length ? `<ul class="kb-clock-events">${evAll.slice(0, SHOWN).map(evRow).join('')}</ul>${evAll.length > SHOWN ? `<button type="button" class="kb-clock-evtoggle${clock.evOpen ? ' on' : ''}" data-kb-clock="evmore" aria-expanded="${!!clock.evOpen}">${icon('chevron')}<span>${clock.evOpen ? 'Свернуть' : `Ещё ${evAll.length - SHOWN}`}</span></button>` : ''}` : '<p class="kb-muted kb-clock-noev">В ближайший год ничего не отмечено</p>';
+    const evMore = evAll.length > SHOWN && clock.evOpen ? `<ul class="kb-clock-events kb-clock-evrest">${evAll.slice(SHOWN).map(evRow).join('')}</ul>` : '';
     const barContent = unset
         ? `
-    <span class="iw-clock-ico">${icon('clock')}</span>
-    <span class="iw-muted iw-clock-unset-txt">${clock.busy ? 'Определяю календарь и время по истории…' : 'Время не задано — нажми, чтобы выставить'}</span>
-    <span class="iw-clock-chev">${icon('chevron')}</span>`
+    <span class="kb-clock-ico">${icon('clock')}</span>
+    <span class="kb-muted kb-clock-unset-txt">${clock.busy ? 'Определяю календарь и время по истории…' : 'Время не задано — нажми, чтобы выставить'}</span>
+    <span class="kb-clock-chev">${icon('chevron')}</span>`
         : `
-    <span class="iw-clock-ico">${icon('clock')}</span>
-    <b class="iw-clock-time">${esc(clock.time)}</b>
-    <span class="iw-clock-part">${esc(clock.part)}</span>
-    ${clock.date ? `<span class="iw-clock-date">${esc(clock.date)}</span>` : ''}
-    ${clock.wx ? `<span class="iw-clock-wx" title="${esc(clock.wx.title || '')}">${icon(clock.wx.icon)}<span>${esc(clock.wx.text)}</span></span>` : ''}
+    <span class="kb-clock-ico">${icon('clock')}</span>
+    <b class="kb-clock-time">${esc(clock.time)}</b>
+    <span class="kb-clock-part">${esc(clock.part)}</span>
+    ${clock.date ? `<span class="kb-clock-date">${esc(clock.date)}</span>` : ''}
+    ${clock.wx ? `<span class="kb-clock-wx" title="${esc(clock.wx.title || '')}">${icon(clock.wx.icon)}<span>${esc(clock.wx.text)}</span></span>` : ''}
     ${today}
 
-    <span class="iw-clock-chev">${icon('chevron')}</span>`;
+    <span class="kb-clock-chev">${icon('chevron')}</span>`;
     return `
-<details class="iw-clock${unset ? ' iw-clock-unset' : ''}"${clock.open ? ' open' : ''}>
-  <summary class="iw-clock-bar" title="${unset ? 'Задать дату и время сцены вручную или определить по истории' : 'Часы и календарь сцены'}">${barContent}
+<details class="kb-clock${unset ? ' kb-clock-unset' : ''}"${clock.open ? ' open' : ''}>
+  <summary class="kb-clock-bar" title="${unset ? 'Задать дату и время сцены вручную или определить по истории' : 'Часы и календарь сцены'}">${barContent}
   </summary>
-  <div class="iw-clock-pop">
+  <div class="kb-clock-pop">
     ${typeToggle}
     ${calEdit}
-    <div class="iw-clock-cols">
+    <div class="kb-clock-cols">
       ${grid}
-      <div class="iw-clock-side">
-        <div class="iw-clock-sub">${unset ? 'Выставить время в истории' : 'Время в истории'}</div>
-        ${clock.draftDate ? `<div class="iw-clock-chosen${changed ? ' iw-changed' : ''}">${esc(clock.draftDate)}</div>` : ''}
-        <div class="iw-clock-row iw-clock-hm">
-          ${clockPick('h', pad2(dh), hours, 'iw-pick-grid iw-pick-h')}
-          <b class="iw-clock-colon">:</b>
-          ${clockPick('mi', pad2(dmi), mins, 'iw-pick-grid iw-pick-mi')}
-          <span class="iw-muted iw-clock-partof">${esc(clock.draftPart || '')}</span>
-          <span class="iw-clock-applyrow">
-            <button type="button" class="iw-btn iw-mini-btn iw-clock-apply" data-iw-clock="set"${changed ? '' : ' disabled'} title="Поставить это время и дату в истории" aria-label="Поставить">${icon('tick')}<span>Поставить</span></button>
-            ${!unset && changed ? `<button type="button" class="iw-btn iw-mini-btn iw-clock-reset" data-iw-clock="reset" title="Вернуть как сейчас в истории" aria-label="Как было">${icon('back')}<span>Как было</span></button>` : ''}
+      <div class="kb-clock-side">
+        <div class="kb-clock-sub">${unset ? 'Выставить время в истории' : 'Время в истории'}</div>
+        ${clock.draftDate ? `<div class="kb-clock-chosen${changed ? ' kb-changed' : ''}">${esc(clock.draftDate)}</div>` : ''}
+        <div class="kb-clock-row kb-clock-hm">
+          ${clockPick('h', pad2(dh), hours, 'kb-pick-grid kb-pick-h')}
+          <b class="kb-clock-colon">:</b>
+          ${clockPick('mi', pad2(dmi), mins, 'kb-pick-grid kb-pick-mi')}
+          <span class="kb-muted kb-clock-partof">${esc(clock.draftPart || '')}</span>
+          <span class="kb-clock-applyrow">
+            <button type="button" class="kb-btn kb-mini-btn kb-clock-apply" data-kb-clock="set"${changed ? '' : ' disabled'} title="Поставить это время и дату в истории" aria-label="Поставить">${icon('tick')}<span>Поставить</span></button>
+            ${!unset && changed ? `<button type="button" class="kb-btn kb-mini-btn kb-clock-reset" data-kb-clock="reset" title="Вернуть как сейчас в истории" aria-label="Как было">${icon('back')}<span>Как было</span></button>` : ''}
           </span>
         </div>
         ${unset ? '' : `
-        <div class="iw-clock-sub iw-clock-evhead"><span class="iw-doodle-mark" aria-hidden="true"></span>Праздники и личные даты<button type="button" class="iw-mini iw-clock-addbtn${clock.addOpen ? ' on' : ''}" data-iw-clock="add-open" title="${clock.addOpen ? 'Свернуть' : 'Добавить свою дату'}" aria-expanded="${!!clock.addOpen}">${icon(clock.addOpen ? 'minus' : 'plus')}</button></div>
-        ${clock.addOpen ? `<div class="iw-clock-add">
-          <input type="text" class="iw-input" data-iw-clock-in="hname" maxlength="60" placeholder="Название — или «Кассиан: годовщина»">
-          <div class="iw-clock-add-row"><input type="number" class="iw-input iw-clock-add-d" data-iw-clock-in="hd" min="1" max="31" placeholder="число">${(clock.monthNames && clock.monthNames.length) ? `<select class="iw-input" data-iw-clock-in="hm">${clock.monthNames.map((n, i) => `<option value="${i + 1}"${i + 1 === Number(clock.holMonth) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<button type="button" class="iw-btn iw-mini-btn" data-iw-clock="hol-add">${icon('plus')}<span>Добавить</span></button></div>
-          <div class="iw-muted iw-clock-add-hint">Праздник для всех — просто название. Личная дата героя — «Имя: что за дата».</div>
+        <div class="kb-clock-sub kb-clock-evhead"><span class="kb-doodle-mark" aria-hidden="true"></span>Праздники и личные даты<button type="button" class="kb-mini kb-clock-addbtn${clock.addOpen ? ' on' : ''}" data-kb-clock="add-open" title="${clock.addOpen ? 'Свернуть' : 'Добавить свою дату'}" aria-expanded="${!!clock.addOpen}">${icon(clock.addOpen ? 'minus' : 'plus')}</button></div>
+        ${clock.addOpen ? `<div class="kb-clock-add">
+          <input type="text" class="kb-input" data-kb-clock-in="hname" maxlength="60" placeholder="Название — или «Кассиан: годовщина»">
+          <div class="kb-clock-add-row"><input type="number" class="kb-input kb-clock-add-d" data-kb-clock-in="hd" min="1" max="31" placeholder="число">${(clock.monthNames && clock.monthNames.length) ? `<select class="kb-input" data-kb-clock-in="hm">${clock.monthNames.map((n, i) => `<option value="${i + 1}"${i + 1 === Number(clock.holMonth) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<button type="button" class="kb-btn kb-mini-btn" data-kb-clock="hol-add">${icon('plus')}<span>Добавить</span></button></div>
+          <div class="kb-muted kb-clock-add-hint">Праздник для всех — просто название. Личная дата героя — «Имя: что за дата».</div>
         </div>` : ''}
         ${events}`}
-        <button type="button" class="iw-btn iw-mini-btn iw-clock-redo${clock.busy ? ' busy' : ''}" data-iw-clock="detect"${clock.busy ? ' disabled' : ''} title="Заново составить календарь по карточке и лорбуку: месяцы, дни недели и праздники под сеттинг. Дата и время в истории останутся, свои праздники — тоже">${icon(clock.busy ? 'rotate' : 'dice')}<span>${clock.busy ? (unset ? 'Определяю…' : 'Составляю…') : (unset ? 'Определить по истории' : 'Пересобрать календарь')}</span></button>
+        <button type="button" class="kb-btn kb-mini-btn kb-clock-redo${clock.busy ? ' busy' : ''}" data-kb-clock="detect"${clock.busy ? ' disabled' : ''} title="Заново составить календарь по карточке и лорбуку: месяцы, дни недели и праздники под сеттинг. Дата и время в истории останутся, свои праздники — тоже">${icon(clock.busy ? 'rotate' : 'dice')}<span>${clock.busy ? (unset ? 'Определяю…' : 'Составляю…') : (unset ? 'Определить по истории' : 'Пересобрать календарь')}</span></button>
       </div>
       ${evMore}
     </div>
@@ -2156,21 +2156,21 @@ export function renderPanel({ state, settings, theme, view, busy, busyKind = '',
     for (const c of Object.values((state && state.characters) || {})) if (c && !c.moodCalc && Array.isArray(c.moodlets)) settleMood(c);
     if (view === 'settings') {
         return `
-<div class="iw-book">
-  <div class="iw-float-close"><button type="button" class="iw-close iw-close-float" title="Закрыть дневник" aria-label="Закрыть дневник">${icon('x')}</button></div>
-  <div class="iw-margin" aria-hidden="true"></div>
+<div class="kb-book">
+  <div class="kb-float-close"><button type="button" class="kb-close kb-close-float" title="Закрыть дневник" aria-label="Закрыть дневник">${icon('x')}</button></div>
+  <div class="kb-margin" aria-hidden="true"></div>
   ${renderHeader(settings, theme, busy, true)}
-  <div class="iw-settings-head"><span class="iw-label">${esc(L.settings)}</span><button type="button" class="iw-back iw-gear">${icon('back')}<span>к дневнику</span></button></div>
-  <div class="iw-body">${settingsHtml}</div>
+  <div class="kb-settings-head"><span class="kb-label">${esc(L.settings)}</span><button type="button" class="kb-back kb-gear">${icon('back')}<span>к дневнику</span></button></div>
+  <div class="kb-body">${settingsHtml}</div>
 </div>`;
     }
     if (noChat) {
         return `
-<div class="iw-book">
-  <div class="iw-float-close"><button type="button" class="iw-close iw-close-float" title="Закрыть дневник" aria-label="Закрыть дневник">${icon('x')}</button></div>
-  <div class="iw-margin" aria-hidden="true"></div>
+<div class="kb-book">
+  <div class="kb-float-close"><button type="button" class="kb-close kb-close-float" title="Закрыть дневник" aria-label="Закрыть дневник">${icon('x')}</button></div>
+  <div class="kb-margin" aria-hidden="true"></div>
   ${renderHeader(settings, theme, false)}
-  <div class="iw-body"><div class="iw-empty">${esc(L.noChat)}</div></div>
+  <div class="kb-body"><div class="kb-empty">${esc(L.noChat)}</div></div>
   ${footHtml()}
 </div>`;
     }
@@ -2215,31 +2215,31 @@ export function renderPanel({ state, settings, theme, view, busy, busyKind = '',
                 ? `${esc(c.name)} нет в живых, поэтому настроения, желаний и отношения здесь нет — только память о ${gw(g, 'нём', 'ней', 'нём')}.`
                 : `${esc(pName)} с ${gw(g, 'ним', 'ней', 'ним')} лично не ${gw(pg, 'встречался', 'встречалась', 'встречался')}, поэтому отношения к тебе здесь нет. Когда они познакомятся в сцене, дневник заведёт полную запись — или заведи её сейчас: характер, желания, страхи, мечта.`);
         const whoisInner = `
-      <div class="iw-whois-text">${who ? ce(who) : `<span class="iw-muted">${hearsay ? `${esc(pName)} знает только имя` : 'Пока неизвестно'}</span>`}</div>
-      ${!hearsay && entry && entry.rel && mainName ? `<div class="iw-whois-traits"><span class="iw-muted">Связь:</span> ${esc(entry.rel)} · ${esc(mainName)}</div>` : ''}`;
-        body = `${roster && roster.multi && !c.dead ? `<div class="iw-multi-bar iw-multi-npc">${icon('users')}<span>Персонаж мультибота · сейчас в НПС</span><button type="button" class="iw-mini-btn iw-btn" data-iw-promote="${esc(key)}" title="Сделать ${esc(c.name)} главным героем: встанет в карусель наверху, с полным дневником">${icon('star')}<span>сделать главным</span></button></div>` : ''}
-<button type="button" class="iw-back iw-back-npc" data-iw-view="npc">${icon('back')}<span>все НПС</span></button>
-<section class="iw-dossier iw-dossier-tight iw-dossier-heard${dead && !hideDead ? ' iw-dead' : ''}">
-  <span class="iw-tape" aria-hidden="true"></span>
-  ${dead && !hideDead ? '<span class="iw-dead-mark iw-dead-mark-lg" aria-hidden="true"></span>' : ''}
-  <div class="iw-dossier-face">${npcBadge(badgeInfo(c, entry), 'iw-badge-lg')}</div>
-  <div class="iw-dossier-main">
-    <div class="iw-npc-title${nameFit(c.name)}">${esc(c.name)}</div>
-    ${aliases.length ? `<div class="iw-npc-aka">Ещё зовут: ${esc(aliases.join(', '))}</div>` : ''}
-    <div class="iw-dossier-meta">${dead && !hideDead ? `<span class="iw-heard-chip iw-dead-chip">${icon('feather')}<span>нет в живых</span></span>` : ''}${hearsay ? `<span class="iw-heard-chip" title="${esc(pName)} и ${esc(c.name)} лично не встречались: ${esc(pName)} знает о ${gw(g, 'нём', 'ней', 'нём')} только по рассказам">${icon('feather')}<span>лично не знакомы — ${esc(pName)} знает понаслышке</span></span>` : ''}</div>
-    <div class="iw-whois">
-      <span class="iw-whois-tag">${esc(LL.whois)}</span>
-      ${!hearsay && who ? spoilerWrap(npcSid, whoisInner, { cls: 'iw-sp-whois' }) : whoisInner}
+      <div class="kb-whois-text">${who ? ce(who) : `<span class="kb-muted">${hearsay ? `${esc(pName)} знает только имя` : 'Пока неизвестно'}</span>`}</div>
+      ${!hearsay && entry && entry.rel && mainName ? `<div class="kb-whois-traits"><span class="kb-muted">Связь:</span> ${esc(entry.rel)} · ${esc(mainName)}</div>` : ''}`;
+        body = `${roster && roster.multi && !c.dead ? `<div class="kb-multi-bar kb-multi-npc">${icon('users')}<span>Персонаж мультибота · сейчас в НПС</span><button type="button" class="kb-mini-btn kb-btn" data-kb-promote="${esc(key)}" title="Сделать ${esc(c.name)} главным героем: встанет в карусель наверху, с полным дневником">${icon('star')}<span>сделать главным</span></button></div>` : ''}
+<button type="button" class="kb-back kb-back-npc" data-kb-view="npc">${icon('back')}<span>все НПС</span></button>
+<section class="kb-dossier kb-dossier-tight kb-dossier-heard${dead && !hideDead ? ' kb-dead' : ''}">
+  <span class="kb-tape" aria-hidden="true"></span>
+  ${dead && !hideDead ? '<span class="kb-dead-mark kb-dead-mark-lg" aria-hidden="true"></span>' : ''}
+  <div class="kb-dossier-face">${npcBadge(badgeInfo(c, entry), 'kb-badge-lg')}</div>
+  <div class="kb-dossier-main">
+    <div class="kb-npc-title${nameFit(c.name)}">${esc(c.name)}</div>
+    ${aliases.length ? `<div class="kb-npc-aka">Ещё зовут: ${esc(aliases.join(', '))}</div>` : ''}
+    <div class="kb-dossier-meta">${dead && !hideDead ? `<span class="kb-heard-chip kb-dead-chip">${icon('feather')}<span>нет в живых</span></span>` : ''}${hearsay ? `<span class="kb-heard-chip" title="${esc(pName)} и ${esc(c.name)} лично не встречались: ${esc(pName)} знает о ${gw(g, 'нём', 'ней', 'нём')} только по рассказам">${icon('feather')}<span>лично не знакомы — ${esc(pName)} знает понаслышке</span></span>` : ''}</div>
+    <div class="kb-whois">
+      <span class="kb-whois-tag">${esc(LL.whois)}</span>
+      ${!hearsay && who ? spoilerWrap(npcSid, whoisInner, { cls: 'kb-sp-whois' }) : whoisInner}
     </div>
   </div>
 </section>
-<div class="iw-grid"><section class="iw-block iw-b-heard">
-  <div class="iw-block-head"><span class="iw-label">Что ${esc(pName)} о ${gw(g, 'нём', 'ней', 'нём')} знает</span></div>
-  ${heard.length ? `<ul class="iw-heard-list">${heard.map((h, i) => `<li><span>${ce(h.fact)}</span>${h.from ? `<small class="iw-muted">${esc(h.from)}</small>` : ''}<button type="button" class="iw-mini iw-heard-x" data-iw-del="heard:${i}" title="Убрать: ${esc(pName)} этого не знает" aria-label="Убрать">${icon('x')}</button></li>`).join('')}</ul>` : `<p class="iw-muted">Пока только имя: подробностей ${esc(pName)} не ${gw(pg, 'слышал', 'слышала', 'слышал')}.</p>`}
-  <p class="iw-muted iw-heard-note">${why}</p>
-  <div class="iw-heard-acts">
-    ${hearsay ? `<button type="button" class="iw-btn iw-mini-btn" data-iw-npc-study="${esc(c.name)}" title="Дневник прочитает карточку, лорбук и чат и заполнит полную запись: характер, желания, страхи, мечта. Отношение к тебе появится после встречи">${icon('feather')}<span>Заполнить ${gw(g, 'его', 'её', 'его')} дневник</span></button><button type="button" class="iw-btn iw-mini-btn" data-iw-met="${esc(key)}:1" title="${esc(pName)} и ${esc(c.name)} уже встречались — дневник станет обычным, с отношением к тебе">${icon('tick')}<span>Они знакомы лично</span></button>` : ''}
-    ${dead && !hideDead ? `<button type="button" class="iw-btn iw-mini-btn" data-iw-dead="${esc(key)}:0">${icon('back')}<span>${gw(g, 'Он жив', 'Она жива', 'Жив')}</span></button>` : ''}
+<div class="kb-grid"><section class="kb-block kb-b-heard">
+  <div class="kb-block-head"><span class="kb-label">Что ${esc(pName)} о ${gw(g, 'нём', 'ней', 'нём')} знает</span></div>
+  ${heard.length ? `<ul class="kb-heard-list">${heard.map((h, i) => `<li><span>${ce(h.fact)}</span>${h.from ? `<small class="kb-muted">${esc(h.from)}</small>` : ''}<button type="button" class="kb-mini kb-heard-x" data-kb-del="heard:${i}" title="Убрать: ${esc(pName)} этого не знает" aria-label="Убрать">${icon('x')}</button></li>`).join('')}</ul>` : `<p class="kb-muted">Пока только имя: подробностей ${esc(pName)} не ${gw(pg, 'слышал', 'слышала', 'слышал')}.</p>`}
+  <p class="kb-muted kb-heard-note">${why}</p>
+  <div class="kb-heard-acts">
+    ${hearsay ? `<button type="button" class="kb-btn kb-mini-btn" data-kb-npc-study="${esc(c.name)}" title="Дневник прочитает карточку, лорбук и чат и заполнит полную запись: характер, желания, страхи, мечта. Отношение к тебе появится после встречи">${icon('feather')}<span>Заполнить ${gw(g, 'его', 'её', 'его')} дневник</span></button><button type="button" class="kb-btn kb-mini-btn" data-kb-met="${esc(key)}:1" title="${esc(pName)} и ${esc(c.name)} уже встречались — дневник станет обычным, с отношением к тебе">${icon('tick')}<span>Они знакомы лично</span></button>` : ''}
+    ${dead && !hideDead ? `<button type="button" class="kb-btn kb-mini-btn" data-kb-dead="${esc(key)}:0">${icon('back')}<span>${gw(g, 'Он жив', 'Она жива', 'Жив')}</span></button>` : ''}
   </div>
 </section></div>`;
     } else if (view.startsWith('npc:') && showNpc && state.characters[view.slice(4)]) {
@@ -2252,23 +2252,23 @@ export function renderPanel({ state, settings, theme, view, busy, busyKind = '',
         const loreTraits = (entry && entry.traits) || [];
         const aliases = shownAliases(entry);
         const whoisInner = `
-      <div class="iw-whois-text">${who ? ce(who) : '<span class="iw-muted">Пока неизвестно</span>'}</div>
-      ${loreTraits.length ? `<div class="iw-whois-traits"><span class="iw-muted">${esc(LL.whoisTraits)}:</span> ${esc(loreTraits.join(', '))}</div>` : ''}`;
+      <div class="kb-whois-text">${who ? ce(who) : '<span class="kb-muted">Пока неизвестно</span>'}</div>
+      ${loreTraits.length ? `<div class="kb-whois-traits"><span class="kb-muted">${esc(LL.whoisTraits)}:</span> ${esc(loreTraits.join(', '))}</div>` : ''}`;
         body = `
-<button type="button" class="iw-back iw-back-npc" data-iw-view="npc">${icon('back')}<span>все НПС</span></button>
-${roster && roster.multi && !c.dead ? `<div class="iw-multi-bar iw-multi-npc">${icon('users')}<span>Персонаж мультибота · сейчас в НПС</span><button type="button" class="iw-mini-btn iw-btn" data-iw-promote="${esc(key)}" title="Сделать ${esc(c.name)} главным героем: встанет в карусель наверху, с полным дневником">${icon('star')}<span>сделать главным</span></button></div>` : ''}
-<section class="iw-dossier iw-dossier-tight">
-  <span class="iw-tape" aria-hidden="true"></span>
-  <div class="iw-dossier-face">${npcBadge(badgeInfo(c, entry), 'iw-badge-lg')}</div>
-  <div class="iw-dossier-main">
-    <div class="iw-npc-title${nameFit(c.name)}">${esc(c.name)}${titleFace(c)}</div>
-    ${aliases.length ? `<div class="iw-npc-aka">Ещё зовут: ${esc(aliases.join(', '))}</div>` : ''}
-    <div class="iw-dossier-meta">${c.mood ? `<span class="iw-dossier-mood">${esc(LL.moodLead)} <span class="iw-hl iw-hl-main">${esc(c.mood)}</span></span>` : ''}${tabBorn(c, clock, key)}</div>
-    <div class="iw-whois">
-      <span class="iw-whois-tag">${esc(LL.whois)}</span>
-      ${who || loreTraits.length ? spoilerWrap(spoilerId('npc_who', c.name), whoisInner, { cls: 'iw-sp-whois' }) : whoisInner}
+<button type="button" class="kb-back kb-back-npc" data-kb-view="npc">${icon('back')}<span>все НПС</span></button>
+${roster && roster.multi && !c.dead ? `<div class="kb-multi-bar kb-multi-npc">${icon('users')}<span>Персонаж мультибота · сейчас в НПС</span><button type="button" class="kb-mini-btn kb-btn" data-kb-promote="${esc(key)}" title="Сделать ${esc(c.name)} главным героем: встанет в карусель наверху, с полным дневником">${icon('star')}<span>сделать главным</span></button></div>` : ''}
+<section class="kb-dossier kb-dossier-tight">
+  <span class="kb-tape" aria-hidden="true"></span>
+  <div class="kb-dossier-face">${npcBadge(badgeInfo(c, entry), 'kb-badge-lg')}</div>
+  <div class="kb-dossier-main">
+    <div class="kb-npc-title${nameFit(c.name)}">${esc(c.name)}${titleFace(c)}</div>
+    ${aliases.length ? `<div class="kb-npc-aka">Ещё зовут: ${esc(aliases.join(', '))}</div>` : ''}
+    <div class="kb-dossier-meta">${c.mood ? `<span class="kb-dossier-mood">${esc(LL.moodLead)} <span class="kb-hl kb-hl-main">${esc(c.mood)}</span></span>` : ''}${tabBorn(c, clock, key)}</div>
+    <div class="kb-whois">
+      <span class="kb-whois-tag">${esc(LL.whois)}</span>
+      ${who || loreTraits.length ? spoilerWrap(spoilerId('npc_who', c.name), whoisInner, { cls: 'kb-sp-whois' }) : whoisInner}
     </div>
-    <div class="iw-dossier-acts"><button type="button" class="iw-heard-toggle" data-iw-dead="${esc(key)}:1" title="Отметить, что ${esc(c.name)} нет в живых: карточка станет серой, настроение и желания уберутся">нет в живых?</button>${persona ? `<button type="button" class="iw-heard-toggle" data-iw-met="${esc(key)}:0" title="Если ${esc(persona.name)} и ${esc(c.name)} лично не встречались — дневник оставит только то, что о ${esc(c.name)} слышно">не знакомы лично?</button>` : ''}</div>
+    <div class="kb-dossier-acts"><button type="button" class="kb-heard-toggle" data-kb-dead="${esc(key)}:1" title="Отметить, что ${esc(c.name)} нет в живых: карточка станет серой, настроение и желания уберутся">нет в живых?</button>${persona ? `<button type="button" class="kb-heard-toggle" data-kb-met="${esc(key)}:0" title="Если ${esc(persona.name)} и ${esc(c.name)} лично не встречались — дневник оставит только то, что о ${esc(c.name)} слышно">не знакомы лично?</button>` : ''}</div>
   </div>
 </section>
 ${renderCharacter(c, settings.modules, theme, Object.assign({ key, npc: true }, opts))}`;
@@ -2284,11 +2284,11 @@ ${renderCharacter(c, settings.modules, theme, Object.assign({ key, npc: true }, 
             body = `${renderCharacter(pc, settings.modules, theme, Object.assign({ key, persona: true, botName, botG, rumors, memes, nights, relOf: bot || null }, opts))}`;
             if (settings.vkMusic !== false) topStatus = vkStatus(pc);
         } else {
-            body = `<div class="iw-waiting"><div class="iw-waiting-text"><p>${(() => { const pg = genderOf('n', (persona && persona.name) || '', ''); const his = gw(pg, 'его', 'её', 'его'); return `Дневник твоего героя заполнится после следующего разбора: ${his} настроение, желания, страхи, мечта, черты и то, как ${gw(pg, 'он', 'она', 'герой')} относится к ${gw(botG, 'нему', 'ней', 'персонажу')}${botName ? ` (${esc(botName)})` : ''}.`; })()} Описание персоны и её лорбук дневник прочитает при «Лорбук» и «Всё сразу».</p>${(() => {
+            body = `<div class="kb-waiting"><div class="kb-waiting-text"><p>${(() => { const pg = genderOf('n', (persona && persona.name) || '', ''); const his = gw(pg, 'его', 'её', 'его'); return `Дневник твоего героя заполнится после следующего разбора: ${his} настроение, желания, страхи, мечта, черты и то, как ${gw(pg, 'он', 'она', 'герой')} относится к ${gw(botG, 'нему', 'ней', 'персонажу')}${botName ? ` (${esc(botName)})` : ''}.`; })()} Описание персоны и её лорбук дневник прочитает при «Лорбук» и «Всё сразу».</p>${(() => {
                 // персону сменили посреди истории: прежний герой игрока остаётся в дневнике обычным персонажем
                 const prev = state.order.map(k => state.characters[k]).find(x => x && (x.persona || x.wasPersona) && x.name && !(persona && persona.name && String(x.name).toLowerCase() === String(persona.name).toLowerCase()));
-                return prev ? `<p class="iw-muted">Похоже, ты сменила персону. ${esc(prev.name)} остаётся в дневнике обычным персонажем — среди НПС, а у новой персоны${persona && persona.name ? ` — ${esc(persona.name)} —` : ''} будет свой дневник. Вернёшься к прежней персоне — её дневник продолжится с того же места.</p>` : '';
-            })()}<p class="iw-muted">Он только для тебя: на ответы бота не влияет. Выключить можно в настройках, раздел «Главное».</p></div></div>`;
+                return prev ? `<p class="kb-muted">Похоже, ты сменила персону. ${esc(prev.name)} остаётся в дневнике обычным персонажем — среди НПС, а у новой персоны${persona && persona.name ? ` — ${esc(persona.name)} —` : ''} будет свой дневник. Вернёшься к прежней персоне — её дневник продолжится с того же места.</p>` : '';
+            })()}<p class="kb-muted">Он только для тебя: на ответы бота не влияет. Выключить можно в настройках, раздел «Главное».</p></div></div>`;
         }
     } else if (view.startsWith('shop:') && state.characters[view.slice(5)]) {
         const key = view.slice(5);
@@ -2298,11 +2298,11 @@ ${renderCharacter(c, settings.modules, theme, Object.assign({ key, npc: true }, 
         current = view.slice(5);
         body = renderCharacter(state.characters[current], settings.modules, theme, Object.assign({ key: current, first: current === mains[0], rumors, memes, nights }, opts));
         if (settings.vkMusic !== false) topStatus = vkStatus(state.characters[current]);
-        if (roster && roster.multi) body = `<div class="iw-multi-bar">${icon('users')}<span>Главный герой мультибота</span><button type="button" class="iw-mini-btn iw-btn" data-iw-demote="${esc(current)}" title="Перенести ${esc(state.characters[current].name)} в НПС: вкладка уйдёт, дневник сохранится">в НПС</button></div>${body}`;
+        if (roster && roster.multi) body = `<div class="kb-multi-bar">${icon('users')}<span>Главный герой мультибота</span><button type="button" class="kb-mini-btn kb-btn" data-kb-demote="${esc(current)}" title="Перенести ${esc(state.characters[current].name)} в НПС: вкладка уйдёт, дневник сохранится">в НПС</button></div>${body}`;
     } else if (view.startsWith('main:')) {
         body = renderWaiting(view.slice(5), settings, theme, roster);
     } else {
-        body = `<div class="iw-empty">${esc(L.empty)}</div>`;
+        body = `<div class="kb-empty">${esc(L.empty)}</div>`;
     }
     if (roster && roster.multi && roster.at && !roster.picked && /^(main:|npc)/.test(view)) body = renderMainsPick(state, roster, mains) + body;
     const shopKey = settings.points !== false
@@ -2313,13 +2313,13 @@ ${renderCharacter(c, settings.modules, theme, Object.assign({ key, npc: true }, 
         : null;
     const npcInfo = showNpc ? { met: npcKeys.length, known: (roster && roster.npc && roster.npc.length) || 0 } : null;
     return `
-<div class="iw-book">
-  <div class="iw-float-close"><button type="button" class="iw-close iw-close-float" title="Закрыть дневник" aria-label="Закрыть дневник">${icon('x')}</button></div>
-  <div class="iw-margin" aria-hidden="true"></div>
+<div class="kb-book">
+  <div class="kb-float-close"><button type="button" class="kb-close kb-close-float" title="Закрыть дневник" aria-label="Закрыть дневник">${icon('x')}</button></div>
+  <div class="kb-margin" aria-hidden="true"></div>
   ${renderHeader(settings, theme, busy, false, wallet, shopKey ? { key: shopKey, on: view.startsWith('shop:') } : null, mobile ? analyzeButtons(busyKind, L, books, picked, linked, working || !!busyKind, off, !!persona) : '')}
   ${ROUGH_FILTER}
   ${renderTabs({ state, mains, view, avatarFor, npc: npcInfo, busyKind, persona, labels: L, books, picked, linked, working, off, noActs: mobile, clock: clock && clock.t ? clock : null, customOrder: Array.isArray(settings.blockOrder) && settings.blockOrder.length > 0, carDir, multi: !!(roster && roster.multi), canSwitchMulti: !isGroup && !diaryEmpty })}
-  <div class="iw-body${live && !live.hidden ? ' iw-live-on' : ''}">${live && !live.hidden ? renderLive(live, theme, L) : ''}${live && live.hidden ? livePeek(live) : ''}${topStatus}${renderClock(clock)}${body}</div>
+  <div class="kb-body${live && !live.hidden ? ' kb-live-on' : ''}">${live && !live.hidden ? renderLive(live, theme, L) : ''}${live && live.hidden ? livePeek(live) : ''}${topStatus}${renderClock(clock)}${body}</div>
   ${footHtml()}
 </div>`;
     } finally {
@@ -2330,7 +2330,7 @@ ${renderCharacter(c, settings.modules, theme, Object.assign({ key, npc: true }, 
 // Свёрнутый листок: маленький ярлычок, по нажатию листок возвращается.
 function livePeek(live) {
     const secs = Math.round((Date.now() - live.t0) / 1000);
-    return `<div class="iw-live iw-live-mini"><button type="button" class="iw-live-peek" data-iw-live-show title="Вернуть листок">${icon('feather')}<span>Пишу дневник · <span class="iw-live-secs">${secs}</span> с</span><span class="iw-live-dots" aria-hidden="true"><i></i><i></i><i></i></span></button></div>`;
+    return `<div class="kb-live kb-live-mini"><button type="button" class="kb-live-peek" data-kb-live-show title="Вернуть листок">${icon('feather')}<span>Пишу дневник · <span class="kb-live-secs">${secs}</span> с</span><span class="kb-live-dots" aria-hidden="true"><i></i><i></i><i></i></span></button></div>`;
 }
 
 // Живой листок, пока модель пишет дневник: этап, секунды, что уже готово. За ним — размытый черновик.
@@ -2382,28 +2382,28 @@ function renderLive(live, theme, L) {
     const at = Math.max(0, LIVE_STEPS.indexOf(live.stage));
     const secs = Math.round((Date.now() - live.t0) / 1000);
     const delay = `style="animation-delay:-${((Date.now() - live.t0) / 1000).toFixed(2)}s"`;
-    const list = steps.map(([k, text], i) => `<li class="iw-live-step${i < at ? ' done' : (i === at ? ' now' : '')}"><span class="iw-live-dot" aria-hidden="true">${i < at ? icon('tick') : ''}</span><span>${esc(text)}${i === at ? '<span class="iw-live-dots" aria-hidden="true"><i></i><i></i><i></i></span>' : ''}</span></li>`).join('');
+    const list = steps.map(([k, text], i) => `<li class="kb-live-step${i < at ? ' done' : (i === at ? ' now' : '')}"><span class="kb-live-dot" aria-hidden="true">${i < at ? icon('tick') : ''}</span><span>${esc(text)}${i === at ? '<span class="kb-live-dots" aria-hidden="true"><i></i><i></i><i></i></span>' : ''}</span></li>`).join('');
     // календарь и время истории узнаются параллельно с разбором — отдельной строкой
-    const calStep = live.calendar ? `<li class="iw-live-step${live.calendar === 'done' ? ' done' : ' now'}"><span class="iw-live-dot" aria-hidden="true">${live.calendar === 'done' ? icon('tick') : ''}</span><span>Узнаю календарь и время истории${live.calendar === 'done' ? '' : '<span class="iw-live-dots" aria-hidden="true"><i></i><i></i><i></i></span>'}</span></li>` : '';
-    const chars = (live.chars || []).map(c => `<li class="iw-live-char"><b>${esc(c.name)}</b>${c.mood ? ` <span class="iw-muted">— ${esc(c.mood)}</span>` : ''}${c.parts.length ? `<span class="iw-live-parts">${c.parts.map(p => `<span class="iw-live-part">${esc(p)}</span>`).join('')}</span>` : ''}</li>`).join('');
+    const calStep = live.calendar ? `<li class="kb-live-step${live.calendar === 'done' ? ' done' : ' now'}"><span class="kb-live-dot" aria-hidden="true">${live.calendar === 'done' ? icon('tick') : ''}</span><span>Узнаю календарь и время истории${live.calendar === 'done' ? '' : '<span class="kb-live-dots" aria-hidden="true"><i></i><i></i><i></i></span>'}</span></li>` : '';
+    const chars = (live.chars || []).map(c => `<li class="kb-live-char"><b>${esc(c.name)}</b>${c.mood ? ` <span class="kb-muted">— ${esc(c.mood)}</span>` : ''}${c.parts.length ? `<span class="kb-live-parts">${c.parts.map(p => `<span class="kb-live-part">${esc(p)}</span>`).join('')}</span>` : ''}</li>`).join('');
     return `
-    <div class="iw-live" role="status" aria-live="polite">
-      <div class="iw-live-card" ${delay}>
-        <span class="iw-tape" aria-hidden="true"></span>
-        <div class="iw-live-head">
-          ${theme === 'vk' ? `<span class="iw-vk-st iw-vk-sheet iw-vk-st-${VK_LOAD.sheet}" aria-hidden="true"></span>` : ''}${theme === 'sims' ? `<span class="iw-sims-spin" ${delay} aria-hidden="true"></span>` : ''}<span class="iw-live-title">${esc(L.analyzing || 'Записываю')}</span>
-          ${theme === 'icq' ? `<div class="iw-runner" aria-hidden="true"><span class="iw-runner-go" ${delay}>${smileHtml('cw', 'iw-play')}</span></div>` : ''}
-          <span class="iw-live-time"><span class="iw-live-secs">${secs}</span> с</span>
-          <button type="button" class="iw-mini iw-mini-stop iw-live-stop" data-iw-stop title="Остановить: модель перестанет думать и писать, дневник останется как был" aria-label="Остановить">${icon('stop')}</button>
-          <button type="button" class="iw-mini iw-live-hide" data-iw-live-hide title="Свернуть листок: разбор продолжится" aria-label="Свернуть">${icon('x')}</button>
+    <div class="kb-live" role="status" aria-live="polite">
+      <div class="kb-live-card" ${delay}>
+        <span class="kb-tape" aria-hidden="true"></span>
+        <div class="kb-live-head">
+          ${theme === 'vk' ? `<span class="kb-vk-st kb-vk-sheet kb-vk-st-${VK_LOAD.sheet}" aria-hidden="true"></span>` : ''}${theme === 'sims' ? `<span class="kb-sims-spin" ${delay} aria-hidden="true"></span>` : ''}<span class="kb-live-title">${esc(L.analyzing || 'Записываю')}</span>
+          ${theme === 'icq' ? `<div class="kb-runner" aria-hidden="true"><span class="kb-runner-go" ${delay}>${smileHtml('cw', 'kb-play')}</span></div>` : ''}
+          <span class="kb-live-time"><span class="kb-live-secs">${secs}</span> с</span>
+          <button type="button" class="kb-mini kb-mini-stop kb-live-stop" data-kb-stop title="Остановить: модель перестанет думать и писать, дневник останется как был" aria-label="Остановить">${icon('stop')}</button>
+          <button type="button" class="kb-mini kb-live-hide" data-kb-live-hide title="Свернуть листок: разбор продолжится" aria-label="Свернуть">${icon('x')}</button>
         </div>
-        ${theme === 'sims' ? `<div class="iw-sims-tip" aria-hidden="true">${esc(simsTipAt(live.t0))}</div>` : ''}
-        <svg class="iw-live-scribble" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path ${delay} d="M2 8c14-6 22 5 36 0s22-6 36 0 22 5 36 0 22-6 36 0 22 5 36 0 20-5 34 0"/></svg>
-        <div class="iw-live-scroll">
-          <ol class="iw-live-steps">${list}${calStep}</ol>
-          ${chars ? `<ul class="iw-live-chars">${chars}</ul>` : ''}
+        ${theme === 'sims' ? `<div class="kb-sims-tip" aria-hidden="true">${esc(simsTipAt(live.t0))}</div>` : ''}
+        <svg class="kb-live-scribble" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true"><path ${delay} d="M2 8c14-6 22 5 36 0s22-6 36 0 22 5 36 0 22-6 36 0 22 5 36 0 20-5 34 0"/></svg>
+        <div class="kb-live-scroll">
+          <ol class="kb-live-steps">${list}${calStep}</ol>
+          ${chars ? `<ul class="kb-live-chars">${chars}</ul>` : ''}
         </div>
-        ${live.est || live.len ? `<div class="iw-live-len iw-muted">${live.est ? `<span title="Примерно: русский текст — около 3 знаков на токен">Запрос ≈ ${fmtTok(live.est.prompt)} ток. · ответ до ${fmtTok(live.est.limit)}${live.est.auto ? ' (подобрано само)' : ''}</span>` : ''}${live.len ? `<span>Написано ~${Math.round(live.len / 5)} слов ≈ ${fmtTok(Math.round(live.len / 3.2))} ток.</span>` : ''}</div>` : ''}
+        ${live.est || live.len ? `<div class="kb-live-len kb-muted">${live.est ? `<span title="Примерно: русский текст — около 3 знаков на токен">Запрос ≈ ${fmtTok(live.est.prompt)} ток. · ответ до ${fmtTok(live.est.limit)}${live.est.auto ? ' (подобрано само)' : ''}</span>` : ''}${live.len ? `<span>Написано ~${Math.round(live.len / 5)} слов ≈ ${fmtTok(Math.round(live.len / 3.2))} ток.</span>` : ''}</div>` : ''}
       </div>
     </div>`;
 }
@@ -2415,32 +2415,32 @@ export function renderToast(ev, theme) {
         // в стиле темы, а цвет — по достоинству: бронза, серебро, золото
         const tier = ['bronze', 'silver', 'gold'].includes(ev.tier) ? ev.tier : 'bronze';
         return `
-<div class="iw-toast-card iw-ev-achievement iw-ach-toast iw-tier-${tier}" role="status">
-  <span class="iw-tape" aria-hidden="true"></span>
-  <span class="iw-toast-icon iw-ach-medal">${achIcon(ev.icon)}</span>
-  <div class="iw-toast-body">
-    <div class="iw-toast-kicker">${esc(toastKicker(theme, 'achievement', 'Достижение!'))}</div>
-    <div class="iw-toast-who">${esc(ev.text)}</div>
-    ${ev.desc ? `<div class="iw-toast-text">${esc(ev.desc)}</div>` : ''}
-    <div class="iw-ach-tierline">${Array.from({ length: TIER_STARS[tier] }, () => icon('star')).join('')}<span>${esc(TIER_NAMES_RU[tier])}${ev.kind && Object.hasOwn(ACH_KINDS, ev.kind) ? ` · ${esc(ACH_KINDS[ev.kind])}` : ''}</span></div>
+<div class="kb-toast-card kb-ev-achievement kb-ach-toast kb-tier-${tier}" role="status">
+  <span class="kb-tape" aria-hidden="true"></span>
+  <span class="kb-toast-icon kb-ach-medal">${achIcon(ev.icon)}</span>
+  <div class="kb-toast-body">
+    <div class="kb-toast-kicker">${esc(toastKicker(theme, 'achievement', 'Достижение!'))}</div>
+    <div class="kb-toast-who">${esc(ev.text)}</div>
+    ${ev.desc ? `<div class="kb-toast-text">${esc(ev.desc)}</div>` : ''}
+    <div class="kb-ach-tierline">${Array.from({ length: TIER_STARS[tier] }, () => icon('star')).join('')}<span>${esc(TIER_NAMES_RU[tier])}${ev.kind && Object.hasOwn(ACH_KINDS, ev.kind) ? ` · ${esc(ACH_KINDS[ev.kind])}` : ''}</span></div>
   </div>
-  <button type="button" class="iw-toast-close" aria-label="Закрыть">${icon('x')}</button>
+  <button type="button" class="kb-toast-close" aria-label="Закрыть">${icon('x')}</button>
 </div>`;
     }
     const RK = { whisper: 'Шепчутся', report: 'Донесение', dialog: 'Подслушано', news: 'В газете', herald: 'Объявление', post: 'В сети', note: 'Записка' };
     const kicker = ev.type === 'rumor' && ev.rumor && RK[ev.rumor.form] ? RK[ev.rumor.form] : toastKicker(theme, ev.type, eventTitle(ev));
     return `
-<div class="iw-toast-card iw-ev-${safeCls(ev.type, 'note')}" role="status">
-  <span class="iw-tape" aria-hidden="true"></span>
-  <span class="iw-toast-icon">${pictIcon(ev.icon || EVENT_ICONS[ev.type] || 'star')}</span>
-  <div class="iw-toast-body">
-    <div class="iw-toast-kicker">${esc(kicker)}</div>
-    <div class="iw-toast-who">${esc(ev.who)}</div>
-    ${ev.type === 'rumor' && ev.rumor && ev.rumor.form ? `<div class="iw-toast-text iw-toast-rumor">${rumorBody(ev.rumor)}</div>` : (ev.type === 'meme' && ev.meme ? `<div class="iw-toast-text iw-toast-meme">${memeBody(ev.meme)}</div>` : `<div class="iw-toast-text">${ce(eventText(ev))}</div>`)}
-    ${ev.points ? `<div class="iw-toast-points">+${esc(String(ev.points))} ${icon(currencyIcon(theme))}<span>${esc(themeLabels(theme, 'm').currency || '')}</span></div>` : ''}
-    ${ev.claim ? `<div class="iw-toast-points iw-toast-claim">${icon('gift')}<span>Награда ждёт в дневнике: +${esc(String(ev.claim))}</span> ${icon(currencyIcon(theme))}</div>` : ''}
+<div class="kb-toast-card kb-ev-${safeCls(ev.type, 'note')}" role="status">
+  <span class="kb-tape" aria-hidden="true"></span>
+  <span class="kb-toast-icon">${pictIcon(ev.icon || EVENT_ICONS[ev.type] || 'star')}</span>
+  <div class="kb-toast-body">
+    <div class="kb-toast-kicker">${esc(kicker)}</div>
+    <div class="kb-toast-who">${esc(ev.who)}</div>
+    ${ev.type === 'rumor' && ev.rumor && ev.rumor.form ? `<div class="kb-toast-text kb-toast-rumor">${rumorBody(ev.rumor)}</div>` : (ev.type === 'meme' && ev.meme ? `<div class="kb-toast-text kb-toast-meme">${memeBody(ev.meme)}</div>` : `<div class="kb-toast-text">${ce(eventText(ev))}</div>`)}
+    ${ev.points ? `<div class="kb-toast-points">+${esc(String(ev.points))} ${icon(currencyIcon(theme))}<span>${esc(themeLabels(theme, 'm').currency || '')}</span></div>` : ''}
+    ${ev.claim ? `<div class="kb-toast-points kb-toast-claim">${icon('gift')}<span>Награда ждёт в дневнике: +${esc(String(ev.claim))}</span> ${icon(currencyIcon(theme))}</div>` : ''}
   </div>
-  <button type="button" class="iw-toast-close" aria-label="Закрыть">${icon('x')}</button>
+  <button type="button" class="kb-toast-close" aria-label="Закрыть">${icon('x')}</button>
 </div>`;
 }
 
@@ -2453,69 +2453,69 @@ export function renderInfobarHtml(model, theme, open = false, tab = '') {
     let top = '';
     const parts = [];
     if (!(clock && clock.t) && show.clockOn !== false && (show.time !== false || show.date !== false)) {
-        top = `<span class="iw-ib-time iw-ib-notime" title="Дневник пока не понял, когда идёт сцена. Время появится, когда в истории прозвучит дата или время — или задай его в дневнике, над блоками.">${icon('clock')}<em>время сцены не определено</em></span>`;
+        top = `<span class="kb-ib-time kb-ib-notime" title="Дневник пока не понял, когда идёт сцена. Время появится, когда в истории прозвучит дата или время — или задай его в дневнике, над блоками.">${icon('clock')}<em>время сцены не определено</em></span>`;
     }
     if (clock && clock.t) {
-        if (show.time !== false) top = `<span class="iw-ib-time">${icon('clock')}<b>${esc(clock.time)}</b><em>${esc(clock.part)}</em></span>`;
-        if (show.date !== false && clock.date) parts.push(`<span class="iw-ib-date">${esc(clock.date)}</span>`);
-        if (show.weather !== false && clock.wx) parts.push(`<span class="iw-ib-wx"${clock.wx.title ? ` title="${esc(clock.wx.title)}"` : ''}>${icon(clock.wx.icon)}<span>${esc(clock.wx.text)}</span></span>`);
-        if (show.events !== false && clock.today && clock.today.length) parts.push(`<span class="iw-ib-today">${calIcon(clock.today[0].kind)}<span>${esc(clockEventText(clock.today[0]))}${clock.today.length > 1 ? ` +${clock.today.length - 1}` : ''}</span></span>`);
+        if (show.time !== false) top = `<span class="kb-ib-time">${icon('clock')}<b>${esc(clock.time)}</b><em>${esc(clock.part)}</em></span>`;
+        if (show.date !== false && clock.date) parts.push(`<span class="kb-ib-date">${esc(clock.date)}</span>`);
+        if (show.weather !== false && clock.wx) parts.push(`<span class="kb-ib-wx"${clock.wx.title ? ` title="${esc(clock.wx.title)}"` : ''}>${icon(clock.wx.icon)}<span>${esc(clock.wx.text)}</span></span>`);
+        if (show.events !== false && clock.today && clock.today.length) parts.push(`<span class="kb-ib-today">${calIcon(clock.today[0].kind)}<span>${esc(clockEventText(clock.today[0]))}${clock.today.length > 1 ? ` +${clock.today.length - 1}` : ''}</span></span>`);
     }
     const faces = show.moods !== false ? cast.filter(p => p.mood || p.rel).map(p => {
         const face = safeFace(p.face);
         const face2 = p.face2 ? safeFace(p.face2, '') : '';
         const style = face2 ? ` style="--face-bg2: var(--fb-${face2}); --face-ink2: var(--fi-${face2})"` : '';
-        const chip = `<span class="iw-ib-who iw-face-${face}${p.persona ? ' iw-ib-me' : ''}" title="${esc(`${p.name} — ${p.mood}`)}"${style}>${faceIcon(face, '', true)}<span class="iw-ib-name">${esc(ibShortName(p.name))}</span><span class="iw-ib-mood">${esc(p.mood)}</span></span>`;
+        const chip = `<span class="kb-ib-who kb-face-${face}${p.persona ? ' kb-ib-me' : ''}" title="${esc(`${p.name} — ${p.mood}`)}"${style}>${faceIcon(face, '', true)}<span class="kb-ib-name">${esc(ibShortName(p.name))}</span><span class="kb-ib-mood">${esc(p.mood)}</span></span>`;
         // справа от героя — его шкалы дружбы и романтики к тебе (ноль посередине, как в дневнике)
         const mini = (cls, ic, label, v) => {
             const n = Math.max(-100, Math.min(100, Math.round(Number(v) || 0)));
             const tone = n <= -10 ? 'neg' : (n < 10 ? 'mid' : 'pos');
-            return `<span class="iw-ib-rel ${cls} iw-rel-${tone}" title="${esc(`${label}: ${n > 0 ? '+' + n : n}`)}">${icon(ic)}<span class="iw-ib-rlabel">${label}</span><span class="iw-ib-rtrack"><span class="iw-ib-rfill" style="left:${n < 0 ? 50 + n / 2 : 50}%;width:${Math.abs(n) / 2}%"></span></span><b>${n > 0 ? '+' + n : (n < 0 ? '−' + -n : '0')}</b></span>`;
+            return `<span class="kb-ib-rel ${cls} kb-rel-${tone}" title="${esc(`${label}: ${n > 0 ? '+' + n : n}`)}">${icon(ic)}<span class="kb-ib-rlabel">${label}</span><span class="kb-ib-rtrack"><span class="kb-ib-rfill" style="left:${n < 0 ? 50 + n / 2 : 50}%;width:${Math.abs(n) / 2}%"></span></span><b>${n > 0 ? '+' + n : (n < 0 ? '−' + -n : '0')}</b></span>`;
         };
-        const rel = show.rel !== false && p.rel ? `<span class="iw-ib-rels" data-who="${esc(ibShortName(p.name))}">${p.status ? `<span class="iw-ib-rstatus">${icon('heart')}<span>${esc(p.status)}</span></span>` : ''}${mini('iw-ib-rfr', 'handshake', 'Дружба', p.rel.friend)}${mini('iw-ib-rro', 'heart', 'Романтика', p.rel.romance)}</span>` : '';
+        const rel = show.rel !== false && p.rel ? `<span class="kb-ib-rels" data-who="${esc(ibShortName(p.name))}">${p.status ? `<span class="kb-ib-rstatus">${icon('heart')}<span>${esc(p.status)}</span></span>` : ''}${mini('kb-ib-rfr', 'handshake', 'Дружба', p.rel.friend)}${mini('kb-ib-rro', 'heart', 'Романтика', p.rel.romance)}</span>` : '';
         return { chip, rel };
     }) : [];
     // слева столбиком — кто как себя чувствует, справа столбиком — шкалы; оба столбика по центру друг друга
     const relCol = faces.map(x => x.rel).filter(Boolean);
-    const castHtml = faces.length ? `<span class="iw-ib-cast${relCol.length ? ' iw-ib-cast2' : ''}"><span class="iw-ib-chips">${faces.map(x => x.chip).join('')}</span>${relCol.length ? `<span class="iw-ib-relcol${relCol.length > 1 ? ' iw-ib-relmany' : ''}">${relCol.join('')}</span>` : ''}</span>` : '';
+    const castHtml = faces.length ? `<span class="kb-ib-cast${relCol.length ? ' kb-ib-cast2' : ''}"><span class="kb-ib-chips">${faces.map(x => x.chip).join('')}</span>${relCol.length ? `<span class="kb-ib-relcol${relCol.length > 1 ? ' kb-ib-relmany' : ''}">${relCol.join('')}</span>` : ''}</span>` : '';
     if (!top && !parts.length && !faces.length && !rumor && !meme) return '';
     // подробности: то, что есть в дневнике, коротко — настроение уже видно в строке, здесь не повторяем
     // развёрнуто: герои вкладками, у выбранного — по строке на раздел
     const chg = show.changes !== false ? changes : [];
     const CHG = { want: 'хочет', fear: 'боится', att: 'к тебе', trait: 'черта', life: 'брак и дети' };
-    const chgLi = x => `<li class="iw-ib-chg-${esc(x.kind)}${x.sign === '−' || x.sign === '✓' ? ' iw-ib-chg-off' : ''}"><b class="iw-ib-sign">${esc(x.sign)}</b><span class="iw-ib-chg-kind">${esc(x.sign === '✓' ? 'сбылось' : (x.sign === '−' && x.kind === 'fear' ? 'страх ушёл' : CHG[x.kind] || ''))}</span><span class="iw-ib-txt" title="${esc(x.text)}">${esc(x.text)}</span></li>`;
+    const chgLi = x => `<li class="kb-ib-chg-${esc(x.kind)}${x.sign === '−' || x.sign === '✓' ? ' kb-ib-chg-off' : ''}"><b class="kb-ib-sign">${esc(x.sign)}</b><span class="kb-ib-chg-kind">${esc(x.sign === '✓' ? 'сбылось' : (x.sign === '−' && x.kind === 'fear' ? 'страх ушёл' : CHG[x.kind] || ''))}</span><span class="kb-ib-txt" title="${esc(x.text)}">${esc(x.text)}</span></li>`;
     // «новое после ответа» — у каждого героя своё, во вкладке героя
     const people = cast.map(p => ({ p, rows: ibRows(p, show), chg: chg.filter(x => x.who === ibShortName(p.name)) })).filter(x => x.rows.length || x.chg.length);
     const cur = people.find(x => x.p.key === tab) || people[0];
     const soon = show.soon !== false && show.events !== false && clock && clock.upcoming ? clock.upcoming.filter(e => e.inDays > 0).slice(0, 3) : [];
-    const evs = soon.map(e => `<span class="iw-ib-ev">${calIcon(e.kind)}<b>${esc(e.dateText)}</b> ${esc(clockEventText(e))} <em>${esc(clockWhen(e))}</em></span>`).join('');
+    const evs = soon.map(e => `<span class="kb-ib-ev">${calIcon(e.kind)}<b>${esc(e.dateText)}</b> ${esc(clockEventText(e))} <em>${esc(clockWhen(e))}</em></span>`).join('');
     // слух и мем к этому ответу — отдельным рядом под героями
     const world = [];
-    if (rumor) world.push(`<div class="iw-ib-sec iw-ib-rumor"><span class="iw-ib-sec-cap">${icon('chat')}Слух</span><span class="iw-ib-wtxt">${rumor.source || rumor.who ? `<b>${esc(rumor.source || rumor.who)}:</b> ` : ''}${esc(rumorPlainIb(rumor))}</span></div>`);
-    if (meme) world.push(`<div class="iw-ib-sec iw-ib-memesec"><span class="iw-ib-sec-cap">${icon('joy')}Мем</span><div class="iw-ib-meme iw-meme iw-mf-${esc(meme.format || 'macro')}">${memePost(meme, memeBody(meme))}</div></div>`);
+    if (rumor) world.push(`<div class="kb-ib-sec kb-ib-rumor"><span class="kb-ib-sec-cap">${icon('chat')}Слух</span><span class="kb-ib-wtxt">${rumor.source || rumor.who ? `<b>${esc(rumor.source || rumor.who)}:</b> ` : ''}${esc(rumorPlainIb(rumor))}</span></div>`);
+    if (meme) world.push(`<div class="kb-ib-sec kb-ib-memesec"><span class="kb-ib-sec-cap">${icon('joy')}Мем</span><div class="kb-ib-meme kb-meme kb-mf-${esc(meme.format || 'macro')}">${memePost(meme, memeBody(meme))}</div></div>`);
     const more = people.length || evs || world.length;
     let body = '';
     if (more && open) {
         const tabs = people.map(({ p, chg: pc }) => {
             const on = cur && p.key === cur.p.key;
-            return `<button type="button" class="iw-ib-tab${on ? ' on' : ''}${people.length > 1 ? '' : ' solo'}${p.persona ? ' iw-ib-tab-me' : ''}" data-iw-ib-tab="${esc(p.key)}" aria-pressed="${on}"><span>${esc(ibShortName(p.name))}</span>${pc.length ? `<i class="iw-ib-tabnew" title="Новое после ответа: ${pc.length}">${pc.length}</i>` : ''}</button>`;
-        }).join('<span class="iw-ib-tabsep" aria-hidden="true"></span>');
+            return `<button type="button" class="kb-ib-tab${on ? ' on' : ''}${people.length > 1 ? '' : ' solo'}${p.persona ? ' kb-ib-tab-me' : ''}" data-kb-ib-tab="${esc(p.key)}" aria-pressed="${on}"><span>${esc(ibShortName(p.name))}</span>${pc.length ? `<i class="kb-ib-tabnew" title="Новое после ответа: ${pc.length}">${pc.length}</i>` : ''}</button>`;
+        }).join('<span class="kb-ib-tabsep" aria-hidden="true"></span>');
         body = `
-<div class="iw-ib-more">
-  ${cur ? `<div class="iw-ib-tabs${people.length === 2 ? ' iw-ib-tabs2' : ''}">${tabs}</div>
-  ${cur.rows.length ? `<dl class="iw-ib-rows">${cur.rows.join('')}</dl>` : ''}
-  ${cur.chg.length ? `<div class="iw-ib-sec iw-ib-chg"><span class="iw-ib-sec-cap" title="Что изменилось у ${esc(ibShortName(cur.p.name))} в дневнике после этого ответа">${icon('sparkle')}Новое после ответа</span><ul>${cur.chg.map(chgLi).join('')}</ul></div>` : ''}` : ''}
-  ${evs ? `<div class="iw-ib-sec iw-ib-soon"><span class="iw-ib-sec-cap">${icon('calendar')}Скоро</span><span class="iw-ib-evs">${evs}</span></div>` : ''}
-  ${world.length ? `<div class="iw-ib-world${world.length > 1 ? ' iw-ib-world2' : ''}">${world.join('')}</div>` : ''}
-  ${cur ? `<div class="iw-ib-foot"><button type="button" class="iw-ib-open" data-iw-ib-open="${esc(cur.p.key)}">подробнее в дневнике ${icon('arrowright')}</button></div>` : ''}
+<div class="kb-ib-more">
+  ${cur ? `<div class="kb-ib-tabs${people.length === 2 ? ' kb-ib-tabs2' : ''}">${tabs}</div>
+  ${cur.rows.length ? `<dl class="kb-ib-rows">${cur.rows.join('')}</dl>` : ''}
+  ${cur.chg.length ? `<div class="kb-ib-sec kb-ib-chg"><span class="kb-ib-sec-cap" title="Что изменилось у ${esc(ibShortName(cur.p.name))} в дневнике после этого ответа">${icon('sparkle')}Новое после ответа</span><ul>${cur.chg.map(chgLi).join('')}</ul></div>` : ''}` : ''}
+  ${evs ? `<div class="kb-ib-sec kb-ib-soon"><span class="kb-ib-sec-cap">${icon('calendar')}Скоро</span><span class="kb-ib-evs">${evs}</span></div>` : ''}
+  ${world.length ? `<div class="kb-ib-world${world.length > 1 ? ' kb-ib-world2' : ''}">${world.join('')}</div>` : ''}
+  ${cur ? `<div class="kb-ib-foot"><button type="button" class="kb-ib-open" data-kb-ib-open="${esc(cur.p.key)}">подробнее в дневнике ${icon('arrowright')}</button></div>` : ''}
 </div>`;
     }
-    const flags = `${rumor ? `<span class="iw-ib-flag" title="После этого ответа пошёл слух — разверни">${icon('chat')}</span>` : ''}${meme ? `<span class="iw-ib-flag" title="К этому ответу есть мем — разверни">${icon('joy')}</span>` : ''}`;
-    const end = chg.length || more ? `<span class="iw-ib-end">${flags}${chg.length ? `<span class="iw-ib-chgcount" title="Изменилось в дневнике после этого ответа: ${chg.length}">${icon('sparkle')}${chg.length}</span>` : ''}${more ? `<span class="iw-ib-chev">${icon('chevron')}</span>` : ''}</span>` : '';
-    return `<div class="iw-ib-note${open && body ? ' iw-open' : ''}">
-<div class="iw-ib-bar${open ? ' iw-open' : ''}" role="button" tabindex="0" aria-expanded="${open ? 'true' : 'false'}" title="Внутренний мир: нажми — подробности">
-  <span class="iw-ib-top">${top || '<span></span>'}${end}</span>
-  ${parts.length ? `<span class="iw-ib-line">${parts.join('<span class="iw-ib-sep" aria-hidden="true"></span>')}</span>` : ''}
+    const flags = `${rumor ? `<span class="kb-ib-flag" title="После этого ответа пошёл слух — разверни">${icon('chat')}</span>` : ''}${meme ? `<span class="kb-ib-flag" title="К этому ответу есть мем — разверни">${icon('joy')}</span>` : ''}`;
+    const end = chg.length || more ? `<span class="kb-ib-end">${flags}${chg.length ? `<span class="kb-ib-chgcount" title="Изменилось в дневнике после этого ответа: ${chg.length}">${icon('sparkle')}${chg.length}</span>` : ''}${more ? `<span class="kb-ib-chev">${icon('chevron')}</span>` : ''}</span>` : '';
+    return `<div class="kb-ib-note${open && body ? ' kb-open' : ''}">
+<div class="kb-ib-bar${open ? ' kb-open' : ''}" role="button" tabindex="0" aria-expanded="${open ? 'true' : 'false'}" title="Клубок: нажми — подробности">
+  <span class="kb-ib-top">${top || '<span></span>'}${end}</span>
+  ${parts.length ? `<span class="kb-ib-line">${parts.join('<span class="kb-ib-sep" aria-hidden="true"></span>')}</span>` : ''}
   ${castHtml}
 </div>${body}</div>`;
 }
@@ -2532,17 +2532,17 @@ function ibRows(p, show) {
     const row = (cls, cap, items, lead = '', capTag = '') => {
         const list = (Array.isArray(items) ? items : [items]).map(t => String(t || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
         if (!list.length && !lead && !capTag) return;
-        const extra = list.length > 1 ? `<span class="iw-ib-plus" title="${esc(list.slice(1).join('\n'))}">+${list.length - 1}</span>` : '';
-        rows.push(`<div class="iw-ib-row ${cls}"><dt class="iw-ib-cap"><span>${esc(cap)}</span>${capTag}</dt>${list[0] ? `<dd class="iw-ib-val" title="${esc(list[0])}">${lead}<span class="iw-ib-txt">${esc(list[0])}</span>${extra}</dd>` : ''}</div>`);
+        const extra = list.length > 1 ? `<span class="kb-ib-plus" title="${esc(list.slice(1).join('\n'))}">+${list.length - 1}</span>` : '';
+        rows.push(`<div class="kb-ib-row ${cls}"><dt class="kb-ib-cap"><span>${esc(cap)}</span>${capTag}</dt>${list[0] ? `<dd class="kb-ib-val" title="${esc(list[0])}">${lead}<span class="kb-ib-txt">${esc(list[0])}</span>${extra}</dd>` : ''}</div>`);
     };
-    if (show.attitude && (!p.persona || p.attCap)) row('iw-ib-r-att', p.persona ? p.attCap : 'К тебе', p.attitude, '', p.chem ? `<b class="iw-ib-chem iw-ib-chem-${esc(p.chemTone || 'mid')}">${esc(p.chem)}</b>` : '');
-    if (show.wants) row('iw-ib-r-wants', 'Хочет', p.wants);
-    if (show.fears) row('iw-ib-r-fears', 'Боится', p.fears);
-    if (show.night && p.night) row('iw-ib-r-night', 'Сон', p.night.text, p.night.date ? `<em class="iw-ib-when">${esc(ibDay(p.night.date))}</em>` : '');
-    if (show.feels && p.feels && p.feels.length) row('iw-ib-r-feels', 'Чувства', p.feels.map(f => `${f.e}${f.why ? ` — ${f.why}` : ''}`));
-    if (show.dream && p.dream) row('iw-ib-r-dream', 'Мечта', p.dream);
-    if (show.traits && p.traits && p.traits.length) row('iw-ib-r-traits', 'Черты', p.traits.join(', '));
-    if (show.life && p.life) row('iw-ib-r-life', 'Брак и дети', p.life);
+    if (show.attitude && (!p.persona || p.attCap)) row('kb-ib-r-att', p.persona ? p.attCap : 'К тебе', p.attitude, '', p.chem ? `<b class="kb-ib-chem kb-ib-chem-${esc(p.chemTone || 'mid')}">${esc(p.chem)}</b>` : '');
+    if (show.wants) row('kb-ib-r-wants', 'Хочет', p.wants);
+    if (show.fears) row('kb-ib-r-fears', 'Боится', p.fears);
+    if (show.night && p.night) row('kb-ib-r-night', 'Сон', p.night.text, p.night.date ? `<em class="kb-ib-when">${esc(ibDay(p.night.date))}</em>` : '');
+    if (show.feels && p.feels && p.feels.length) row('kb-ib-r-feels', 'Чувства', p.feels.map(f => `${f.e}${f.why ? ` — ${f.why}` : ''}`));
+    if (show.dream && p.dream) row('kb-ib-r-dream', 'Мечта', p.dream);
+    if (show.traits && p.traits && p.traits.length) row('kb-ib-r-traits', 'Черты', p.traits.join(', '));
+    if (show.life && p.life) row('kb-ib-r-life', 'Брак и дети', p.life);
     return rows;
 }
 
@@ -2554,22 +2554,22 @@ export function ibShortName(n) {
 // Сводка событий после разбора: верхние три строки видны сразу, остальные — по «подробнее».
 export function renderGroupToast(items, theme) {
     setIconTheme(theme);
-    const rows = items.map((ev, i) => `<li class="iw-group-row${i >= 3 ? ' iw-group-extra' : ''}" data-iw-ev="${i}"><span class="iw-group-ic">${pictIcon(ev.icon || EVENT_ICONS[ev.type] || 'star')}</span><span class="iw-group-line"><b>${esc(ev.who || '')}</b> <em>${esc(eventTitle(ev))}</em> ${ce(eventText(ev))}</span></li>`).join('');
+    const rows = items.map((ev, i) => `<li class="kb-group-row${i >= 3 ? ' kb-group-extra' : ''}" data-kb-ev="${i}"><span class="kb-group-ic">${pictIcon(ev.icon || EVENT_ICONS[ev.type] || 'star')}</span><span class="kb-group-line"><b>${esc(ev.who || '')}</b> <em>${esc(eventTitle(ev))}</em> ${ce(eventText(ev))}</span></li>`).join('');
     const more = items.length > 3 ? items.length - 3 : 0;
     const label = `подробнее · ещё ${more}`;
     const pts = items.reduce((n, ev) => n + (Number(ev.points) || 0), 0);
     return `
-<div class="iw-toast-card iw-ev-${safeCls(items[0].type, 'mood')} iw-toast-group" role="status">
-  <span class="iw-tape" aria-hidden="true"></span>
-  <span class="iw-toast-icon">${pictIcon(items[0].icon || EVENT_ICONS[items[0].type] || 'star')}</span>
-  <div class="iw-toast-body">
-    <div class="iw-toast-kicker">${esc(toastKicker(theme, 'note', 'В дневнике'))}</div>
-    <div class="iw-toast-who">${items.length} ${esc(plural(items.length, 'перемена', 'перемены', 'перемен'))}</div>
-    <ul class="iw-group-list">${rows}</ul>
-    ${more ? `<button type="button" class="iw-group-more" data-label="${esc(label)}">${esc(label)}</button>` : ''}
-    ${pts ? `<div class="iw-toast-points">+${esc(String(pts))} ${icon(currencyIcon(theme))}<span>${esc(themeLabels(theme, 'm').currency || '')}</span></div>` : ''}
+<div class="kb-toast-card kb-ev-${safeCls(items[0].type, 'mood')} kb-toast-group" role="status">
+  <span class="kb-tape" aria-hidden="true"></span>
+  <span class="kb-toast-icon">${pictIcon(items[0].icon || EVENT_ICONS[items[0].type] || 'star')}</span>
+  <div class="kb-toast-body">
+    <div class="kb-toast-kicker">${esc(toastKicker(theme, 'note', 'В дневнике'))}</div>
+    <div class="kb-toast-who">${items.length} ${esc(plural(items.length, 'перемена', 'перемены', 'перемен'))}</div>
+    <ul class="kb-group-list">${rows}</ul>
+    ${more ? `<button type="button" class="kb-group-more" data-label="${esc(label)}">${esc(label)}</button>` : ''}
+    ${pts ? `<div class="kb-toast-points">+${esc(String(pts))} ${icon(currencyIcon(theme))}<span>${esc(themeLabels(theme, 'm').currency || '')}</span></div>` : ''}
   </div>
-  <button type="button" class="iw-toast-close" aria-label="Закрыть">${icon('x')}</button>
+  <button type="button" class="kb-toast-close" aria-label="Закрыть">${icon('x')}</button>
 </div>`;
 }
 
@@ -2578,16 +2578,16 @@ const TECH_THEMES = ['cyber', 'logbook', 'dossier', 'noir'];
 function sketchArrow(theme, cls = '') {
     const tech = TECH_THEMES.includes(theme);
     // в поле слева от шагов: от подсказки загибается вверх и показывает на кнопки над ней
-    if (cls.includes('iw-arrow-long')) {
+    if (cls.includes('kb-arrow-long')) {
         const path = tech
             ? '<path d="M31 43H9V9h24"/><path d="M28 4l6 5-6 5"/>'
             : '<path d="M31 42c-9 3-19 1-22-7-3-9 0-19 7-24 5-3 11-4 17-3"/><path d="M27 3.5c3 1.4 5.3 3 6.8 4.8-2.2 1.3-4.6 3-6.4 5"/>';
-        return `<svg class="iw-sketch-arrow ${cls}" viewBox="0 0 40 48" width="40" height="48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+        return `<svg class="kb-sketch-arrow ${cls}" viewBox="0 0 40 48" width="40" height="48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
     }
     const path = tech
         ? '<path d="M4 30h22V8"/><path d="M19 15l7-7 7 7"/>'
         : '<path d="M4 31c9 1 17-3 20-10s3-11 1-15"/><path d="M18 10c3-2 5-4 7-6 1 3 3 5 5 7"/>';
-    return `<svg class="iw-sketch-arrow ${cls}" viewBox="0 0 38 36" width="38" height="36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+    return `<svg class="kb-sketch-arrow ${cls}" viewBox="0 0 38 36" width="38" height="36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 }
 
 // Мультибот: кто из героев карточки главный. Отмеченные — вкладками наверху, остальные — в НПС.
@@ -2602,18 +2602,18 @@ function renderMainsPick(state, roster, mains) {
     for (const e of (roster.npc || []).slice().sort((a, b) => (rank[a.role] ?? 1) - (rank[b.role] ?? 1)).slice(0, 18)) if (!e.dead) add(e.name, e.who || '');
     for (const k of state.order || []) { const c = state.characters[k]; if (c && !c.persona) add(k, c.who || ''); }
     return `
-<section class="iw-block iw-mains-pick">
-  <span class="iw-tape" aria-hidden="true"></span>
-  <div class="iw-mains-head">${icon('users')}<b>Кто здесь главные герои?</b></div>
-  <div class="iw-muted">Это мультибот. Отметь героев, которых ведёт карточка: они будут на главной странице, остальные уйдут в НПС. Любого можно сделать главным героем и наоборот.</div>
-  <div class="iw-mains-list">${list.map(x => `<button type="button" class="iw-qopt${isOn(x.name) ? ' on' : ''}" data-iw-mainpick="${esc(x.name)}" aria-pressed="${isOn(x.name)}" title="${esc(x.who)}">${isOn(x.name) ? icon('star') : ''}<span>${esc(x.name)}</span></button>`).join('')}</div>
-  <div class="iw-mains-foot"><span class="iw-muted">Главных: ${picked.length}</span><button type="button" class="iw-btn iw-btn-main" data-iw-mainsave>${icon('check')}<span>Готово</span></button></div>
+<section class="kb-block kb-mains-pick">
+  <span class="kb-tape" aria-hidden="true"></span>
+  <div class="kb-mains-head">${icon('users')}<b>Кто здесь главные герои?</b></div>
+  <div class="kb-muted">Это мультибот. Отметь героев, которых ведёт карточка: они будут на главной странице, остальные уйдут в НПС. Любого можно сделать главным героем и наоборот.</div>
+  <div class="kb-mains-list">${list.map(x => `<button type="button" class="kb-qopt${isOn(x.name) ? ' on' : ''}" data-kb-mainpick="${esc(x.name)}" aria-pressed="${isOn(x.name)}" title="${esc(x.who)}">${isOn(x.name) ? icon('star') : ''}<span>${esc(x.name)}</span></button>`).join('')}</div>
+  <div class="kb-mains-foot"><span class="kb-muted">Главных: ${picked.length}</span><button type="button" class="kb-btn kb-btn-main" data-kb-mainsave>${icon('check')}<span>Готово</span></button></div>
 </section>`;
 }
 
 function quickOpt(key, value, label, on) {
     const l = String(label);
-    return `<button type="button" class="iw-qopt${on ? ' on' : ''}" data-iw-quick="${esc(key)}:${esc(value)}" aria-pressed="${on}">${esc(l ? l[0].toUpperCase() + l.slice(1) : l)}</button>`;
+    return `<button type="button" class="kb-qopt${on ? ' on' : ''}" data-kb-quick="${esc(key)}:${esc(value)}" aria-pressed="${on}">${esc(l ? l[0].toUpperCase() + l.slice(1) : l)}</button>`;
 }
 
 // Пустой дневник: что нажать и быстрые настройки запаса прямо здесь, до первого разбора.
@@ -2626,95 +2626,95 @@ function renderWaiting(name, s, theme, roster) {
     const fixed = RESPONSE_LENGTH_OPTIONS;
     const budgetRow = auto ? tokenPick('budgetCap', s.budgetCap, caps) : tokenPick('responseLength', s.responseLength, fixed);
     return `
-<div class="iw-waiting">
-  <div class="iw-waiting-text">
+<div class="kb-waiting">
+  <div class="kb-waiting-text">
     <p>Дневник ещё не заполнен. Отправь сообщение, и я запишу, что ${him} на душе. Или нажми кнопку разбора справа сверху:</p>
-    <ul class="iw-waiting-list">
+    <ul class="kb-waiting-list">
       <li><b>«Чат»</b> — прочитаю историю и восстановлю настроение, желания, страхи и отношение к тебе;</li>
       <li><b>«Лорбук»</b> — разберу карточку и лорбуки: основу характера, мечту, тип личности и НПС;</li>
       <li><b>«Всё сразу»</b> — сведу и то, и другое в одну картину.</li>
     </ul>
   </div>
-  <section class="iw-quick">
-    <div class="iw-quick-head"><span class="iw-label">Перед первым разбором</span><span class="iw-muted">Можно настроить прямо здесь</span></div>
-    <div class="iw-quick-step iw-quick-multi">
-      <span class="iw-quick-num">${icon('users')}</span>
-      <div class="iw-quick-body">
-        <div class="iw-quick-title">Какая это карточка</div>
-        <div class="iw-qrow"><button type="button" class="iw-qopt${roster && roster.multi ? '' : ' on'}" data-iw-multi="0" aria-pressed="${!(roster && roster.multi)}">Обычный бот</button><button type="button" class="iw-qopt${roster && roster.multi ? ' on' : ''}" data-iw-multi="1" aria-pressed="${!!(roster && roster.multi)}">Мультибот</button></div>
-        <div class="iw-quick-hint"><span>${roster && roster.multi ? 'Мультибот: в карточке несколько главных героев (команда, экипаж, семья). После «Лорбука» выберешь, кто из них главный, а кто НПС, — и сможешь переносить их туда и обратно.' : 'Обычный бот: главный — персонаж карточки, остальные люди мира — НПС. Если в карточке целая команда героев, выбери «Мультибот».'}</span></div>
+  <section class="kb-quick">
+    <div class="kb-quick-head"><span class="kb-label">Перед первым разбором</span><span class="kb-muted">Можно настроить прямо здесь</span></div>
+    <div class="kb-quick-step kb-quick-multi">
+      <span class="kb-quick-num">${icon('users')}</span>
+      <div class="kb-quick-body">
+        <div class="kb-quick-title">Какая это карточка</div>
+        <div class="kb-qrow"><button type="button" class="kb-qopt${roster && roster.multi ? '' : ' on'}" data-kb-multi="0" aria-pressed="${!(roster && roster.multi)}">Обычный бот</button><button type="button" class="kb-qopt${roster && roster.multi ? ' on' : ''}" data-kb-multi="1" aria-pressed="${!!(roster && roster.multi)}">Мультибот</button></div>
+        <div class="kb-quick-hint"><span>${roster && roster.multi ? 'Мультибот: в карточке несколько главных героев (команда, экипаж, семья). После «Лорбука» выберешь, кто из них главный, а кто НПС, — и сможешь переносить их туда и обратно.' : 'Обычный бот: главный — персонаж карточки, остальные люди мира — НПС. Если в карточке целая команда героев, выбери «Мультибот».'}</span></div>
       </div>
     </div>
-    <div class="iw-quick-step iw-quick-spoilers">
-      <span class="iw-quick-num">${icon(s.spoilers ? 'eye_off' : 'eye')}</span>
-      <div class="iw-quick-body">
-        <div class="iw-quick-title">Скрывать спойлеры стикерами</div>
-        <div class="iw-qrow">${quickOpt('spoilers', 'on', 'скрывать спойлеры', !!s.spoilers)}${quickOpt('spoilers', 'off', 'показывать всё', !s.spoilers)}</div>
-        <div class="iw-quick-hint"><span>${s.spoilers ? 'Спойлерные места из карточки и лорбука (приписка в «Брак и дети», мечта жизни, заметки типа личности и описания НПС) будут закрыты стикером «Спойлер» — отдираешь сам, если интересно. Неупомянутые НПС не вылезают заранее. Позже меняется в настройках.' : 'Все сведения из карточки и лорбука показываются сразу. Если не хочешь случайно словить спойлер по персонажу или НПС — включи стикеры. Позже меняется в настройках.'}</span></div>
+    <div class="kb-quick-step kb-quick-spoilers">
+      <span class="kb-quick-num">${icon(s.spoilers ? 'eye_off' : 'eye')}</span>
+      <div class="kb-quick-body">
+        <div class="kb-quick-title">Скрывать спойлеры стикерами</div>
+        <div class="kb-qrow">${quickOpt('spoilers', 'on', 'скрывать спойлеры', !!s.spoilers)}${quickOpt('spoilers', 'off', 'показывать всё', !s.spoilers)}</div>
+        <div class="kb-quick-hint"><span>${s.spoilers ? 'Спойлерные места из карточки и лорбука (приписка в «Брак и дети», мечта жизни, заметки типа личности и описания НПС) будут закрыты стикером «Спойлер» — отдираешь сам, если интересно. Неупомянутые НПС не вылезают заранее. Позже меняется в настройках.' : 'Все сведения из карточки и лорбука показываются сразу. Если не хочешь случайно словить спойлер по персонажу или НПС — включи стикеры. Позже меняется в настройках.'}</span></div>
       </div>
     </div>
-    <div class="iw-quick-step">
-      <span class="iw-quick-num">1</span>
-      <div class="iw-quick-body">
-        <div class="iw-quick-title">Сколько токенов давать модели на ответ</div>
-        <div class="iw-qrow">${quickOpt('budgetMode', 'auto', 'сам, по размеру сцены', auto)}${quickOpt('budgetMode', 'fixed', 'как я задам', !auto)}</div>
-        <div class="iw-qrow iw-qrow-sub"><span class="iw-qlabel">${auto ? 'Потолок:' : 'На каждый ответ:'}</span>${budgetRow}</div>
-        <div class="iw-quick-hint iw-hint-arrow">${sketchArrow(theme, 'iw-arrow-long')}<span>${auto ? 'Дневник сам считает, сколько нужно, и никогда не выходит за потолок. Платишь только за то, что модель написала.' : 'Каждый запрос получит ровно столько.'} Думающим моделям (Gemini 3, Claude 3.7 и новее) лучше от 16 000: часть запаса уходит на размышления. В меню — готовые значения или своё число.</span></div>
+    <div class="kb-quick-step">
+      <span class="kb-quick-num">1</span>
+      <div class="kb-quick-body">
+        <div class="kb-quick-title">Сколько токенов давать модели на ответ</div>
+        <div class="kb-qrow">${quickOpt('budgetMode', 'auto', 'сам, по размеру сцены', auto)}${quickOpt('budgetMode', 'fixed', 'как я задам', !auto)}</div>
+        <div class="kb-qrow kb-qrow-sub"><span class="kb-qlabel">${auto ? 'Потолок:' : 'На каждый ответ:'}</span>${budgetRow}</div>
+        <div class="kb-quick-hint kb-hint-arrow">${sketchArrow(theme, 'kb-arrow-long')}<span>${auto ? 'Дневник сам считает, сколько нужно, и никогда не выходит за потолок. Платишь только за то, что модель написала.' : 'Каждый запрос получит ровно столько.'} Думающим моделям (Gemini 3, Claude 3.7 и новее) лучше от 16 000: часть запаса уходит на размышления. В меню — готовые значения или своё число.</span></div>
       </div>
     </div>
-    <div class="iw-quick-step">
-      <span class="iw-quick-num">2</span>
-      <div class="iw-quick-body">
-        <div class="iw-quick-title">Сколько последних сообщений читать</div>
-        <div class="iw-qrow">${CONTEXT_OPTIONS.map(v => quickOpt('contextMessages', v, String(v), Number(s.contextMessages) === v)).join('')}</div>
-        <div class="iw-quick-hint"><span>Больше — точнее, но дороже. Обычно хватает 6.</span></div>
+    <div class="kb-quick-step">
+      <span class="kb-quick-num">2</span>
+      <div class="kb-quick-body">
+        <div class="kb-quick-title">Сколько последних сообщений читать</div>
+        <div class="kb-qrow">${CONTEXT_OPTIONS.map(v => quickOpt('contextMessages', v, String(v), Number(s.contextMessages) === v)).join('')}</div>
+        <div class="kb-quick-hint"><span>Больше — точнее, но дороже. Обычно хватает 6.</span></div>
       </div>
     </div>
-    <div class="iw-quick-step">
-      <span class="iw-quick-num">3</span>
-      <div class="iw-quick-body">
-        <div class="iw-quick-title">Если чат уже идёт: сколько сообщений прочитать в первый раз</div>
-        <div class="iw-qrow">${CATCHUP_OPTIONS.map(v => quickOpt('catchUpMessages', v, String(v), Number(s.catchUpMessages) === v)).join('')}</div>
-        <div class="iw-quick-hint"><span>Разовый запрос при первом заполнении: ≈ ${catchUpTokens(s.catchUpMessages).toLocaleString('ru-RU')} токенов. Дальше дневник читает только последние сообщения.</span></div>
+    <div class="kb-quick-step">
+      <span class="kb-quick-num">3</span>
+      <div class="kb-quick-body">
+        <div class="kb-quick-title">Если чат уже идёт: сколько сообщений прочитать в первый раз</div>
+        <div class="kb-qrow">${CATCHUP_OPTIONS.map(v => quickOpt('catchUpMessages', v, String(v), Number(s.catchUpMessages) === v)).join('')}</div>
+        <div class="kb-quick-hint"><span>Разовый запрос при первом заполнении: ≈ ${catchUpTokens(s.catchUpMessages).toLocaleString('ru-RU')} токенов. Дальше дневник читает только последние сообщения.</span></div>
       </div>
     </div>
-    <div class="iw-quick-step">
-      <span class="iw-quick-num">4</span>
-      <div class="iw-quick-body">
-        <div class="iw-quick-title">Сколько НПС вести в дневнике</div>
-        <div class="iw-qrow">${[4, 8, 12, 20].map(v => quickOpt('npcLimit', v, String(v), Number(s.npcLimit ?? 12) === v)).join('')}${quickOpt('npcLimit', 99, 'все', Number(s.npcLimit) >= 99)}</div>
-        <div class="iw-quick-hint"><span>${Number(s.npcLimit) >= 99 ? 'Разберу всех НПС из лорбука и чата.' : `Разберу до ${Number(s.npcLimit ?? 12)} НПС из лорбука и чата — самых важных: ключевых для сюжета и близких твоему герою, второстепенных — в последнюю очередь.`} Чем больше НПС, тем дольше думает модель и тем длиннее ответ. Если позже в чате появится кто-то из лорбука, он подтянется сам при разборе сообщения.</span></div>
+    <div class="kb-quick-step">
+      <span class="kb-quick-num">4</span>
+      <div class="kb-quick-body">
+        <div class="kb-quick-title">Сколько НПС вести в дневнике</div>
+        <div class="kb-qrow">${[4, 8, 12, 20].map(v => quickOpt('npcLimit', v, String(v), Number(s.npcLimit ?? 12) === v)).join('')}${quickOpt('npcLimit', 99, 'все', Number(s.npcLimit) >= 99)}</div>
+        <div class="kb-quick-hint"><span>${Number(s.npcLimit) >= 99 ? 'Разберу всех НПС из лорбука и чата.' : `Разберу до ${Number(s.npcLimit ?? 12)} НПС из лорбука и чата — самых важных: ключевых для сюжета и близких твоему герою, второстепенных — в последнюю очередь.`} Чем больше НПС, тем дольше думает модель и тем длиннее ответ. Если позже в чате появится кто-то из лорбука, он подтянется сам при разборе сообщения.</span></div>
       </div>
     </div>
-    <div class="iw-quick-step">
-      <span class="iw-quick-num">5</span>
-      <div class="iw-quick-body">
-        <div class="iw-quick-title">Что разбирать</div>
-        <div class="iw-qrow iw-qmods">${MODULES.map(m => `<button type="button" class="iw-qopt${s.modules[m] !== false ? ' on' : ''}" data-iw-mod="${m}" aria-pressed="${s.modules[m] !== false}">${esc(MODULE_NAMES[m])}</button>`).join('')}${EXTRA_MODULES.map(([k, label]) => `<button type="button" class="iw-qopt${s[k] !== false ? ' on' : ''}" data-iw-mod-set="${k}" aria-pressed="${s[k] !== false}">${esc(label)}</button>`).join('')}</div>
-        <div class="iw-quick-hint"><span>Выключенные блоки не разбираются и не тратят токены. Так и останутся выключенными, пока не включишь их в настройках.</span></div>
+    <div class="kb-quick-step">
+      <span class="kb-quick-num">5</span>
+      <div class="kb-quick-body">
+        <div class="kb-quick-title">Что разбирать</div>
+        <div class="kb-qrow kb-qmods">${MODULES.map(m => `<button type="button" class="kb-qopt${s.modules[m] !== false ? ' on' : ''}" data-kb-mod="${m}" aria-pressed="${s.modules[m] !== false}">${esc(MODULE_NAMES[m])}</button>`).join('')}${EXTRA_MODULES.map(([k, label]) => `<button type="button" class="kb-qopt${s[k] !== false ? ' on' : ''}" data-kb-mod-set="${k}" aria-pressed="${s[k] !== false}">${esc(label)}</button>`).join('')}</div>
+        <div class="kb-quick-hint"><span>Выключенные блоки не разбираются и не тратят токены. Так и останутся выключенными, пока не включишь их в настройках.</span></div>
       </div>
     </div>
-    <div class="iw-quick-step">
-      <span class="iw-quick-num">6</span>
-      <div class="iw-quick-body">
-        <div class="iw-quick-title">Какая модель пишет дневник</div>
-        <div class="iw-qrow">${quickOpt('source', 'main', 'та же, что в чате', s.source !== 'custom')}${quickOpt('source', 'custom', 'отдельная — настроить', s.source === 'custom')}</div>
-        <div class="iw-qrow iw-qrow-sub"><span class="iw-qlabel">Сколько ей думать:</span>${quickOpt('thinking', 'low', 'коротко', s.thinking === 'low' || !s.thinking)}${quickOpt('thinking', 'medium', 'средне', s.thinking === 'medium')}${quickOpt('thinking', 'high', 'подольше', s.thinking === 'high')}${quickOpt('thinking', 'chat', 'как в чате', s.thinking === 'chat')}</div>
-        <div class="iw-quick-hint"><span>Разбор — выписка из готового текста, долгие размышления ему не нужны. Думающие модели (Gemini 3 и 4 и похожие) иначе съедают весь запас, и запись обрывается.</span></div>
+    <div class="kb-quick-step">
+      <span class="kb-quick-num">6</span>
+      <div class="kb-quick-body">
+        <div class="kb-quick-title">Какая модель пишет дневник</div>
+        <div class="kb-qrow">${quickOpt('source', 'main', 'та же, что в чате', s.source !== 'custom')}${quickOpt('source', 'custom', 'отдельная — настроить', s.source === 'custom')}</div>
+        <div class="kb-qrow kb-qrow-sub"><span class="kb-qlabel">Сколько ей думать:</span>${quickOpt('thinking', 'low', 'коротко', s.thinking === 'low' || !s.thinking)}${quickOpt('thinking', 'medium', 'средне', s.thinking === 'medium')}${quickOpt('thinking', 'high', 'подольше', s.thinking === 'high')}${quickOpt('thinking', 'chat', 'как в чате', s.thinking === 'chat')}</div>
+        <div class="kb-quick-hint"><span>Разбор — выписка из готового текста, долгие размышления ему не нужны. Думающие модели (Gemini 3 и 4 и похожие) иначе съедают весь запас, и запись обрывается.</span></div>
       </div>
     </div>
-    <div class="iw-quick-step">
-      <span class="iw-quick-num">7</span>
-      <div class="iw-quick-body">
-        <div class="iw-quick-title">Инфоблок в чате</div>
-        <div class="iw-qrow">${quickOpt('infobar', 'on', 'добавлять', s.infobar !== false)}${quickOpt('infobar', 'off', 'не нужен', s.infobar === false)}</div>
-        ${s.infobar !== false ? `<div class="iw-qrow iw-qrow-sub"><span class="iw-qlabel">Где:</span>${quickOpt('infobarWhere', 'all', 'в каждом ответе', s.infobarWhere !== 'last')}${quickOpt('infobarWhere', 'last', 'только в последнем', s.infobarWhere === 'last')}</div>` : ''}
-        <div class="iw-quick-hint"><span>В начале ответа бота — тонкая плашка в стиле темы: время и дата сцены, погода, праздник, настроение героев. Только для тебя: в текст и в запрос к модели не попадает. Потом можно поменять в настройках, раздел «Инфоблок».</span></div>
+    <div class="kb-quick-step">
+      <span class="kb-quick-num">7</span>
+      <div class="kb-quick-body">
+        <div class="kb-quick-title">Инфоблок в чате</div>
+        <div class="kb-qrow">${quickOpt('infobar', 'on', 'добавлять', s.infobar !== false)}${quickOpt('infobar', 'off', 'не нужен', s.infobar === false)}</div>
+        ${s.infobar !== false ? `<div class="kb-qrow kb-qrow-sub"><span class="kb-qlabel">Где:</span>${quickOpt('infobarWhere', 'all', 'в каждом ответе', s.infobarWhere !== 'last')}${quickOpt('infobarWhere', 'last', 'только в последнем', s.infobarWhere === 'last')}</div>` : ''}
+        <div class="kb-quick-hint"><span>В начале ответа бота — тонкая плашка в стиле темы: время и дата сцены, погода, праздник, настроение героев. Только для тебя: в текст и в запрос к модели не попадает. Потом можно поменять в настройках, раздел «Инфоблок».</span></div>
       </div>
     </div>
-    <div class="iw-quick-foot">
-      <button type="button" class="iw-btn" data-iw-quick-open="connect">${icon('gear')}<span>Все настройки подключения</span></button>
-      <span class="iw-quick-go">${sketchArrow(theme, 'iw-arrow-up')}<span>Готово? Жми «Всё сразу» справа сверху</span></span>
+    <div class="kb-quick-foot">
+      <button type="button" class="kb-btn" data-kb-quick-open="connect">${icon('gear')}<span>Все настройки подключения</span></button>
+      <span class="kb-quick-go">${sketchArrow(theme, 'kb-arrow-up')}<span>Готово? Жми «Всё сразу» справа сверху</span></span>
     </div>
   </section>
 </div>`;
@@ -2724,17 +2724,17 @@ function renderWaiting(name, s, theme, roster) {
 export function renderErrorToast(info, theme) {
     setIconTheme(theme);
     return `
-<div class="iw-toast-card iw-ev-fear_real iw-toast-error iw-err-${esc(info.kind)}" role="alert">
-  <span class="iw-tape" aria-hidden="true"></span>
-  <span class="iw-toast-icon">${icon('alert')}</span>
-  <div class="iw-toast-body">
-    <div class="iw-toast-kicker">${esc(errorKicker(theme))}${info.what ? ` · ${esc(info.what)}` : ''}</div>
-    <div class="iw-toast-who">${esc(info.title)}</div>
-    <div class="iw-toast-text">${esc(info.text)}</div>
-    ${info.hint ? `<div class="iw-toast-hint">${icon('pointer')}<span>${esc(info.hint)}</span></div>` : ''}
-    ${info.settings ? '<div class="iw-toast-link">нажми, чтобы открыть настройки</div>' : ''}
+<div class="kb-toast-card kb-ev-fear_real kb-toast-error kb-err-${esc(info.kind)}" role="alert">
+  <span class="kb-tape" aria-hidden="true"></span>
+  <span class="kb-toast-icon">${icon('alert')}</span>
+  <div class="kb-toast-body">
+    <div class="kb-toast-kicker">${esc(errorKicker(theme))}${info.what ? ` · ${esc(info.what)}` : ''}</div>
+    <div class="kb-toast-who">${esc(info.title)}</div>
+    <div class="kb-toast-text">${esc(info.text)}</div>
+    ${info.hint ? `<div class="kb-toast-hint">${icon('pointer')}<span>${esc(info.hint)}</span></div>` : ''}
+    ${info.settings ? '<div class="kb-toast-link">нажми, чтобы открыть настройки</div>' : ''}
   </div>
-  <button type="button" class="iw-toast-close" aria-label="Закрыть">${icon('x')}</button>
+  <button type="button" class="kb-toast-close" aria-label="Закрыть">${icon('x')}</button>
 </div>`;
 }
 
@@ -2743,13 +2743,13 @@ const FAB_IMG_BASE = (() => { try { return new URL('../', import.meta.url).href;
 // Кнопка-дневничок.
 export function renderFab() {
     return `
-<span class="iw-fab-book" aria-hidden="true">
-  <span class="iw-fab-spine"></span>
-  <span class="iw-fab-cover">${icon('heart', 'iw-fab-heart')}</span>
-  <img class="iw-fab-app" src="${FAB_IMG_BASE}img/vk-fab.png" alt="" draggable="false">
-  <img class="iw-fab-sims" src="${FAB_IMG_BASE}icons/sims/fab.webp" alt="" draggable="false">
-  <svg class="iw-fab-flower" viewBox="0 0 64 64"><g fill="#6cc24a" stroke="#2f7a1f" stroke-width="2.2"><ellipse cx="32" cy="15" rx="9" ry="13" transform="rotate(0 32 32)"/><ellipse cx="32" cy="15" rx="9" ry="13" transform="rotate(72 32 32)"/><ellipse cx="32" cy="15" rx="9" ry="13" transform="rotate(144 32 32)"/><ellipse cx="32" cy="15" rx="9" ry="13" transform="rotate(216 32 32)"/><ellipse cx="32" cy="15" rx="9" ry="13" transform="rotate(288 32 32)"/></g><circle cx="32" cy="32" r="8" fill="#ffe36b" stroke="#2f7a1f" stroke-width="2.2"/></svg>
-  <span class="iw-fab-ribbon"></span>
+<span class="kb-fab-book" aria-hidden="true">
+  <span class="kb-fab-spine"></span>
+  <span class="kb-fab-cover">${icon('heart', 'kb-fab-heart')}</span>
+  <img class="kb-fab-app" src="${FAB_IMG_BASE}img/vk-fab.png" alt="" draggable="false">
+  <img class="kb-fab-sims" src="${FAB_IMG_BASE}icons/sims/fab.webp" alt="" draggable="false">
+  <svg class="kb-fab-flower" viewBox="0 0 64 64"><g fill="#6cc24a" stroke="#2f7a1f" stroke-width="2.2"><ellipse cx="32" cy="15" rx="9" ry="13" transform="rotate(0 32 32)"/><ellipse cx="32" cy="15" rx="9" ry="13" transform="rotate(72 32 32)"/><ellipse cx="32" cy="15" rx="9" ry="13" transform="rotate(144 32 32)"/><ellipse cx="32" cy="15" rx="9" ry="13" transform="rotate(216 32 32)"/><ellipse cx="32" cy="15" rx="9" ry="13" transform="rotate(288 32 32)"/></g><circle cx="32" cy="32" r="8" fill="#ffe36b" stroke="#2f7a1f" stroke-width="2.2"/></svg>
+  <span class="kb-fab-ribbon"></span>
 </span>
-<span class="iw-fab-dot" hidden></span>`;
+<span class="kb-fab-dot" hidden></span>`;
 }

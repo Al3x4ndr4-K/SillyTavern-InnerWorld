@@ -2,7 +2,7 @@
 // Безопасность: хранится ТОЛЬКО локально в браузере пользователя (localStorage),
 // никуда не отправляется, не попадает в промпты и автоматически скрывает ключи, токены и пароли.
 
-const STORAGE_KEY = 'iw_debug_log_v1';
+const STORAGE_KEY = 'kb_debug_log_v1';
 const MAX_ENTRIES = 200;
 const MAX_STORAGE_CHARS = 150000;
 const MAX_STR_LEN = 320;
@@ -142,7 +142,7 @@ function fmtTime(iso) {
 export function formatLogText(meta = {}) {
     const safeMeta = sanitizeData(meta);
     const lines = [
-        '=== Внутренний мир — Лог действий и ошибок ===',
+        '=== Клубок — Лог действий и ошибок ===',
         `Экспорт: ${fmtTime(new Date().toISOString())}`,
         `Записей: ${entries.length}`,
     ];

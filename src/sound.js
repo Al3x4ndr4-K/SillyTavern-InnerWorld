@@ -194,7 +194,7 @@ function loadSample(ac, name) {
         sampleLoading[name] = get
             .then(buf => new Promise((ok, fail) => ac.decodeAudioData(buf, ok, fail)))
             .then(buf => (sampleBufs[name] = buf))
-            .catch(e => { console.warn('[Внутренний мир] запись не загрузилась', name, e); return null; });
+            .catch(e => { console.warn('[Клубок] запись не загрузилась', name, e); return null; });
     }
     return sampleLoading[name];
 }
@@ -591,6 +591,6 @@ export function playSound(kind, theme = '', ev = null) {
         for (const p of pattern) voice(ac, master, p, start);
         lastAt = start + Math.min(lengthOf(pattern) * 0.7, 1.1);
     } catch (e) {
-        console.warn('[Внутренний мир] звук не сыгран', e);
+        console.warn('[Клубок] звук не сыгран', e);
     }
 }

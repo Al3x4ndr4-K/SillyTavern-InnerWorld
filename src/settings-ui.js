@@ -16,9 +16,9 @@ export function tokenPick(key, value, options, { variant = 'diary' } = {}) {
     const v = Number(value) || options[0];
     if (variant === 'st') {
         const opts = [...new Set([...options, v])].sort((a, b) => a - b);
-        return `<div class="iw-tok-st"><select class="text_pole" data-iw-set="${key}">${opts.map(o => `<option value="${o}"${o === v ? ' selected' : ''}>${tok(o)} токенов</option>`).join('')}</select><label class="iw-tok-own"><span>или своё:</span><input type="number" class="text_pole" data-iw-set="${key}" min="${TOKENS_MIN}" max="${TOKENS_MAX}" step="500" value="${v}" inputmode="numeric"></label></div>`;
+        return `<div class="kb-tok-st"><select class="text_pole" data-kb-set="${key}">${opts.map(o => `<option value="${o}"${o === v ? ' selected' : ''}>${tok(o)} токенов</option>`).join('')}</select><label class="kb-tok-own"><span>или своё:</span><input type="number" class="text_pole" data-kb-set="${key}" min="${TOKENS_MIN}" max="${TOKENS_MAX}" step="500" value="${v}" inputmode="numeric"></label></div>`;
     }
-    return `<details class="iw-pick iw-tok"><summary class="iw-pick-sum"><span>${tok(v)} токенов</span>${icon('chevron')}</summary><div class="iw-pick-list">${options.map(o => `<button type="button" class="iw-pick-opt${o === v ? ' on' : ''}" data-iw-tok="${key}:${o}">${tok(o)}</button>`).join('')}<label class="iw-tok-own"><span>Своё число</span><input type="number" class="iw-input" data-iw-tok-in="${key}" min="${TOKENS_MIN}" max="${TOKENS_MAX}" step="500" value="${options.includes(v) ? '' : v}" placeholder="например 20000" inputmode="numeric"><small>от ${tok(TOKENS_MIN)} до ${tok(TOKENS_MAX)}, Enter — сохранить</small></label></div></details>`;
+    return `<details class="kb-pick kb-tok"><summary class="kb-pick-sum"><span>${tok(v)} токенов</span>${icon('chevron')}</summary><div class="kb-pick-list">${options.map(o => `<button type="button" class="kb-pick-opt${o === v ? ' on' : ''}" data-kb-tok="${key}:${o}">${tok(o)}</button>`).join('')}<label class="kb-tok-own"><span>Своё число</span><input type="number" class="kb-input" data-kb-tok-in="${key}" min="${TOKENS_MIN}" max="${TOKENS_MAX}" step="500" value="${options.includes(v) ? '' : v}" placeholder="например 20000" inputmode="numeric"><small>от ${tok(TOKENS_MIN)} до ${tok(TOKENS_MAX)}, Enter — сохранить</small></label></div></details>`;
 }
 
 // Пункты списков пишутся с большой буквы: «Сам, по размеру сцены», «Очень сильно».
@@ -125,6 +125,9 @@ export function settingsSchema(ctx = {}) {
             fields: [
                 { type: 'books', label: 'Лорбуки для разбора', options: books, studied: ctx.studied || [], html: ctx.booksHtml || '', hint: 'Кроме лорбука персонажа можно доизучить книгу памяти или лорбук мира — сведения добавятся, а не заменятся.' },
                 { type: 'forget', only: 'diary', label: 'Забыть персонажа', html: ctx.forgetHtml || '', hint: 'Нажми на имя и выбери: убрать только сейчас (вернётся, если снова придёт в сцену) или навсегда. Забытых навсегда возвращает стрелочка.' },
+                { type: 'buttons', buttons: [
+                    { id: 'importLegacy', label: 'Импортировать из старого «Внутреннего мира»', hint: 'Один раз перенесёт настройки и дневник этого чата из старого расширения. Старые данные останутся на месте — откатиться можно, снова включив старое.' },
+                ] },
             ],
         },
         {
@@ -198,47 +201,47 @@ export function renderSettingsForm(s, { variant = 'st', profiles = [], models = 
         const fieldsRaw = sec.fields.filter(f => !f.only || f.only === variant).map(f => {
             const hidden = f.show && !f.show(s) ? ' hidden' : '';
             const hint = hintText(f, s);
-            const hintHtml = `<small class="iw-f-hint"${hint ? '' : ' hidden'}>${esc(hint)}</small>`;
+            const hintHtml = `<small class="kb-f-hint"${hint ? '' : ' hidden'}>${esc(hint)}</small>`;
             if (f.type === 'toggle') {
                 return st
-                    ? `<div class="iw-f"${hidden}><label class="checkbox_label"><input type="checkbox" data-iw-set="${f.key}"${s[f.key] ? ' checked' : ''}><span>${esc(f.label)}</span></label>${hintHtml}</div>`
-                    : `<div class="iw-f"${hidden}><label class="iw-switch"><input type="checkbox" data-iw-set="${f.key}"${s[f.key] ? ' checked' : ''}><span class="iw-switch-track" aria-hidden="true"></span><span>${esc(f.label)}</span></label>${hintHtml}</div>`;
+                    ? `<div class="kb-f"${hidden}><label class="checkbox_label"><input type="checkbox" data-kb-set="${f.key}"${s[f.key] ? ' checked' : ''}><span>${esc(f.label)}</span></label>${hintHtml}</div>`
+                    : `<div class="kb-f"${hidden}><label class="kb-switch"><input type="checkbox" data-kb-set="${f.key}"${s[f.key] ? ' checked' : ''}><span class="kb-switch-track" aria-hidden="true"></span><span>${esc(f.label)}</span></label>${hintHtml}</div>`;
             }
             if (f.type === 'group') {
                 return `\u0001${esc(f.label)}\u0002${esc(f.hint || '')}\u0003`;
             }
             if (f.type === 'sub') {
-                return `<div class="iw-f-sub"${hidden}>${esc(f.label)}</div>`;
+                return `<div class="kb-f-sub"${hidden}>${esc(f.label)}</div>`;
             }
             if (f.type === 'select') {
                 const cur = fieldValue(s, f.key);
                 const list = f.options.some(([v]) => String(v) === cur) || cur === '' ? f.options : [...f.options, [cur, cur]];
                 const opts = list.map(([v, label]) => `<option value="${esc(v)}"${String(v) === cur ? ' selected' : ''}>${esc(cap(label))}</option>`).join('');
-                return `<div class="iw-f"${hidden}><label class="iw-f-label">${esc(f.label)}<select class="${st ? 'text_pole' : 'iw-select'}" data-iw-set="${f.key}">${opts}</select></label>${hintHtml}</div>`;
+                return `<div class="kb-f"${hidden}><label class="kb-f-label">${esc(f.label)}<select class="${st ? 'text_pole' : 'kb-select'}" data-kb-set="${f.key}">${opts}</select></label>${hintHtml}</div>`;
             }
             if (f.type === 'range') {
                 const v = Number(s[f.key] ?? DEFAULT_SETTINGS[f.key]) || 0;
                 const shown = f.fmt ? f.fmt(v) : `${v}%`;
-                return `<div class="iw-f"${hidden}><label class="iw-f-label">${esc(f.label)} <output class="iw-range-val">${esc(shown)}</output><input type="range" class="iw-range${f.fmt ? ' iw-range-steps' : ''}" data-iw-set="${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" value="${v}"${f.fmt ? ` data-iw-fmt="${f.key}"` : ''}></label>${hintHtml}</div>`;
+                return `<div class="kb-f"${hidden}><label class="kb-f-label">${esc(f.label)} <output class="kb-range-val">${esc(shown)}</output><input type="range" class="kb-range${f.fmt ? ' kb-range-steps' : ''}" data-kb-set="${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" value="${v}"${f.fmt ? ` data-kb-fmt="${f.key}"` : ''}></label>${hintHtml}</div>`;
             }
             if (f.type === 'tokens') {
-                return `<div class="iw-f"${hidden}><span class="iw-f-label">${esc(f.label)}</span>${tokenPick(f.key, s[f.key], f.options, { variant })}${hintHtml}</div>`;
+                return `<div class="kb-f"${hidden}><span class="kb-f-label">${esc(f.label)}</span>${tokenPick(f.key, s[f.key], f.options, { variant })}${hintHtml}</div>`;
             }
             if (f.type === 'text') {
-                return `<div class="iw-f"${hidden}><label class="iw-f-label">${esc(f.label)}<input type="${f.input === 'password' ? 'password' : 'text'}" class="${st ? 'text_pole' : 'iw-input'}" data-iw-set="${f.key}" value="${esc(fieldValue(s, f.key))}" placeholder="${esc(f.placeholder || '')}" autocomplete="${f.input === 'password' ? 'new-password' : 'off'}" spellcheck="false"${f.input === 'password' ? ' data-lpignore="true" data-1p-ignore' : ''}></label>${hintHtml}</div>`;
+                return `<div class="kb-f"${hidden}><label class="kb-f-label">${esc(f.label)}<input type="${f.input === 'password' ? 'password' : 'text'}" class="${st ? 'text_pole' : 'kb-input'}" data-kb-set="${f.key}" value="${esc(fieldValue(s, f.key))}" placeholder="${esc(f.placeholder || '')}" autocomplete="${f.input === 'password' ? 'new-password' : 'off'}" spellcheck="false"${f.input === 'password' ? ' data-lpignore="true" data-1p-ignore' : ''}></label>${hintHtml}</div>`;
             }
             if (f.type === 'model') {
                 const cur = fieldValue(s, f.key);
                 const list = f.options.length ? (f.options.some(([v]) => v === cur) || !cur ? f.options : [[cur, cur], ...f.options]) : [];
                 const control = list.length
-                    ? `<select class="${st ? 'text_pole' : 'iw-select'}" data-iw-set="${f.key}">${cur ? '' : '<option value="">— выбери модель —</option>'}${list.map(([v, label]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`
-                    : `<input type="text" class="${st ? 'text_pole' : 'iw-input'}" data-iw-set="${f.key}" value="${esc(cur)}" placeholder="нажми «загрузить список» или впиши название" autocomplete="off" spellcheck="false">`;
-                return `<div class="iw-f"${hidden}><label class="iw-f-label">${esc(f.label)}${control}</label><div class="iw-f-row"><button type="button" class="${st ? 'menu_button' : 'iw-btn'}" data-iw-action="loadModels">загрузить список моделей</button></div>${hintHtml}</div>`;
+                    ? `<select class="${st ? 'text_pole' : 'kb-select'}" data-kb-set="${f.key}">${cur ? '' : '<option value="">— выбери модель —</option>'}${list.map(([v, label]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`
+                    : `<input type="text" class="${st ? 'text_pole' : 'kb-input'}" data-kb-set="${f.key}" value="${esc(cur)}" placeholder="нажми «загрузить список» или впиши название" autocomplete="off" spellcheck="false">`;
+                return `<div class="kb-f"${hidden}><label class="kb-f-label">${esc(f.label)}${control}</label><div class="kb-f-row"><button type="button" class="${st ? 'menu_button' : 'kb-btn'}" data-kb-action="loadModels">загрузить список моделей</button></div>${hintHtml}</div>`;
             }
             if (f.type === 'themes') {
                 if (st) {
                     const opts = THEME_IDS.map(id => `<option value="${id}"${s.theme === id ? ' selected' : ''}>${esc(THEMES[id].name)}</option>`).join('');
-                    return `<div class="iw-f"${hidden}><label class="iw-f-label">Тема дневника<select class="text_pole" data-iw-set="theme">${opts}</select></label></div>`;
+                    return `<div class="kb-f"${hidden}><label class="kb-f-label">Тема дневника<select class="text_pole" data-kb-set="theme">${opts}</select></label></div>`;
                 }
                 const fam = themeFamily(s.theme);
                 const lum = hex => { const v = parseInt(String(hex).slice(1), 16); return ((v >> 16) * 299 + ((v >> 8) & 255) * 587 + (v & 255) * 114) / 255000; };
@@ -248,78 +251,78 @@ export function renderSettingsForm(s, { variant = 'st', profiles = [], models = 
                     const isNight = on && night && s.theme === night;
                     const [bg, ink, acc] = THEME_SWATCHES[isNight ? night : id] || THEME_SWATCHES[id] || ['#fff', '#333', '#f9c'];
                     // у темы с тёмным вариантом — маленький переключатель «день / ночь» справа на самой карточке
-                    const sw = night ? `<span class="iw-theme-dn" role="group" aria-label="Вариант темы">
-                        <button type="button" class="iw-theme-dnb${on && !isNight ? ' on' : ''}" data-iw-theme="${id}" aria-pressed="${on && !isNight}" title="Дневной вариант" aria-label="День">${'\u2600\uFE0E'}</button>
-                        <button type="button" class="iw-theme-dnb iw-dn-night${isNight ? ' on' : ''}" data-iw-theme="${night}" aria-pressed="${isNight}" title="Ночной вариант" aria-label="Ночь">${'\u263E\uFE0E'}</button></span>` : '';
-                    return `<div class="iw-theme-cardw${on ? ' on' : ''}${night ? ' has-dn' : ''}${isNight ? ' night' : ''}"><button type="button" class="iw-theme-card${on ? ' on' : ''}" data-iw-theme="${esc(on ? s.theme : id)}" aria-pressed="${on}" style="--sw-bg:${bg};--sw-ink:${ink};--sw-acc:${acc}"><span class="iw-theme-sw" aria-hidden="true"><i></i><i></i></span><span class="iw-theme-name">${esc(THEMES[id].name)}</span></button>${sw}</div>`;
+                    const sw = night ? `<span class="kb-theme-dn" role="group" aria-label="Вариант темы">
+                        <button type="button" class="kb-theme-dnb${on && !isNight ? ' on' : ''}" data-kb-theme="${id}" aria-pressed="${on && !isNight}" title="Дневной вариант" aria-label="День">${'\u2600\uFE0E'}</button>
+                        <button type="button" class="kb-theme-dnb kb-dn-night${isNight ? ' on' : ''}" data-kb-theme="${night}" aria-pressed="${isNight}" title="Ночной вариант" aria-label="Ночь">${'\u263E\uFE0E'}</button></span>` : '';
+                    return `<div class="kb-theme-cardw${on ? ' on' : ''}${night ? ' has-dn' : ''}${isNight ? ' night' : ''}"><button type="button" class="kb-theme-card${on ? ' on' : ''}" data-kb-theme="${esc(on ? s.theme : id)}" aria-pressed="${on}" style="--sw-bg:${bg};--sw-ink:${ink};--sw-acc:${acc}"><span class="kb-theme-sw" aria-hidden="true"><i></i><i></i></span><span class="kb-theme-name">${esc(THEMES[id].name)}</span></button>${sw}</div>`;
                 };
                 // по группам: с днём и ночью, тёмные, светлые
                 const both = THEME_CARDS.filter(id => THEME_VARIANTS[id]);
                 const rest = THEME_CARDS.filter(id => !THEME_VARIANTS[id]);
                 const darkOnes = rest.filter(id => lum((THEME_SWATCHES[id] || ['#fff'])[0]) < 0.45);
                 const lightOnes = rest.filter(id => !darkOnes.includes(id));
-                const group = (title, ids) => (ids.length ? `<div class="iw-theme-group"><div class="iw-theme-group-cap">${esc(title)}</div><div class="iw-themes-grid">${ids.map(card).join('')}</div></div>` : '');
+                const group = (title, ids) => (ids.length ? `<div class="kb-theme-group"><div class="kb-theme-group-cap">${esc(title)}</div><div class="kb-themes-grid">${ids.map(card).join('')}</div></div>` : '');
                 const cards = group('Днём и ночью', both) + group('Тёмные', darkOnes) + group('Светлые', lightOnes);
-                return `<div class="iw-f iw-theme-cards"${hidden}>${cards}</div>`;
+                return `<div class="kb-f kb-theme-cards"${hidden}>${cards}</div>`;
             }
             if (f.type === 'modules') {
                 // в дневнике — наклейки-кнопки: на телефоне не выделяется текст и ничего не «уезжает»
                 const boxes = MODULES.map(m => st
-                    ? `<label class="checkbox_label"><input type="checkbox" data-iw-set-mod="${m}"${s.modules[m] !== false ? ' checked' : ''}><span>${esc(MODULE_NAMES[m])}</span></label>`
-                    : `<button type="button" class="iw-mod${s.modules[m] !== false ? ' on' : ''}" data-iw-mod="${m}" aria-pressed="${s.modules[m] !== false}">${esc(MODULE_NAMES[m])}</button>`).join('')
+                    ? `<label class="checkbox_label"><input type="checkbox" data-kb-set-mod="${m}"${s.modules[m] !== false ? ' checked' : ''}><span>${esc(MODULE_NAMES[m])}</span></label>`
+                    : `<button type="button" class="kb-mod${s.modules[m] !== false ? ' on' : ''}" data-kb-mod="${m}" aria-pressed="${s.modules[m] !== false}">${esc(MODULE_NAMES[m])}</button>`).join('')
                     // сны, слухи, мемы, погода — свои настройки, но включаются тут же
                     + EXTRA_MODULES.map(([k, name]) => st
-                        ? `<label class="checkbox_label"><input type="checkbox" data-iw-set="${k}"${s[k] !== false ? ' checked' : ''}><span>${esc(name)}</span></label>`
-                        : `<button type="button" class="iw-mod${s[k] !== false ? ' on' : ''}" data-iw-mod-set="${k}" aria-pressed="${s[k] !== false}">${esc(name)}</button>`).join('');
-                return `<div class="iw-f"${hidden}><div class="iw-f-label">${esc(f.label)}</div><div class="iw-f-mods">${boxes}</div>${hintHtml}</div>`;
+                        ? `<label class="checkbox_label"><input type="checkbox" data-kb-set="${k}"${s[k] !== false ? ' checked' : ''}><span>${esc(name)}</span></label>`
+                        : `<button type="button" class="kb-mod${s[k] !== false ? ' on' : ''}" data-kb-mod-set="${k}" aria-pressed="${s[k] !== false}">${esc(name)}</button>`).join('');
+                return `<div class="kb-f"${hidden}><div class="kb-f-label">${esc(f.label)}</div><div class="kb-f-mods">${boxes}</div>${hintHtml}</div>`;
             }
             if (f.type === 'toastKinds') {
                 const tk = s.toastKinds || {};
                 const boxes = Object.entries(TOAST_KINDS).map(([k, v]) => st
-                    ? `<label class="checkbox_label"><input type="checkbox" data-iw-set-tk="${k}"${tk[k] !== false ? ' checked' : ''}><span>${esc(v.label)}</span></label>`
-                    : `<button type="button" class="iw-mod${tk[k] !== false ? ' on' : ''}" data-iw-tk="${k}" aria-pressed="${tk[k] !== false}">${esc(v.label)}</button>`).join('');
-                return `<div class="iw-f"${hidden}><div class="iw-f-label">${esc(f.label)}</div><div class="iw-f-mods">${boxes}</div>${hintHtml}</div>`;
+                    ? `<label class="checkbox_label"><input type="checkbox" data-kb-set-tk="${k}"${tk[k] !== false ? ' checked' : ''}><span>${esc(v.label)}</span></label>`
+                    : `<button type="button" class="kb-mod${tk[k] !== false ? ' on' : ''}" data-kb-tk="${k}" aria-pressed="${tk[k] !== false}">${esc(v.label)}</button>`).join('');
+                return `<div class="kb-f"${hidden}><div class="kb-f-label">${esc(f.label)}</div><div class="kb-f-mods">${boxes}</div>${hintHtml}</div>`;
             }
             if (f.type === 'turns') {
-                const one = (w, label) => `<label class="iw-f-label">${label}<select class="${st ? 'text_pole' : 'iw-select'}" data-iw-turn="${w}">${TURN_OPTIONS.map(([v]) => `<option value="${v}"${Number(s.moodTurns[w]) === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
-                return `<div class="iw-f"${hidden}><div class="iw-f-label">${esc(f.label)}</div><div class="iw-f-turns">${one('light', 'слабые')}${one('medium', 'средние')}${one('deep', 'сильные')}</div></div>`;
+                const one = (w, label) => `<label class="kb-f-label">${label}<select class="${st ? 'text_pole' : 'kb-select'}" data-kb-turn="${w}">${TURN_OPTIONS.map(([v]) => `<option value="${v}"${Number(s.moodTurns[w]) === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
+                return `<div class="kb-f"${hidden}><div class="kb-f-label">${esc(f.label)}</div><div class="kb-f-turns">${one('light', 'слабые')}${one('medium', 'средние')}${one('deep', 'сильные')}</div></div>`;
             }
             if (f.type === 'forget') {
-                return f.html ? `<div class="iw-f"${hidden}><div class="iw-f-label">${esc(f.label)}</div><div class="iw-forget-list">${f.html}</div>${hintHtml}</div>` : '';
+                return f.html ? `<div class="kb-f"${hidden}><div class="kb-f-label">${esc(f.label)}</div><div class="kb-forget-list">${f.html}</div>${hintHtml}</div>` : '';
             }
             if (f.type === 'books' && f.html && !st) {
                 // в дневнике — тот же список с галочками, что у кнопки «Лорбук»
-                return `<div class="iw-f"${hidden}><div class="iw-f-label">${esc(f.label)}</div>${f.html}${hintHtml}</div>`;
+                return `<div class="kb-f"${hidden}><div class="kb-f-label">${esc(f.label)}</div>${f.html}${hintHtml}</div>`;
             }
             if (f.type === 'books') {
-                const done = f.studied.length ? `<div class="iw-f-hint">Уже изучены: ${esc(f.studied.join(', '))}</div>` : '';
+                const done = f.studied.length ? `<div class="kb-f-hint">Уже изучены: ${esc(f.studied.join(', '))}</div>` : '';
                 const opts = f.options.length
-                    ? `<select class="${st ? 'text_pole' : 'iw-select'}" data-iw-book="1"><option value="">— лорбуки персонажа и чата —</option>${f.options.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}${f.studied.includes(v) ? ' ✓' : ''}</option>`).join('')}</select>`
+                    ? `<select class="${st ? 'text_pole' : 'kb-select'}" data-kb-book="1"><option value="">— лорбуки персонажа и чата —</option>${f.options.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}${f.studied.includes(v) ? ' ✓' : ''}</option>`).join('')}</select>`
                     : '';
-                return `<div class="iw-f"${hidden}><label class="iw-f-label">${esc(f.label)}${opts}</label><div class="iw-f-row"><button type="button" class="${st ? 'menu_button' : 'iw-btn'}" data-iw-action="studyBook">Изучить</button></div>${done}${hintHtml}</div>`;
+                return `<div class="kb-f"${hidden}><label class="kb-f-label">${esc(f.label)}${opts}</label><div class="kb-f-row"><button type="button" class="${st ? 'menu_button' : 'kb-btn'}" data-kb-action="studyBook">Изучить</button></div>${done}${hintHtml}</div>`;
             }
             if (f.type === 'buttons') {
-                return `<div class="iw-f iw-f-buttons"${hidden}>${f.buttons.map(b => `<div class="iw-f-btn"><button type="button" class="${st ? 'menu_button' : 'iw-btn'}${b.danger ? ' iw-danger' : ''}" data-iw-action="${b.id}">${esc(b.label)}</button>${b.hint ? `<small class="iw-f-hint">${esc(b.hint)}</small>` : ''}</div>`).join('')}</div>`;
+                return `<div class="kb-f kb-f-buttons"${hidden}>${f.buttons.map(b => `<div class="kb-f-btn"><button type="button" class="${st ? 'menu_button' : 'kb-btn'}${b.danger ? ' kb-danger' : ''}" data-kb-action="${b.id}">${esc(b.label)}</button>${b.hint ? `<small class="kb-f-hint">${esc(b.hint)}</small>` : ''}</div>`).join('')}</div>`;
             }
             if (f.type === 'log') {
                 const stats = getLogStats();
                 const items = renderLogPreview(40);
-                const btn = st ? 'menu_button' : 'iw-btn';
+                const btn = st ? 'menu_button' : 'kb-btn';
                 const rows = items.length
-                    ? items.map(it => `<div class="iw-log-row iw-log-${esc(it.level)}"><span class="iw-log-time">${esc(it.time)}</span><span class="iw-log-lvl">${it.level === 'error' ? 'ERR' : it.level === 'warn' ? 'WARN' : 'INFO'}</span><span class="iw-log-scope">${esc(it.scope)}</span><span class="iw-log-msg">${esc(it.msg)}${it.data ? ` <code class="iw-log-data">${esc(it.data)}</code>` : ''}</span></div>`).join('')
-                    : '<div class="iw-log-empty">Записей пока нет. Как только расширение начнёт работу или случится ошибка, события появятся здесь.</div>';
-                return `<div class="iw-f iw-log-wrap"${hidden}>
-                  <div class="iw-log-head">
-                    <span class="iw-f-label">${esc(f.label)}</span>
-                    <span class="iw-log-stats">Записей: <b>${stats.total}</b>${stats.errors ? ` · ошибок: <b class="iw-log-err-cnt">${stats.errors}</b>` : ''}${stats.warns ? ` · предупреждений: <b>${stats.warns}</b>` : ''}</span>
+                    ? items.map(it => `<div class="kb-log-row kb-log-${esc(it.level)}"><span class="kb-log-time">${esc(it.time)}</span><span class="kb-log-lvl">${it.level === 'error' ? 'ERR' : it.level === 'warn' ? 'WARN' : 'INFO'}</span><span class="kb-log-scope">${esc(it.scope)}</span><span class="kb-log-msg">${esc(it.msg)}${it.data ? ` <code class="kb-log-data">${esc(it.data)}</code>` : ''}</span></div>`).join('')
+                    : '<div class="kb-log-empty">Записей пока нет. Как только расширение начнёт работу или случится ошибка, события появятся здесь.</div>';
+                return `<div class="kb-f kb-log-wrap"${hidden}>
+                  <div class="kb-log-head">
+                    <span class="kb-f-label">${esc(f.label)}</span>
+                    <span class="kb-log-stats">Записей: <b>${stats.total}</b>${stats.errors ? ` · ошибок: <b class="kb-log-err-cnt">${stats.errors}</b>` : ''}${stats.warns ? ` · предупреждений: <b>${stats.warns}</b>` : ''}</span>
                   </div>
                   ${hintHtml}
-                  <div class="iw-log-actions">
-                    <button type="button" class="${btn}" data-iw-action="downloadLog">Скачать лог (.txt)</button>
-                    <button type="button" class="${btn}" data-iw-action="copyLog">Скопировать</button>
-                    <button type="button" class="${btn} iw-danger" data-iw-action="clearLog">Очистить</button>
+                  <div class="kb-log-actions">
+                    <button type="button" class="${btn}" data-kb-action="downloadLog">Скачать лог (.txt)</button>
+                    <button type="button" class="${btn}" data-kb-action="copyLog">Скопировать</button>
+                    <button type="button" class="${btn} kb-danger" data-kb-action="clearLog">Очистить</button>
                   </div>
-                  <div class="iw-log-box" role="log" aria-label="Журнал событий">${rows}</div>
+                  <div class="kb-log-box" role="log" aria-label="Журнал событий">${rows}</div>
                 </div>`;
             }
             return '';
@@ -333,49 +336,49 @@ export function renderSettingsForm(s, { variant = 'st', profiles = [], models = 
                 const [label, rest] = p.split('\u0002');
                 const [hint, inner] = rest.split('\u0003');
                 const gid = `${sec.id}-g${i}`;
-                return `<details class="iw-f-group" data-iw-sec="${gid}"${open[gid] ? ' open' : ''}><summary class="iw-f-group-head"><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</summary><div class="iw-f-group-body">${inner}</div></details>`;
+                return `<details class="kb-f-group" data-kb-sec="${gid}"${open[gid] ? ' open' : ''}><summary class="kb-f-group-head"><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</summary><div class="kb-f-group-body">${inner}</div></details>`;
             }).join('');
         }
         // в дневнике все разделы свёрнуты, в таверне раскрыты; дальше — как оставил пользователь
         // и в дневнике, и в таверне разделы сначала свёрнуты; дальше — как оставил пользователь
         const isOpen = open[sec.id] !== undefined ? open[sec.id] : false;
-        return `<details class="iw-f-section"${isOpen ? ' open' : ''} data-iw-sec="${sec.id}"><summary>${esc(sec.title)}</summary><div class="iw-f-body">${fields}</div></details>`;
+        return `<details class="kb-f-section"${isOpen ? ' open' : ''} data-kb-sec="${sec.id}"><summary>${esc(sec.title)}</summary><div class="kb-f-body">${fields}</div></details>`;
     }).join('');
     const lang = s.language === 'английском' ? 'en' : 'ru';
-    const langPill = `<div class="iw-lang" role="group" aria-label="Язык записей в дневнике">
-      <span class="iw-lang-cap" title="На каком языке модель пишет эмоции, желания, страхи и всё остальное в дневнике. Сами кнопки и настройки остаются на русском.">язык записей</span>
-      <button type="button" class="iw-lang-opt${lang === 'ru' ? ' on' : ''}" data-iw-lang="русском" aria-pressed="${lang === 'ru'}" title="Записи в дневнике на русском">RU</button>
-      <button type="button" class="iw-lang-opt${lang === 'en' ? ' on' : ''}" data-iw-lang="английском" aria-pressed="${lang === 'en'}" title="Записи в дневнике на английском">EN</button>
+    const langPill = `<div class="kb-lang" role="group" aria-label="Язык записей в дневнике">
+      <span class="kb-lang-cap" title="На каком языке модель пишет эмоции, желания, страхи и всё остальное в дневнике. Сами кнопки и настройки остаются на русском.">язык записей</span>
+      <button type="button" class="kb-lang-opt${lang === 'ru' ? ' on' : ''}" data-kb-lang="русском" aria-pressed="${lang === 'ru'}" title="Записи в дневнике на русском">RU</button>
+      <button type="button" class="kb-lang-opt${lang === 'en' ? ' on' : ''}" data-kb-lang="английском" aria-pressed="${lang === 'en'}" title="Записи в дневнике на английском">EN</button>
     </div>`;
-    const btnCls = st ? 'menu_button' : 'iw-btn';
-    const foot = `<div class="iw-form-foot">
+    const btnCls = st ? 'menu_button' : 'kb-btn';
+    const foot = `<div class="kb-form-foot">
       ${langPill}
-      <div class="iw-foot-actions">
-        <button type="button" class="${btnCls} iw-danger" data-iw-action="reset">Очистить дневник этого чата</button>
-        <button type="button" class="${btnCls} iw-danger" data-iw-action="resetSettings">Сбросить все настройки</button>
+      <div class="kb-foot-actions">
+        <button type="button" class="${btnCls} kb-danger" data-kb-action="reset">Очистить дневник этого чата</button>
+        <button type="button" class="${btnCls} kb-danger" data-kb-action="resetSettings">Сбросить все настройки</button>
       </div>
-      <div class="iw-sign">«Внутренний мир»${version ? ` · версия ${esc(version)}` : ''}${updated ? ` · обновлено ${esc(updated)}` : ''}<br>расширение от <a class="iw-sign-nick" href="https://t.me/sillysloppy" target="_blank" rel="noopener" title="Телеграм-канал: t.me/sillysloppy">Слоппи ♥</a></div>
+      <div class="kb-sign">«Клубок»${version ? ` · версия ${esc(version)}` : ''}${updated ? ` · обновлено ${esc(updated)}` : ''}<br>расширение от <a class="kb-sign-nick" href="https://t.me/sillysloppy" target="_blank" rel="noopener" title="Телеграм-канал: t.me/sillysloppy">Слоппи ♥</a></div>
     </div>`;
-    return `<div class="iw-form iw-form-${variant}">${sections}${foot}</div>`;
+    return `<div class="kb-form kb-form-${variant}">${sections}${foot}</div>`;
 }
 
 // Применить изменение поля формы к настройкам. Возвращает true, если что-то поменялось.
 export function applySettingChange(s, el) {
-    if (el.dataset.iwSetMod) {
-        s.modules[el.dataset.iwSetMod] = el.checked;
+    if (el.dataset.kbSetMod) {
+        s.modules[el.dataset.kbSetMod] = el.checked;
         return true;
     }
-    if (el.dataset.iwSetTk) {
+    if (el.dataset.kbSetTk) {
         s.toastKinds = Object.assign({}, s.toastKinds);
-        if (el.checked) delete s.toastKinds[el.dataset.iwSetTk];
-        else s.toastKinds[el.dataset.iwSetTk] = false;
+        if (el.checked) delete s.toastKinds[el.dataset.kbSetTk];
+        else s.toastKinds[el.dataset.kbSetTk] = false;
         return true;
     }
-    if (el.dataset.iwTurn) {
-        s.moodTurns[el.dataset.iwTurn] = Math.max(1, Math.min(99, Number(el.value) || 1));
+    if (el.dataset.kbTurn) {
+        s.moodTurns[el.dataset.kbTurn] = Math.max(1, Math.min(99, Number(el.value) || 1));
         return true;
     }
-    const k = el.dataset.iwSet;
+    const k = el.dataset.kbSet;
     if (!k) return false;
     if (el.type === 'checkbox') {
         s[k] = el.checked;

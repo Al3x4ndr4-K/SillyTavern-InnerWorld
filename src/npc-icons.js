@@ -104,11 +104,11 @@ export function pickNpcIcon({ who = '', traits = [], name = '', g = 'n' } = {}) 
 export function npcIconSvg(id) {
     const icon = BY_ID[id] || BY_ID.man;
     const theme = iconStyle();
-    if (theme === 'pixel' && PX_ICONS['npc:' + icon.id]) return pxSvg(PX_ICONS['npc:' + icon.id], 'iw-npc-ico');
+    if (theme === 'pixel' && PX_ICONS['npc:' + icon.id]) return pxSvg(PX_ICONS['npc:' + icon.id], 'kb-npc-ico');
     // у каждой темы свой рисунок; если темы нет в наборах — общий контур
-    if (theme === 'icq' && ICQ_NPC[icon.id]) return smileHtml(ICQ_NPC[icon.id], 'iw-npc-ico');
+    if (theme === 'icq' && ICQ_NPC[icon.id]) return smileHtml(ICQ_NPC[icon.id], 'kb-npc-ico');
     const own = NPC_THEME_ICONS[theme] && NPC_THEME_ICONS[theme][icon.id];
-    return `<svg class="iw-npc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${own || icon.svg}</svg>`;
+    return `<svg class="kb-npc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${own || icon.svg}</svg>`;
 }
 
 // Готовый значок в рамке темы.
@@ -116,7 +116,7 @@ export function npcBadge(entry, size = '') {
     const id = pickNpcIcon(entry);
     if (iconStyle() === 'pixel') {
         const who = PX_PORTRAIT_OF[id] || (entry && entry.g === 'f' ? 'woman' : 'man');
-        return `<span class="iw-npc-badge iw-npc-badge-px ${size}" data-icon="${id}"><svg class="iw-npc-ico iw-npc-px" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${PX_PORTRAITS[who]}</svg></span>`;
+        return `<span class="kb-npc-badge kb-npc-badge-px ${size}" data-icon="${id}"><svg class="kb-npc-ico kb-npc-px" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${PX_PORTRAITS[who]}</svg></span>`;
     }
-    return `<span class="iw-npc-badge ${size}" data-icon="${id}">${npcIconSvg(id)}</span>`;
+    return `<span class="kb-npc-badge ${size}" data-icon="${id}">${npcIconSvg(id)}</span>`;
 }
