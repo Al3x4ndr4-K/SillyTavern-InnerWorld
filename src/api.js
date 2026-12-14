@@ -271,7 +271,7 @@ export async function chatRequest(s, system, user, maxTokens, fetchImpl = fetch,
     const headers = { 'Content-Type': 'application/json' };
     if (key) headers.Authorization = `Bearer ${key}`;
     if (s.apiKind === 'openrouter') {
-        headers['HTTP-Referer'] = 'https://github.com/sloppyvrush/SillyTavern-Klubok'; // адрес своей таверны сервису не сообщаем
+        headers['HTTP-Referer'] = 'https://github.com/Al3x4ndr4-K/SillyTavern-InnerWorld'; // адрес своей таверны сервису не сообщаем
         headers['X-Title'] = 'Klubok (SillyTavern)';
     }
     const body = {

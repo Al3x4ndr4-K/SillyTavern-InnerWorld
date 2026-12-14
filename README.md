@@ -19,7 +19,7 @@
 ## Установка
 
 1. В SillyTavern открой **Расширения** → **Установить расширение**.
-2. Вставь ссылку `https://github.com/sloppyvrush/SillyTavern-Klubok`.
+2. Вставь ссылку `https://github.com/Al3x4ndr4-K/SillyTavern-InnerWorld`.
 3. Нажми «Установить» и обнови страницу.
 4. Если раньше стоял «Внутренний мир» — отключи его в списке расширений. «Клубок» сам предложит импорт старых настроек и дневника текущего чата.
 
@@ -148,4 +148,4 @@
 
 ---
 
-Автор — [sloppyvrush](https://github.com/sloppyvrush)
+Автор — [Al3x4ndr4-K](https://github.com/Al3x4ndr4-K)
