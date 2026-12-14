@@ -2455,6 +2455,47 @@ ol {
     line-height: 1.3;
 }
 
+.kb-story-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.kb-cast-list {
+    display: grid;
+    gap: 6px;
+}
+
+.kb-cast-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 132px auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.kb-cast-row.kb-cast-off {
+    opacity: .55;
+}
+
+.kb-cast-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.kb-cast-pin {
+    color: var(--kb-accent);
+}
+
+.kb-cast-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .85em;
+    white-space: nowrap;
+}
+
 .kb-select {
     width: 100%;
     max-width: 380px;
@@ -26083,4 +26124,220 @@ details[open] > summary .kb-case-pm .kb-ico + .kb-ico { display: inline-block; }
         box-shadow: none;
         border-bottom: 2px solid var(--kb-head-line, color-mix(in srgb, var(--kb-label-color, var(--kb-ink)) 35%, transparent));
     }
+}
+
+/* Вкладка «Клубок»: сцена и связи между персонажами. */
+.kb-web {
+    display: grid;
+    gap: 12px;
+    padding: 4px 2px 14px;
+}
+
+.kb-web-head .kb-label {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.kb-web-head p {
+    margin: 0;
+    font-size: .9em;
+    line-height: 1.4;
+}
+
+.kb-web-scene {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.kb-web-scene-cap {
+    color: var(--kb-muted);
+    font-size: .85em;
+}
+
+.kb-rel-chip {
+    border: 1.5px solid color-mix(in srgb, var(--kb-ink) 32%, transparent);
+    border-radius: 999px;
+    padding: 2px 9px;
+    font: inherit;
+    font-size: .85em;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.kb-rel-group {
+    display: grid;
+    gap: 6px;
+}
+
+.kb-rel-addbox {
+    border: 1.5px dashed color-mix(in srgb, var(--kb-ink) 26%, transparent);
+    border-radius: 10px;
+    padding: 8px 12px;
+}
+
+.kb-rel-addbox > summary {
+    cursor: pointer;
+    color: var(--kb-muted);
+    font-size: .9em;
+}
+
+.kb-rel-add-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 4px;
+}
+
+.kb-rel-add-row .kb-select {
+    min-width: 0;
+    flex: 1 1 110px;
+}
+
+.kb-rel-add-arrow {
+    color: var(--kb-muted);
+}
+
+.kb-rel-group-cap {
+    color: var(--kb-muted);
+    font-size: .85em;
+    letter-spacing: .02em;
+}
+
+.kb-rel-list {
+    display: grid;
+    gap: 10px;
+}
+
+.kb-rel-card {
+    border: 1.5px solid color-mix(in srgb, var(--kb-ink) 26%, transparent);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: color-mix(in srgb, var(--kb-ink) 4%, transparent);
+}
+
+.kb-rel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.kb-rel-pair {
+    font-weight: 700;
+}
+
+.kb-rel-arrow {
+    color: var(--kb-accent, var(--kb-ink));
+    padding: 0 2px;
+}
+
+.kb-rel-del {
+    color: var(--kb-muted);
+    flex: none;
+}
+
+.kb-rel-why {
+    margin: 4px 0 8px;
+    font-size: .9em;
+    color: var(--kb-muted);
+}
+
+.kb-rel-axes {
+    display: grid;
+    gap: 4px;
+}
+
+.kb-rel-axis {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    font-size: .9em;
+}
+
+.kb-rel-axis-label {
+    color: var(--kb-muted);
+}
+
+.kb-rel-axis-manual {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--kb-accent, var(--kb-ink));
+    cursor: pointer;
+    opacity: .8;
+    vertical-align: -1px;
+}
+
+.kb-rel-axis-manual:hover {
+    opacity: 1;
+}
+
+.kb-rel-axis-manual .kb-ico {
+    width: 13px;
+    height: 13px;
+}
+
+.kb-rel-axis-val {
+    min-width: 34px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.kb-rel-step {
+    display: inline-flex;
+    gap: 4px;
+}
+
+.kb-rel-step .kb-mini {
+    min-width: 24px;
+    height: 24px;
+    padding: 0;
+}
+
+.kb-web-empty {
+    padding: 8px 0;
+}
+
+.kb-web-sticker {
+    position: relative;
+    align-self: center;
+    margin-left: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 10px 14px 8px;
+    border: 2px dashed var(--kb-ink);
+    border-radius: 10px 4px 12px 5px;
+    background: var(--kb-note-bg);
+    color: var(--kb-note-ink);
+    cursor: pointer;
+    transform: rotate(-2deg);
+    box-shadow: 0 4px 10px rgba(40, 30, 20, .2);
+    opacity: .85;
+}
+
+.kb-web-sticker.on {
+    opacity: 1;
+    outline: 2px solid var(--kb-scribble);
+    outline-offset: 2px;
+}
+
+.kb-web-sticker-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--kb-title-font);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
 }

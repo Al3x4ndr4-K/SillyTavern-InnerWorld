@@ -6,6 +6,7 @@ import { npcBadge } from './npc-icons.js';
 import { tokenPick } from './settings-ui.js';
 import { REL_THEMED } from './rel-themes.js';
 import { collectionOf, TIER_NAMES_RU, ACH_FACES, ACH_KINDS } from './showcase.js';
+import { sceneEdges } from './graph.js';
 
 // Всё, что стоит отдельной строкой или плашкой, — с заглавной буквы (модель пишет со строчной).
 function cap(v) {
@@ -363,12 +364,15 @@ export function renderTabs({ state, mains, view, avatarFor, npc, busyKind = '', 
              <span class="kb-npc-sticker-count">${npc.met}${npc.known ? ` из ${npc.known}` : ''}</span>
            </button>`
         : '';
+    const webSticker = `<button type="button" class="kb-web-sticker${view === 'web' ? ' on' : ''}" data-kb-view="web" aria-pressed="${view === 'web'}" title="Связи между персонажами: кто с кем дружит, кому доверяет и к кому тянется">
+             <span class="kb-web-sticker-title">${icon('sparkle')} ${esc(labels.web || 'Связи')}</span>
+           </button>`;
     // переключение режима (в мультибота / в обычную) — над наклейкой НПС (только когда главный герой уже есть)
     const multiBtn = (canSwitchMulti && mains.length > 0)
         ? `<button type="button" class="kb-multi-switch${multi ? ' on' : ''}" data-kb-multi-toggle="1" title="${multi ? 'Вернуть в обычную карточку (один главный герой карточки, остальные — НПС)' : 'Превратить эту карточку в мультибота (несколько главных героев)'}">${icon('users')}<span>${multi ? 'в обычную' : 'в мультибота'}</span></button>`
         : '';
     const resetBtn = customOrder ? `<button type="button" class="kb-order-reset" data-kb-order-reset title="Вернуть блоки дневника на их обычные места">${icon('undo')}<span>вернуть блоки</span></button>` : '';
-    const npcCol = (multiBtn || resetBtn) ? `<div class="kb-npc-col">${multiBtn}${sticker}${resetBtn}</div>` : sticker;
+    const npcCol = (multiBtn || resetBtn) ? `<div class="kb-npc-col">${multiBtn}${sticker}${webSticker}${resetBtn}</div>` : `${sticker}${webSticker}`;
     // карточка персоны игрока — такая же, как у персонажа (без подписи: и так понятно, чья она)
     let me = '';
     if (persona) {
@@ -1811,6 +1815,95 @@ function npcTile({ tag = 'button', cls = '', attrs = '', title = '', x = '', fac
       </${tag}>`;
 }
 
+// Вкладка «Клубок»: кто в сцене и что герои чувствуют друг к другу.
+// Старые impression/rel — про игрока; здесь второй слой, между самими персонажами.
+function renderWeb({ state, theme, roster, persona, mains = [] }) {
+    const L = themeLabels(theme, 'm');
+    const chars = state.characters || {};
+    const byId = {};
+    for (const k of state.order || []) if (chars[k] && chars[k].id) byId[chars[k].id] = { key: k, c: chars[k] };
+    const present = Array.isArray(state.graph && state.graph.scene && state.graph.scene.present) ? state.graph.scene.present : [];
+    const chips = present.map(id => byId[id]).filter(Boolean)
+        .map(({ key, c }) => {
+            const target = persona && persona.key === key ? `me:${esc(key)}` : (mains.includes(key) ? `main:${esc(key)}` : `npc:${esc(key)}`);
+            return `<button type="button" class="kb-rel-chip" data-kb-view="${target}" title="Открыть дневник: ${esc(c.name)}">${esc(c.name)}</button>`;
+        }).join('');
+    // Ручное добавление связи: полезно, когда модель ещё не заметила пару, а игрок знает, что она есть.
+    // Сначала герои сцены, потом все остальные, кого ведёт дневник.
+    const presentKeys = present.map(id => byId[id] && byId[id].key).filter(Boolean);
+    const castKeys = [
+        ...presentKeys,
+        ...(state.order || []).filter(k => chars[k] && !chars[k].persona && chars[k].tracked !== false && !presentKeys.includes(k)),
+    ];
+    const castNow = castKeys.map(key => ({ key, c: chars[key] })).filter(x => x.c && !x.c.persona && x.c.tracked !== false);
+    const options = sel => castNow.map(({ key, c }) => `<option value="${esc(key)}"${key === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+    const addBox = castNow.length >= 2 ? `
+  <details class="kb-rel-addbox">
+    <summary>${icon('plus')} Добавить связь вручную</summary>
+    <div class="kb-rel-add-row">
+      <select class="kb-select kb-rel-add-from" aria-label="Кто чувствует">${options(castNow[0].key)}</select>
+      <span class="kb-rel-add-arrow" aria-hidden="true">→</span>
+      <select class="kb-select kb-rel-add-to" aria-label="К кому">${options(castNow[1].key)}</select>
+      <button type="button" class="kb-btn kb-rel-add-go" data-kb-reladd="1">Добавить</button>
+    </div>
+    <small class="kb-f-hint">Связь начнётся с нуля. Шкалы можно сразу поправить кнопками − / +.</small>
+  </details>` : '';
+    const rows = sceneEdges(state, { skipPersona: true }).map(x => x)
+        .sort((a, b) => (Math.abs(b.edge.friend || 0) + Math.abs(b.edge.romance || 0)) - (Math.abs(a.edge.friend || 0) + Math.abs(a.edge.romance || 0)));
+    const axis = (fromId, toId, key, label, value, manual) => {
+        const payload = `${esc(fromId)}|${esc(toId)}|${key}`;
+        const shown = signed ? signed(value) : String(value);
+        const lock = manual
+            ? `<button type="button" class="kb-rel-axis-manual" data-kb-relunlock="${payload}" title="Поправлено вручную: разбор эту шкалу не меняет. Нажми, чтобы снова отдать её модели" aria-label="Снять ручную правку: ${esc(label)}">${icon('lock')}</button>`
+            : '';
+        return `<div class="kb-rel-axis">
+            <span class="kb-rel-axis-label">${esc(label)}${lock}</span>
+            <b class="kb-rel-axis-val">${esc(shown)}</b>
+            <span class="kb-rel-step">
+              <button type="button" class="kb-mini" data-kb-relstep="${payload}|-5" title="Уменьшить вручную" aria-label="Уменьшить ${esc(label)}">−</button>
+              <button type="button" class="kb-mini" data-kb-relstep="${payload}|5" title="Увеличить вручную" aria-label="Увеличить ${esc(label)}">+</button>
+            </span>
+        </div>`;
+    };
+    const card = ({ edge, from, to }) => `
+        <article class="kb-rel-card">
+          <div class="kb-rel-head"><span class="kb-rel-pair">${esc(from.name)} <span class="kb-rel-arrow" aria-hidden="true">→</span> ${esc(to.name)}</span>
+            <button type="button" class="kb-mini kb-rel-del" data-kb-reldel="${esc(from.id)}|${esc(to.id)}" title="Удалить связь" aria-label="Удалить связь">${icon('x')}</button>
+          </div>
+          ${edge.why ? `<p class="kb-rel-why">${ce(edge.why)}</p>` : ''}
+          <div class="kb-rel-axes">
+            ${axis(from.id, to.id, 'friend', 'дружба', edge.friend || 0, !!(edge.manualAxes && edge.manualAxes.friend))}
+            ${axis(from.id, to.id, 'romance', 'романтика', edge.romance || 0, !!(edge.manualAxes && edge.manualAxes.romance))}
+            ${axis(from.id, to.id, 'trust', 'доверие', edge.trust || 0, !!(edge.manualAxes && edge.manualAxes.trust))}
+          </div>
+        </article>`;
+    // Сначала связи внутри отмеченной сцены, потом всё остальное — дневник не теряет старые узы,
+    // когда герои расходятся по разным местам.
+    const presentSet = new Set(present);
+    const inScene = present.length ? rows.filter(r => presentSet.has(r.from.id) && presentSet.has(r.to.id)) : rows;
+    const outside = present.length ? rows.filter(r => !(presentSet.has(r.from.id) && presentSet.has(r.to.id))) : [];
+    const group = (title, list) => list.length
+        ? `<div class="kb-rel-group"><div class="kb-rel-group-cap">${esc(title)}</div><div class="kb-rel-list">${list.map(card).join('')}</div></div>`
+        : '';
+    const lists = present.length
+        ? group('В сцене', inScene) + group('Вне сцены', outside)
+        : group('Все связи', rows);
+    return `
+<button type="button" class="kb-back" data-kb-view="${mains[0] ? `main:${esc(mains[0])}` : (persona && persona.key ? `me:${esc(persona.key)}` : 'npc')}">${icon('back')}<span>к дневнику</span></button>
+<section class="kb-web">
+  <div class="kb-web-head">
+    <div class="kb-label">${esc(L.web || 'Клубок связей')}</div>
+    <p class="kb-muted">Кто что чувствует к другим героям сцены. Это отдельный слой: отношение к тебе живёт на страницах персонажей, а связи между ними — здесь. Любую связь можно поправить руками.</p>
+  </div>
+  <div class="kb-web-scene">
+    <span class="kb-web-scene-cap">В сцене:</span>
+    ${chips || `<span class="kb-muted">ещё никого — сцена отметится после следующего разбора</span>`}
+  </div>
+  ${addBox}
+  ${lists || `<div class="kb-web-empty"><span class="kb-muted">Связи появятся, когда двое персонажей вместе что-то переживут. Пока дневник ведёт только отношение героев к тебе.</span></div>`}
+</section>`;
+}
+
 export function renderNpcList({ state, npcKeys, roster, rosterBusy, avatarFor, seenOnly = [], personaName = '', personaG = 'n', clock = null, ignored = [], spoilers, spoilersOpen }) {
     const prevSpoilers = SPOILERS;
     if (spoilers !== undefined) SPOILERS = { on: !!spoilers, open: spoilersOpen || {} };
@@ -2182,7 +2275,9 @@ export function renderPanel({ state, settings, theme, view, busy, busyKind = '',
     let personaNote = false;
     // пока дневник ни разу не заполнялся — на всех вкладках (персонаж, НПС, твой герой) одна и та же подсказка
     const diaryEmpty = !(state.order || []).some(k => state.characters[k]);
-    if (view === 'showcase' && showcase) {
+    if (view === 'web') {
+        body = renderWeb({ state, theme, roster, persona, mains });
+    } else if (view === 'showcase' && showcase) {
         body = renderShowcase({ state, theme, got: showcase.got || [], sel: showcase.sel || '', fold: showcase.fold || {}, art: showcase.art !== false, artBusy: showcase.artBusy || '', view: showcase.view || 'list' });
     } else if (diaryEmpty && /^(main:|npc|me:)/.test(view)) {
         body = renderWaiting(mains[0] || '', settings, theme, roster);

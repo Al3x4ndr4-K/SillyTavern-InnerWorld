@@ -1,6 +1,6 @@
 // «Клубок» — желания, страхи, настроение, мечта, черты и первое впечатление персонажей.
 import {
-    MODULES, MODEL_MODULES, MODULE_NAMES, normText, mergeSettings, emptyState, parseAnalysis, applyAnalysis, sameName, samePerson, swapPersona, decayState,
+    MODULES, MODEL_MODULES, MODULE_NAMES, normText, mergeSettings, emptyState, parseAnalysis, parseRelations, applyAnalysis, sameName, samePerson, swapPersona, decayState,
     buildSystemPrompt, buildUserPrompt, buildInjection, buildAttrInjection, cleanMessageText, mentioned,
     emptyRoster, parseRoster, rosterFind, rosterMentioned, rosterNames, isMain, cardMatchesChar, namesMatch, namesLookAlike, buildRosterPrompt, loreText,
     prepText, mentionedIn, catchUpTokens, CATCHUP_MSG_CHARS, CATCHUP_EXCERPTS, verifyAliases,
@@ -31,10 +31,10 @@ import { simsTipAt, renderPanel, renderToast, renderGroupToast, renderInfobarHtm
 import { renderSettingsForm, applySettingChange, rangeLabel } from './src/settings-ui.js';
 import { chatRequest, fetchModels, missingFields, rejectedParamsFromError, rejectedParamCacheKey, rememberRejectedParam, stripRejectedParams } from './src/api.js';
 import { logInfo, logWarn, logError, clearLogs, formatLogText } from './src/logger.js';
-import { migrateState } from './src/graph.js';
+import { migrateState, importanceRank, applyRelations, applyRelationStep, removeEdge, upsertEdge, getEdge } from './src/graph.js';
 
 const VERSION = '2.0.0';
-const UPDATED = '12.12.2026'; // дата последнего обновления — видна внизу дневника и настроек
+const UPDATED = '14.12.2026'; // дата последнего обновления — видна внизу дневника и настроек
 setSignInfo(VERSION, UPDATED);
 const UI_CSS = new URL('./ui.css', import.meta.url).href;
 
@@ -354,11 +354,57 @@ function hasChat() {
     return id !== undefined && id !== null && id !== '' && !!(c.characters && c.characters[id]);
 }
 
+// ---------- История: кто игрок в этом чате ----------
+// Режим «персона игрока» — на чат, а не глобально: в одном чате можно играть героя,
+// в другом быть режиссёром (GM-мир, бот сам создаёт НПС).
+function chatStory() {
+    const meta = chatMeta();
+    if (!meta.story || typeof meta.story !== 'object') meta.story = { mode: 'auto', playerActor: 'auto' };
+    if (!meta.story.mode) meta.story.mode = 'auto';
+    if (!meta.story.playerActor) meta.story.playerActor = 'auto';
+    return meta.story;
+}
+
+// «auto» — вывести из карточки; иначе — что выбрал игрок.
+function storyMode() {
+    const m = chatStory().mode;
+    if (m && m !== 'auto') return m;
+    const c = ctx();
+    if (c.groupId) return 'group';
+    const r = roster();
+    if (r && r.multi) return 'multi';
+    return 'single';
+}
+
+function playerActorEnabled() {
+    const p = chatStory().playerActor;
+    if (p === 'on') return true;
+    if (p === 'off') return false;
+    if (storyMode() === 'gm') return false;
+    // Старое поведение: персона ведётся, если не выключена в настройках.
+    return settings().persona !== false;
+}
+
+function setChatStory(key, value) {
+    if (key !== 'mode' && key !== 'playerActor') return false;
+    const allowed = key === 'mode' ? ['auto', 'single', 'multi', 'group', 'gm'] : ['auto', 'on', 'off'];
+    if (!allowed.includes(value)) return false;
+    chatStory()[key] = value;
+    ctx().saveMetadataDebounced?.();
+    logInfo('story', 'Режим истории', { mode: storyMode(), playerActor: playerActorEnabled() });
+    updateInjection();
+    renderAll();
+    return true;
+}
+
 // Главные персонажи: имя карточки, имя файла аватарки, разбор карточки и участники группы.
 // Если карточку изучили и главного в ней нет (карточка-рассказчик), имя бота главным не считаем.
 function mainNames() {
     const c = ctx();
     if (!hasChat()) return [];
+    // Режиссёрский режим: карточка — это мир/рассказчик, а не действующий герой.
+    // Главных персонажей нет, ведём только тех, кто реально действует в сцене.
+    if (storyMode() === 'gm') return [];
     const r = roster();
     // мультибот: главные — те, кого выбрала игрок (или кого назвал разбор карточки); сама карточка — рассказчик
     if (r.multi && !c.groupId) {
@@ -404,6 +450,9 @@ function mainNames() {
 // Главные — сверху вкладками, даже если дневник по ним ещё пуст; остальные — НПС.
 // Персона игрока в дневнике: ключ её записи (если уже разобрана) и имя.
 function personaKeyOf(state) {
+    // Режиссёрский режим: игрок не персонаж, отдельной записи «ты» нет.
+    // Прежняя запись персоны (если была) показывается как обычный персонаж.
+    if (!playerActorEnabled()) return null;
     const name = ctx().name1 || '';
     const ok = k => state.characters[k];
     // запись именно текущей персоны: после смены персоны старая запись — уже не «ты», а прежний герой
@@ -780,6 +829,7 @@ async function studyLore({ mode = 'lore', book = '', keepLive = false, fillGaps 
 
 function chatMeta() {
     const c = ctx();
+    if (!c.chatMetadata) c.chatMetadata = {};
     if (!c.chatMetadata[META_KEY]) c.chatMetadata[META_KEY] = { base: null, counter: 0 };
     return c.chatMetadata[META_KEY];
 }
@@ -833,8 +883,15 @@ function currentState(beforeId) {
     const h = findHolder(beforeId);
     const st = h.state ? clone(h.state) : emptyState();
     if (!st.order) st.order = Object.keys(st.characters || {});
+    // Снимок режима истории: граф и рёбра должны знать, есть ли персона игрока.
+    // Сами настройки живут в метаданных чата, а не в записи дневника.
+    if (!st.story || typeof st.story !== 'object') st.story = {};
+    st.story.mode = storyMode();
+    st.story.playerActor = playerActorEnabled() ? 'on' : 'off';
+    try { migrateState(st); } catch { /* без миграции, разбор её повторит */ }
+    const playerOn = hasChat() && playerActorEnabled();
     // персону сменили (или вернулись к прежней) — отношения персонажей к игроку берутся той персоны, что сейчас
-    if (settings().persona !== false && hasChat()) {
+    if (playerOn) {
         const prev = swapPersona(st, ctx().name1 || '');
         // достижения без пометки — заработаны прежней персоной: помечаем их её именем
         if (prev) {
@@ -866,6 +923,48 @@ function botRepliesBetween(holderIndex, upTo) {
         if (m && !m.is_user && !isIgnoredChatMessage(m)) n++;
     }
     return n;
+}
+
+// Кто действует в сцене на момент сообщения messageId — по последнему обмену репликами:
+// говорящие, те, кого назвали по имени, и (в обычном чате) главный герой.
+// Это тот же простой разбор, что и «только те, кто в сцене», но отдельной функцией,
+// чтобы отмечать сцену в графе независимо от настройки onlyPresent.
+function resolveSceneKeys(state, messageId) {
+    if (!state || !Array.isArray(state.order)) return [];
+    const c = ctx();
+    const chat = c.chat || [];
+    const ros = roster();
+    const recent = [];
+    for (let i = Math.min(messageId, chat.length - 1); i >= 0 && recent.length < 2; i--) {
+        const m = chat[i];
+        if (!isIgnoredChatMessage(m)) recent.push(m);
+    }
+    const text = recent.map(m => m.mes).join('\n');
+    const speakers = recent.filter(m => !m.is_user).map(m => m.name);
+    const mn = mainNames();
+    const soleMain = !(ros && ros.multi) && !c.groupId && speakers.length > 0 && mn.length <= 1;
+    const keys = [];
+    for (const k of state.order) {
+        const ch = state.characters && state.characters[k];
+        if (!ch || ch.tracked === false) continue;
+        const entry = ros.find(k);
+        if (mentioned(k, text) || (entry && rosterMentioned(entry, text))) { keys.push(k); continue; }
+        if (speakers.some(n => sameName(n, k) || namesMatch(n, k) || cardMatchesChar(n, k))) { keys.push(k); continue; }
+        if (soleMain && (mn.some(m => sameName(m, k) || namesMatch(m, k)) || (c.name2 && cardMatchesChar(k, c.name2)))) keys.push(k);
+    }
+    return keys;
+}
+
+// Записать сцену в граф. state должен быть уже прогретым migrateState (id у всех есть).
+function markScene(state, keys, at) {
+    if (!state || !state.graph) return [];
+    const ids = [];
+    for (const k of keys || []) {
+        const ch = state.characters && state.characters[k];
+        if (ch && ch.id && !ids.includes(ch.id)) ids.push(ch.id);
+    }
+    state.graph.scene = { present: ids, at: Number.isInteger(at) ? at : null };
+    return ids;
 }
 
 // Состояние «на сейчас»: эмоции уже постарели на прошедшие ответы.
@@ -2724,21 +2823,26 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
         let mn = mainNames();
         const selectiveLore = kind === 'lore' && !!loreScope;
         const includeCard = loreScope ? loreScope.hasCard : !(kind !== 'chat' && offBooks().includes('__card'));
-        const includePersona = loreScope ? loreScope.hasPersona : !(kind !== 'chat' && offBooks().includes('__persona'));
-        const trackPersonaNow = !isFillGaps && s.persona !== false && !(selectiveLore && !loreScope.hasPersona && !loreScope.hasPersonaBook);
+        const includePersona = (loreScope ? loreScope.hasPersona : !(kind !== 'chat' && offBooks().includes('__persona'))) && playerActorEnabled();
+        const trackPersonaNow = !isFillGaps && playerActorEnabled() && !(selectiveLore && !loreScope.hasPersona && !loreScope.hasPersonaBook);
         const onlyPersonaNow = !isFillGaps && !!(selectiveLore && loreScope.onlyPersona);
         const onlyBotNow = !isFillGaps && !!(selectiveLore && loreScope.onlyBot);
         const clockNowText = !isFillGaps && kind !== 'lore' && s.clock !== false ? (syncClockFromChat(), clockForAnalysis(messageId)) : '';
         const clk = s.clock !== false ? clockNow(messageId + 1) : null;
         const ageCtx = { clock: clk, now: clk && clk.t ? clk.t : null };
         const hasLore = Boolean(knowledgeEntries(6).length) || Boolean(fromLore && fromLore.length);
+        const gmNow = storyMode() === 'gm';
+        const directorNow = !playerActorEnabled();
         const info = {
             botName: c.name2,
             userName: c.name1,
             card: includeCard ? cardText(c) : '',
             persona: includePersona ? personaText(c) : '',
-            trackNames: [c.name2, ...trackNames(s)],
+            // в режиме мира карточка — рассказчик, а не персонаж
+            trackNames: gmNow ? trackNames(s) : [c.name2, ...trackNames(s)],
             trackPersona: trackPersonaNow,
+            gm: gmNow,
+            director: !playerActorEnabled(),
             onlyPersona: onlyPersonaNow,
             onlyPersonaHasBooks: !!(onlyPersonaNow && loreScope.hasPersonaBook),
             prevPersonas: trackPersonaNow ? base.order.filter(k => base.characters[k] && base.characters[k].wasPersona).map(k => base.characters[k].name || k) : [],
@@ -2774,6 +2878,8 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
             manual,
             multi: !!ros.multi,
             mainNames: mn,
+            gm: gmNow,
+            director: directorNow,
             includeCard,
             includePersona,
             trackPersona: trackPersonaNow,
@@ -2804,7 +2910,7 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
             return false;
         };
         let present = null;
-        if (s.onlyPresent && base.order.length) present = base.order.filter(inScene);
+        if (s.onlyPresent && base.order.length) present = base.order.filter(k => base.characters[k] && base.characters[k].tracked !== false).filter(inScene);
         // персона игрока всегда «в сцене»: это её реплики
         const pk = trackPersonaNow ? personaKeyOf(base) : null;
         if (present && pk && !present.includes(pk)) present.push(pk);
@@ -2825,7 +2931,7 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
             const mods = s.modules || {};
             const hollow = k => {
                 const ch = base.characters && base.characters[k];
-                if (!ch || ch.persona || ch.met === false || isShortRecord(ch) || isMain(ch.name, mainNames())) return false;
+                if (!ch || ch.persona || ch.tracked === false || ch.met === false || isShortRecord(ch) || isMain(ch.name, mainNames())) return false;
                 if (onlyPersonaNow) {
                     const entry = ros.find(k);
                     if (!entry || !entry.relUser) return false;
@@ -2844,6 +2950,19 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
                 if (present) present.push(...fill);
             }
         }
+        // Связи между персонажами имеют смысл, когда в сцене хотя бы двое (или карточка — мир,
+        // где героев заводит рассказчик). Игрок в этот счёт не входит: к нему ведёт impression/rel.
+        const relationCast = (present || base.order || []).filter(k => {
+            const ch = base.characters[k];
+            return ch && !ch.persona && ch.tracked !== false && ch.met !== false;
+        });
+        // На первом разборе записей ещё нет, поэтому считаем и тех, кого модель вот-вот заведёт:
+        // главного героя карточки и НПС, названных в последней сцене.
+        const hasCast = n => relationCast.some(k => sameName(k, n) || sameName(base.characters[k] && base.characters[k].name, n));
+        const extraMains = (mn || []).filter(n => n && !hasCast(n) && !(c.name1 && samePerson(n, c.name1))).length;
+        const npcInScene = (ros.npc || []).some(e => rosterMentioned(e, recentText));
+        info.relationsOn = !isFillGaps && !isLoreOnly && s.showNpc !== false
+            && (relationCast.length + extraMains + (npcInScene ? 1 : 0) >= 2 || gmNow);
         // знакомые по предыстории (друзья, бывшие, родня главного героя или игрока) — заводим им записи при разборе лорбука
         // лимит НПС: сколько ещё можно завести, самые важные — первыми
         let npcRoom = Math.max(0, npcCap() - splitCast(base).npcKeys.length - (catchUp ? catchUp.length : 0));
@@ -2983,6 +3102,13 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
         const userSingle = !!(c.name1 && nameScript && normText(c.name1).split(' ').filter(Boolean).length === 1);
         for (const f of fresh) {
             const fWords = normText(f.name).split(' ').filter(Boolean).length;
+            // режим мира: карточка — рассказчик, а не персонаж; режиссёр — не персонаж истории
+            if (gmNow && c.name2 && sameName(f.name, c.name2)) continue;
+            if (directorNow && c.name1 && sameName(f.name, c.name1)) continue;
+            // персонажа убрали из ведения — не возвращаем его ответом модели
+            const offKey = base.order.find(k => sameName(k, f.name)
+                || (base.characters[k] && sameName(base.characters[k].name, f.name)));
+            if (offKey && base.characters[offKey] && base.characters[offKey].tracked === false) continue;
             const looksLikeFullNpcForSingleUser = userSingle && fWords >= 2 && (ros.find(f.name) || base.order.some(k => k !== pkBase && sameName(k, f.name)));
             if (c.name1 && (sameName(f.name, c.name1) || (samePerson(f.name, c.name1) && !looksLikeFullNpcForSingleUser))) {
                 f.name = pkBase || c.name1;
@@ -3032,7 +3158,7 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
             fresh = fresh.filter(x => !samePerson(x.name, c.name1));
         }
         // Запасной подбор главного для обычного бота с абстрактным названием карточки (без имени героя в заголовке и до разбора лора)
-        if (!ros.multi && !c.groupId && !onlyPersonaNow && !(ros.at && !(ros.main || []).length)) {
+        if (!ros.multi && !c.groupId && !gmNow && !onlyPersonaNow && !(ros.at && !(ros.main || []).length)) {
             const hasMainInFresh = fresh.some(x => !(c.name1 && samePerson(x.name, c.name1)) && isMain(x.name, mn));
             const hasMainInBase = base.order.some(k => k !== pkBase && isMain(k, mn));
             if (!hasMainInFresh) {
@@ -3056,6 +3182,8 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
                 }
             }
         }
+        if (gmNow) fresh = fresh.filter(x => !(c.name2 && (sameName(x.name, c.name2) || cardMatchesChar(x.name, c.name2))));
+        if (!trackPersonaNow && c.name1) fresh = fresh.filter(x => !samePerson(x.name, c.name1));
         if (isFillGaps) fresh = fresh.filter(x => isMain(x.name, mn));
         if (s.showNpc === false) fresh = fresh.filter(x => isMain(x.name, mn) || (trackPersonaNow && samePerson(x.name, c.name1)));
         if (ignoredNames().length) fresh = fresh.filter(x => isMain(x.name, mn) || samePerson(x.name, c.name1) || !isIgnored(x.name));
@@ -3086,7 +3214,7 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
             const { npcKeys } = splitCast(state);
             const extra = npcKeys.length - npcCap();
             if (extra > 0) {
-                const drop = npcKeys.filter(k => !was.has(k)).map(k => ({ k, w: npcWeight(state.characters[k], rosterFind(ros0, k)) }))
+                const drop = npcKeys.filter(k => !was.has(k)).map(k => ({ k, w: npcWeight(state.characters[k], rosterFind(ros0, k)) + importanceRank(state.characters[k]) * 2 }))
                     .sort((a, b) => a.w - b.w).slice(0, extra).map(x => x.k);
                 for (const k of drop) { delete state.characters[k]; state.order = state.order.filter(x => x !== k); }
             }
@@ -3107,6 +3235,23 @@ async function analyze(messageId, { manual = false, catchUp = null, fromLore = n
         const targetSid = isFillGaps ? (holder.index >= 0 ? holderSid : null) : startSid;
         try { pinAges(state, targetMesId); } catch (e) { console.warn('[Клубок] возраст', e); }
         try { pinMeetings(state, targetMesId); } catch (e) { console.warn('[Клубок] знакомство', e); }
+        // Сцена: кто действовал в последнем обмене репликами. Хранится в графе — пригодится
+        // для вкладки «Сцена» и разбора отношений внутри сцены.
+        if (!isLoreOnly) try {
+            migrateState(state);
+            // Чувства персонажей друг к другу. Пишем в граф, а не в запись игрока:
+            // это двусторонний слой, который не ломает старые impression/rel.
+            if (info.relationsOn) {
+                const relationInput = parseRelations(raw);
+                if (relationInput.length) {
+                    const relEvents = applyRelations(state, relationInput, { mesId: targetMesId });
+                    if (relEvents.length) logInfo('analyze', 'Связи обновлены', { pairs: relEvents.map(e => `${e.from}→${e.to}`) });
+                }
+            }
+            const sceneKeys = resolveSceneKeys(state, targetMesId);
+            const pkScene = trackPersonaNow ? personaKeyOf(state) : null;
+            markScene(state, pkScene ? [pkScene, ...sceneKeys.filter(k => k !== pkScene)] : sceneKeys, targetMesId);
+        } catch (e) { console.warn('[Клубок] сцена', e); }
         writeRecord(targetMesId, state, targetSid);
         invalidateCardFillCache();
         if (isLoreOnly && targetMesId === 0 && (chat || []).length <= 1) {
@@ -3735,14 +3880,14 @@ function renderPanelNow() {
     if (!(live && live.preview)) applyCardAutoFills(state);
     const { mains, npcKeys, personaKey } = splitCast(state);
     const showNpc = s.showNpc !== false;
-    const personaOn = s.persona !== false && hasChat();
+    const personaOn = playerActorEnabled() && hasChat();
     const persona = personaOn ? { key: personaKey, name: ctx().name1 || 'Ты', avatar: personaAvatarUrl() } : null;
     // страница персоны — только текущей: после смены персоны старая запись открывается как НПС
     if (personaOn && view.startsWith('me:') && view !== 'me:' + (personaKey || '')) {
         const was = view.slice(3);
         view = was && npcKeys.includes(was) && showNpc ? 'npc:' + was : 'me:' + (personaKey || '');
     }
-    const valid = view === 'settings' || view === 'showcase'
+    const valid = view === 'settings' || view === 'showcase' || view === 'web'
         || (personaOn && view === 'me:' + (personaKey || ''))
         || (view.startsWith('main:') && mains.includes(view.slice(5)))
         || (view.startsWith('shop:') && !!state.characters[view.slice(5)])
@@ -4066,7 +4211,7 @@ function takeExtras(raw, state, messageId) {
         const key = Object.keys(state.characters || {}).find(k => sameName(k, nd.who) || sameName(state.characters[k].name, nd.who) || namesMatch(state.characters[k].name, nd.who));
         const c = key && state.characters[key];
         if (!c) continue;
-        if (c.persona && s.persona === false) continue;
+        if (c.persona && !playerActorEnabled()) continue;
         const list = c.dreams || [];
         const last = list[list.length - 1];
         if (last && (last.text === nd.text || (night && last.night === night))) continue;
@@ -4930,6 +5075,10 @@ async function onPanelClick(e) {
     }
     if (t.dataset.kbStop !== undefined) return stopAnalysis(t.dataset.kbStop === 'dream' ? 'Остановлено: мечта осталась прежней' : t.dataset.kbStop === 'wishes' ? 'Остановлено: желания и страхи остались прежними' : '');
     if (t.dataset.kbAttr) return onAttrAction(t.dataset.kbAttr, t);
+    if (t.dataset.kbRelstep) return onRelationStep(t.dataset.kbRelstep);
+    if (t.dataset.kbReldel) return onRelationDelete(t.dataset.kbReldel);
+    if (t.dataset.kbRelunlock) return onRelationUnlock(t.dataset.kbRelunlock);
+    if (t.dataset.kbReladd !== undefined) return onRelationAdd(t);
     if (t.dataset.kbLifePin) return onLifeEdit(null, null);
     if (t.dataset.kbLifeUnlock) return onLifeEdit('unlock:' + t.dataset.kbLifeUnlock, null);
     if (t.dataset.kbVkmusic) {
@@ -5526,7 +5675,7 @@ function analysisInfo(n = 6) {
         const m = chat[i];
         if (m && !m.is_system && m.mes) msgs.unshift(`#${i} ${m.name}: ${cleanMessageText(m.mes, 1200)}`);
     }
-    return { botName: c.name2, userName: c.name1, card: cardText(c), messages: msgs, loreMain: [] };
+    return { botName: c.name2, userName: c.name1, card: cardText(c), messages: msgs, loreMain: [], gm: storyMode() === 'gm', director: !playerActorEnabled() };
 }
 
 // Отпечатки: что было на входе прошлого разбора. Совпал — значит, нового ничего, модель не зовём.
@@ -5557,7 +5706,7 @@ function missingPersona() {
     // главного героя нет в дневнике (его забыли или дневник очистили) — разбирать есть что
     if (mainNames().some(n => !st.order.some(k => namesMatch(k, n)))) return true;
     // дневника текущей персоны ещё нет (первый разбор её пропустил или персону сменили) — тоже есть что разбирать
-    if (settings().persona !== false && ctx().name1 && !personaKeyOf(st) && (ctx().chat || []).some(m => m && m.is_user)) return true;
+    if (playerActorEnabled() && ctx().name1 && !personaKeyOf(st) && (ctx().chat || []).some(m => m && m.is_user)) return true;
     if (!settings().modules.traits) return false;
     return splitCast(st).mains.some(k => {
         const ch = st.characters[k];
@@ -5785,7 +5934,7 @@ async function fillAttractionGaps() {
     const { mains, personaKey } = splitCast(st0);
     const clk = s.clock !== false ? clockNow() : null;
     const ageCtx = { clock: clk, now: clk && clk.t ? clk.t : null };
-    const keys = mains.concat(s.persona !== false && personaKey ? [personaKey] : []).filter(k => {
+    const keys = mains.concat(playerActorEnabled() && personaKey ? [personaKey] : []).filter(k => {
         const c = st0.characters[k];
         return c && !c.attrSet && !c.attrAsked && !c.dead && !((c.likes || []).length || (c.dislikes || []).length) && !shouldSkipAttraction(c, ageCtx);
     });
@@ -6302,8 +6451,57 @@ function setTokens(key, raw) {
     renderAll();
 }
 
+// Ручная правка связи между персонажами (вкладка «Связи»).
+async function onRelationStep(payload) {
+    const [from, to, axis, delta] = String(payload || '').split('|');
+    if (!from || !to || !axis) return false;
+    const st = currentState();
+    if (!applyRelationStep(st, from, to, axis, Number(delta) || 0)) return false;
+    const ok = await saveEditedState(st);
+    if (ok) { updateInjection(); renderAll(); }
+    return ok;
+}
+
+async function onRelationDelete(payload) {
+    const [from, to] = String(payload || '').split('|');
+    if (!from || !to) return false;
+    const st = currentState();
+    if (!removeEdge(st, from, to)) return false;
+    const ok = await saveEditedState(st);
+    if (ok) { updateInjection(); renderAll(); }
+    return ok;
+}
+
+async function onRelationAdd(btn) {
+    const box = btn && btn.closest ? btn.closest('.kb-rel-addbox') : null;
+    const from = box && box.querySelector('.kb-rel-add-from')?.value;
+    const to = box && box.querySelector('.kb-rel-add-to')?.value;
+    if (!from || !to) return false;
+    if (from === to) return notice('Для связи нужны два разных героя.', 'Клубок');
+    const st = currentState();
+    if (!upsertEdge(st, from, to, {})) return false;
+    const ok = await saveEditedState(st);
+    if (ok) { updateInjection(); renderAll(); }
+    return ok;
+}
+
+async function onRelationUnlock(payload) {
+    const [from, to, axis] = String(payload || '').split('|');
+    if (!from || !to || !axis) return false;
+    const st = currentState();
+    const e = getEdge(st, from, to);
+    if (!e || !e.manualAxes || !e.manualAxes[axis]) return false;
+    delete e.manualAxes[axis];
+    if (!Object.keys(e.manualAxes).length) delete e.manualAxes;
+    const ok = await saveEditedState(st);
+    if (ok) { updateInjection(); renderAll(); }
+    return ok;
+}
+
 async function onPanelChange(e) {
     const el = e.target;
+    if (el && el.matches && el.matches('[data-kb-relstep]')) return onRelationStep(el.dataset.kbRelstep);
+    if (el && el.matches && el.matches('[data-kb-reldel]')) return onRelationDelete(el.dataset.kbReldel);
     if (el && el.matches && el.matches('[data-kb-life]')) return onLifeEdit(el.dataset.kbLife, el.value);
     if (el && el.matches && el.matches('[data-kb-orient]')) {
         const state = currentState();
@@ -6572,19 +6770,43 @@ function studiedBooks() {
     return (r && r.books) || [];
 }
 
+const IMPORTANCE_LABELS = { key: 'ключевой', major: 'важный', minor: 'эпизодический', extra: 'фон' };
+
+// Ручное ведение состава: важность и «вести / не вести». Нужно для сцен,
+// где героев много, а модель должна держать в голове только значимых.
+function castFieldHtml(st) {
+    const rows = (st.order || []).filter(k => st.characters[k]).map(k => {
+        const c = st.characters[k];
+        const imp = IMPORTANCE_LABELS[c.importance] ? c.importance : 'minor';
+        const opts = Object.entries(IMPORTANCE_LABELS).map(([v, label]) => `<option value="${v}"${imp === v ? ' selected' : ''}>${label}</option>`).join('');
+        const on = c.tracked !== false;
+        return `<div class="kb-cast-row${on ? '' : ' kb-cast-off'}">
+            <span class="kb-cast-name" title="${esc(c.name)}">${esc(c.name)}${c.persona ? ' <small class="kb-muted">(ты)</small>' : ''}${c.pinned ? ' <span class="kb-cast-pin" title="Закреплено вручную">★</span>' : ''}</span>
+            <select class="kb-select" data-kb-importance="${esc(k)}" title="Насколько персонаж важен">${opts}</select>
+            <label class="kb-cast-track" title="Вести этого персонажа в дневнике"><input type="checkbox" data-kb-track="${esc(k)}"${on ? ' checked' : ''}><span>вести</span></label>
+        </div>`;
+    }).join('');
+    return rows || '<div class="kb-muted">Пока никого — дневник заполнится после первого разбора.</div>';
+}
+
 function settingsFormHtml(variant) {
     const s = settings();
     const booksHtml = variant === 'diary' && hasChat()
-        ? renderBooksField({ books: worldNames, picked: pickedBooks(), linked: linkedBooks, off: offBooks(), busy: busy || rosterBusy, hasPersona: s.persona !== false })
+        ? renderBooksField({ books: worldNames, picked: pickedBooks(), linked: linkedBooks, off: offBooks(), busy: busy || rosterBusy, hasPersona: playerActorEnabled() })
         : '';
     let forgetHtml = '';
+    let castHtml = '';
     if (variant === 'diary' && hasChat()) {
         const st = currentState();
         forgetHtml = (st.order || []).filter(k => st.characters[k]).map(k => `<button type="button" class="kb-btn kb-forget-chip" data-kb-forget="${esc(k)}" title="Забыть ${esc(st.characters[k].name)}">${esc(st.characters[k].name)} <span aria-hidden="true">×</span></button>`).join('');
         const ign = ignoredNames();
         if (ign.length) forgetHtml += `<div class="kb-forget-ignored"><span class="kb-muted">Забыты навсегда:</span> ${ign.map(n => `<button type="button" class="kb-btn kb-forget-chip kb-unignore" data-kb-unignore="${esc(n)}" title="Вернуть: дневник снова будет замечать ${esc(n)}">${esc(n)} <span aria-hidden="true">↺</span></button>`).join('')}</div>`;
+        castHtml = castFieldHtml(st);
     }
-    return renderSettingsForm(s, { variant, profiles: profileList(), apiStatus, books: worldNames, studied: studiedBooks(), open: sectionOpen[variant], booksHtml, forgetHtml, version: VERSION, updated: UPDATED });
+    const story = variant === 'diary' && hasChat()
+        ? { mode: chatStory().mode, playerActor: chatStory().playerActor, resolved: storyMode(), playerOn: playerActorEnabled() }
+        : null;
+    return renderSettingsForm(s, { variant, profiles: profileList(), apiStatus, books: worldNames, studied: studiedBooks(), open: sectionOpen[variant], booksHtml, forgetHtml, castHtml, story, version: VERSION, updated: UPDATED });
 }
 
 function refreshForms() {
@@ -6598,12 +6820,12 @@ function settingsHtml() {
 <div class="kb-settings">
   <div class="inline-drawer">
     <div class="inline-drawer-toggle inline-drawer-header">
-      <b class="kb-drawer-title"><span class="kb-dt-spark" aria-hidden="true">✦</span><span class="kb-dt-main">Внутренний</span><span class="kb-dt-main kb-dt-sub">мир</span><svg class="kb-dt-ico" viewBox="0 0 40 32" aria-hidden="true"><defs><linearGradient id="kbDtGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c77dff"/><stop offset=".55" stop-color="#ff6fae"/><stop offset="1" stop-color="#ffa46b"/></linearGradient></defs><path d="M11 22.5c-4.6 0-8-3-8-6.9 0-3.6 2.9-6.4 6.6-6.8C10.7 5 14.3 2.6 18.6 2.6c3.7 0 6.9 1.8 8.4 4.6 4.6-.2 8.4 3.2 8.4 7.4 0 4.4-3.8 7.9-8.6 7.9z" fill="url(#kbDtGrad)" opacity=".22"/><path d="M11 22.5c-4.6 0-8-3-8-6.9 0-3.6 2.9-6.4 6.6-6.8C10.7 5 14.3 2.6 18.6 2.6c3.7 0 6.9 1.8 8.4 4.6 4.6-.2 8.4 3.2 8.4 7.4 0 4.4-3.8 7.9-8.6 7.9z" fill="none" stroke="url(#kbDtGrad)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.4 18.4c-3.1-2.1-5-3.8-5-6 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.5 1.4.7-.9 1.6-1.4 2.5-1.4 1.4 0 2.5 1.1 2.5 2.6 0 2.2-1.9 3.9-5 6z" fill="url(#kbDtGrad)"/><circle cx="8" cy="26.5" r="2.2" fill="url(#kbDtGrad)"/><circle cx="4" cy="30" r="1.3" fill="url(#kbDtGrad)"/></svg></b>
+      <b class="kb-drawer-title"><span class="kb-dt-spark" aria-hidden="true">✦</span><span class="kb-dt-main">Клубок</span><svg class="kb-dt-ico" viewBox="0 0 40 32" aria-hidden="true"><defs><linearGradient id="kbDtGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c77dff"/><stop offset=".55" stop-color="#ff6fae"/><stop offset="1" stop-color="#ffa46b"/></linearGradient></defs><path d="M11 22.5c-4.6 0-8-3-8-6.9 0-3.6 2.9-6.4 6.6-6.8C10.7 5 14.3 2.6 18.6 2.6c3.7 0 6.9 1.8 8.4 4.6 4.6-.2 8.4 3.2 8.4 7.4 0 4.4-3.8 7.9-8.6 7.9z" fill="url(#kbDtGrad)" opacity=".22"/><path d="M11 22.5c-4.6 0-8-3-8-6.9 0-3.6 2.9-6.4 6.6-6.8C10.7 5 14.3 2.6 18.6 2.6c3.7 0 6.9 1.8 8.4 4.6 4.6-.2 8.4 3.2 8.4 7.4 0 4.4-3.8 7.9-8.6 7.9z" fill="none" stroke="url(#kbDtGrad)" stroke-width="2.2" stroke-linejoin="round"/><path d="M19.4 18.4c-3.1-2.1-5-3.8-5-6 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.5 1.4.7-.9 1.6-1.4 2.5-1.4 1.4 0 2.5 1.1 2.5 2.6 0 2.2-1.9 3.9-5 6z" fill="url(#kbDtGrad)"/><circle cx="8" cy="26.5" r="2.2" fill="url(#kbDtGrad)"/><circle cx="4" cy="30" r="1.3" fill="url(#kbDtGrad)"/></svg></b>
       <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
     </div>
     <div class="inline-drawer-content">
       <div class="kb-settings-intro">
-        <span>Дневник персонажей: настроение, желания, страхи, мечта, черты и отношение к тебе.</span>
+        <span>Дневник персонажей и их связей: настроение, желания, страхи, мечта, черты и отношения.</span>
         <button type="button" class="menu_button" id="kb_set_open"><i class="fa-solid fa-book-open"></i> Открыть дневник</button>
       </div>
       <div class="kb-settings-form">${settingsFormHtml('st')}</div>
@@ -6646,9 +6868,41 @@ function openSettingsAt(section) {
     openPanel();
 }
 
+// Ручная правка состава: важность и «вести / не вести». Пишется в текущую запись дневника.
+async function applyCastChange(el) {
+    const impKey = el.dataset.kbImportance;
+    const trkKey = el.dataset.kbTrack;
+    const key = impKey || trkKey;
+    if (!key) return false;
+    const st = currentState();
+    const c = st.characters[key];
+    if (!c) return false;
+    if (impKey) {
+        if (!IMPORTANCE_LABELS[el.value]) return false;
+        c.importance = el.value;
+        c.importanceSource = 'manual';
+        c.pinned = true;
+    }
+    if (trkKey) c.tracked = !!el.checked;
+    const ok = await saveEditedState(st);
+    if (ok) {
+        updateInjection();
+        renderAll();
+    }
+    return ok;
+}
+
 // Общий обработчик изменений — и для таверны, и для дневника.
 async function onSettingsChanged(el) {
     const s = settings();
+    if (el && el.dataset && (el.dataset.kbImportance || el.dataset.kbTrack)) {
+        return applyCastChange(el);
+    }
+    if (el && el.dataset && el.dataset.kbStory) {
+        const ok = setChatStory(el.dataset.kbStory, el.value);
+        if (ok) syncSettingsForm();
+        return ok;
+    }
     const before = `${s.apiKind}|${s.apiEndpoint}`;
     if (!applySettingChange(s, el)) return false;
     if (el.dataset.kbSet === 'volume') {
@@ -6728,7 +6982,7 @@ async function onSettingsAction(action, el) {
         const text = formatLogText(meta);
         const now = new Date();
         const p = n => String(n).padStart(2, '0');
-        const fname = `inner-world-log-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}_${p(now.getHours())}-${p(now.getMinutes())}.txt`;
+        const fname = `klubok-log-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}_${p(now.getHours())}-${p(now.getMinutes())}.txt`;
         const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -6863,12 +7117,12 @@ function registerCommands() {
         const { SlashCommandParser, SlashCommand } = ctx();
         if (!SlashCommandParser || !SlashCommand) return;
         SlashCommandParser.addCommandObject(SlashCommand.fromProps({
-            name: 'innerworld',
+            name: 'klubok',
             callback: async () => { await openPanel(); return ''; },
             helpString: 'Открыть дневник «Клубок».',
         }));
         SlashCommandParser.addCommandObject(SlashCommand.fromProps({
-            name: 'innerworld-update',
+            name: 'klubok-update',
             callback: async () => {
                 const id = lastBotMessageId();
                 if (id >= 0) await analyze(id, { manual: true });

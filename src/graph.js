@@ -36,6 +36,69 @@ export function emptyGraph() {
     };
 }
 
+export function storyOf(state) {
+    if (!state || typeof state !== 'object') return { mode: 'single', playerActor: 'on', personaId: null };
+    if (!state.story || typeof state.story !== 'object') state.story = {};
+    const st = state.story;
+    if (!st.mode) st.mode = 'single';
+    if (st.playerActor !== 'on' && st.playerActor !== 'off') st.playerActor = 'on';
+    if (!('personaId' in st)) st.personaId = null;
+    return st;
+}
+
+export function playerActorOn(state) {
+    return storyOf(state).playerActor !== 'off';
+}
+
+// Важность актёра: key — сюжетный, major — заметный, minor — эпизодический,
+// extra — массовка/фон (в дневник попадает, но модель его не ведёт).
+export const IMPORTANCE_RANK = { key: 3, major: 2, minor: 1, extra: 0 };
+
+export function importanceRank(c) {
+    if (!c) return 0;
+    return IMPORTANCE_RANK[c.importance] ?? 1;
+}
+
+// tracked: false — игрок убрал персонажа из ведения. Его данные остаются,
+// но он не идёт в промпты и анализ. pinned: true — важность закреплена вручную.
+export function isTracked(c) {
+    return !!c && c.tracked !== false;
+}
+
+export function setStory(state, patch = {}) {
+    if (!state || typeof state !== 'object') return null;
+    const st = storyOf(state);
+    if (patch.mode) st.mode = patch.mode;
+    if (patch.playerActor === 'on' || patch.playerActor === 'off') st.playerActor = patch.playerActor;
+    if (patch.personaId !== undefined) st.personaId = patch.personaId;
+    if (st.playerActor === 'off') st.personaId = null;
+    return st;
+}
+
+// Кто сейчас в сцене: список id актёров. Пустой список — «сцена не отмечена».
+export function sceneOf(state) {
+    if (!state || typeof state !== 'object') return { present: [], at: null };
+    if (!state.graph || typeof state.graph !== 'object') state.graph = emptyGraph();
+    if (!state.graph.scene || typeof state.graph.scene !== 'object') state.graph.scene = { present: [], at: null };
+    if (!Array.isArray(state.graph.scene.present)) state.graph.scene.present = [];
+    return state.graph.scene;
+}
+
+// Отметить сцену по именам/ключам. Возвращает список id, которые удалось разрешить.
+export function setScene(state, names, at = null) {
+    if (!validState(state)) return [];
+    migrateState(state);
+    const ids = [];
+    for (const n of names || []) {
+        const found = findActor(state, n);
+        if (found && found.char.id && !ids.includes(found.char.id)) ids.push(found.char.id);
+    }
+    const sc = sceneOf(state);
+    sc.present = ids;
+    sc.at = at;
+    return ids;
+}
+
 function clamp(v, lo, hi, def = 0) {
     const n = Number(v);
     if (!Number.isFinite(n)) return def;
@@ -99,6 +162,12 @@ export function migrateState(state, opts = {}) {
         }
         if (!c.importanceSource) c.importanceSource = 'model';
         if (typeof c.pinned !== 'boolean') c.pinned = false;
+        // Ручную важность не трогаем. Модель может поднять её вслед за ролью в сюжете:
+        // «ключевой» НПС не должен навсегда остаться эпизодическим.
+        if (c.importanceSource !== 'manual' && !c.pinned && (c.role === 'key' || c.role === 'major')
+            && (IMPORTANCE_RANK[c.role] || 0) > (IMPORTANCE_RANK[c.importance] || 0)) {
+            c.importance = c.role;
+        }
         if (typeof c.tracked !== 'boolean') c.tracked = true;
         if (!c.manual || typeof c.manual !== 'object') c.manual = {};
     }
@@ -110,7 +179,10 @@ export function migrateState(state, opts = {}) {
     story.mode = opts.mode || story.mode || 'single';
     if (opts.playerActor === 'on' || opts.playerActor === 'off') story.playerActor = opts.playerActor;
     if (story.playerActor !== 'on' && story.playerActor !== 'off') story.playerActor = 'on';
-    if (persona) {
+    if (story.playerActor === 'off') {
+        // Игрок — режиссёр, персона игрока не ведётся: указатель на неё не нужен.
+        story.personaId = null;
+    } else if (persona) {
         story.personaId = persona.id;
     } else {
         // Персоны нет — это легальное состояние, а не «сломанная» ссылка.
@@ -128,7 +200,7 @@ export function migrateState(state, opts = {}) {
 
     // 4. Один раз переносим старые «отношения к игроку» в рёбра персона → игрок.
     // Дальше рёбра ведёт уже новый код, и миграция не должна их перезаписывать.
-    if (!g.seeded && persona && persona.id) {
+    if (!g.seeded && story.playerActor !== 'off' && persona && persona.id) {
         for (const key of state.order) {
             const c = chars[key];
             if (!c || c === persona || c.persona) continue;
@@ -156,7 +228,7 @@ export function migrateState(state, opts = {}) {
     }
     // Пока персоны в истории не было, сеять рёбра не из чего: оставляем флаг снятым,
     // чтобы первое же появление персоны перенесло старые «отношения к игроку» в граф.
-    if (persona && persona.id) g.seeded = true;
+    if (persona && persona.id && story.playerActor !== 'off') g.seeded = true;
 
     return state;
 }
@@ -217,6 +289,129 @@ export function getEdge(state, fromName, toName) {
     const b = findActor(state, toName);
     if (!a || !b) return null;
     return state.graph.edges[edgeKey(a.char.id, b.char.id)] || null;
+}
+
+// Нормализовать шаг чувства: друг/романтика/доверие. friend — от -100, остальные от 0.
+export function applyRelationStep(state, fromName, toName, axis, delta, opts = {}) {
+    if (!validState(state) || !['friend', 'romance', 'trust'].includes(axis)) return null;
+    migrateState(state);
+    const a = findActor(state, fromName);
+    const b = findActor(state, toName);
+    if (!a || !b || a.char === b.char) return null;
+    const id = edgeKey(a.char.id, b.char.id);
+    const prev = state.graph.edges[id] || {
+        from: a.char.id,
+        to: b.char.id,
+        friend: 0,
+        romance: 0,
+        trust: 0,
+        chem: null,
+        visibility: 'private',
+        manualAxes: {},
+        history: [],
+        updatedAt: null,
+    };
+    const lo = axis === 'friend' ? -100 : 0;
+    const cur = Number(prev[axis]) || 0;
+    const next = Object.assign({}, prev, {
+        [axis]: clamp(cur + (Number(delta) || 0), lo, 100, cur),
+        updatedAt: Number.isInteger(opts.mesId) ? opts.mesId : (prev.updatedAt ?? null),
+    });
+    if (opts.why) next.why = String(opts.why).slice(0, 240);
+    next.manualAxes = Object.assign({}, next.manualAxes || {}, { [axis]: true });
+    state.graph.edges[id] = next;
+    return next;
+}
+
+// Применить отношения, которые вернула модель:
+// [{ from, to, df, dr, dt, why }] или абсолютные friend/romance/trust.
+// df/dr/dt — шаг чувства к текущему значению, поэтому отношения не переписываются с нуля.
+export function applyRelations(state, list, opts = {}) {
+    if (!validState(state)) return [];
+    migrateState(state);
+    const done = [];
+    for (const r of Array.isArray(list) ? list : []) {
+        if (!r || !r.from || !r.to) continue;
+        const a = findActor(state, r.from);
+        const b = findActor(state, r.to);
+        if (!a || !b || a.char === b.char) continue;
+        // отношение к игроку ведут impression/rel, граф — только связи между персонажами
+        if (a.char.persona || b.char.persona) continue;
+        const id = edgeKey(a.char.id, b.char.id);
+        const prev = state.graph.edges[id] || {
+            from: a.char.id,
+            to: b.char.id,
+            friend: 0,
+            romance: 0,
+            trust: 0,
+            chem: null,
+            visibility: 'private',
+            manualAxes: {},
+            history: [],
+            updatedAt: null,
+        };
+        const next = Object.assign({}, prev);
+        let changed = false;
+        const manual = next.manualAxes || {};
+        const axes = [['friend', 'df', -100], ['romance', 'dr', 0], ['trust', 'dt', 0]];
+        for (const [axis, dk, lo] of axes) {
+            // Ручную правку модели не откатывают: шкала закреплена, пока игрок не снимет замок.
+            if (manual[axis] && !opts.force) continue;
+            const d = Number(r[dk]);
+            const abs = Number(r[axis]);
+            if (Number.isFinite(d) && d !== 0) {
+                next[axis] = clamp((Number(next[axis]) || 0) + d, lo, 100, Number(next[axis]) || 0);
+                changed = true;
+            } else if (Number.isFinite(abs)) {
+                next[axis] = clamp(abs, lo, 100, Number(next[axis]) || 0);
+                changed = true;
+            }
+        }
+        if (r.why) { next.why = String(r.why).slice(0, 240); changed = true; }
+        if (r.visibility === 'public' || r.visibility === 'private') { next.visibility = r.visibility; changed = true; }
+        if (!changed) continue;
+        next.updatedAt = Number.isInteger(opts.mesId) ? opts.mesId : (prev.updatedAt ?? null);
+        state.graph.edges[id] = next;
+        done.push({ id, from: a.char.name, to: b.char.name });
+    }
+    return done;
+}
+
+// Связи внутри отмеченной сцены (или все, если сцена пустая). Для подсказки модели и вкладки «Клубок».
+export function sceneEdges(state, opts = {}) {
+    if (!validState(state) || !state.graph || !state.graph.edges) return [];
+    const chars = state.characters;
+    const byId = {};
+    for (const key of Object.keys(chars)) {
+        const c = chars[key];
+        if (c && c.id) byId[c.id] = { key, c };
+    }
+    const present = Array.isArray(state.graph.scene && state.graph.scene.present) ? state.graph.scene.present : [];
+    const only = opts.onlyPresent && present.length ? new Set(present) : null;
+    const out = [];
+    for (const [id, e] of Object.entries(state.graph.edges)) {
+        if (!e || typeof e !== 'object') continue;
+        const a = byId[e.from];
+        const b = byId[e.to];
+        if (!a || !b) continue;
+        if (only && (!only.has(e.from) || !only.has(e.to))) continue;
+        if (opts.skipPersona && (a.c.persona || b.c.persona)) continue;
+        if (!isTracked(a.c) || !isTracked(b.c)) continue;
+        out.push({ id, edge: e, from: a.c, to: b.c, fromKey: a.key, toKey: b.key });
+    }
+    return out;
+}
+
+// Удалить ребро по направлению (ручной редактор).
+export function removeEdge(state, fromName, toName) {
+    if (!validState(state) || !state.graph) return false;
+    const a = findActor(state, fromName);
+    const b = findActor(state, toName);
+    if (!a || !b) return false;
+    const id = edgeKey(a.char.id, b.char.id);
+    if (!state.graph.edges[id]) return false;
+    delete state.graph.edges[id];
+    return true;
 }
 
 // Слияние дублей: «Ева» + «Eva». Переносит алиасы и все рёбра на целевую запись.

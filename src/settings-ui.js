@@ -123,6 +123,8 @@ export function settingsSchema(ctx = {}) {
             id: 'chat',
             title: 'Этот чат',
             fields: [
+                { type: 'story', only: 'diary', label: 'Кто здесь игрок' },
+                { type: 'cast', only: 'diary', label: 'Кто в дневнике', html: ctx.castHtml || '', hint: 'Важность помогает модели не распыляться: «ключевой» и «важный» всегда в разборе, «эпизодический» — когда в сцене, «фон» — только запись. Снятая галочка «вести» оставляет данные, но убирает персонажа из промптов и разбора.' },
                 { type: 'books', label: 'Лорбуки для разбора', options: books, studied: ctx.studied || [], html: ctx.booksHtml || '', hint: 'Кроме лорбука персонажа можно доизучить книгу памяти или лорбук мира — сведения добавятся, а не заменятся.' },
                 { type: 'forget', only: 'diary', label: 'Забыть персонажа', html: ctx.forgetHtml || '', hint: 'Нажми на имя и выбери: убрать только сейчас (вернётся, если снова придёт в сцену) или навсегда. Забытых навсегда возвращает стрелочка.' },
                 { type: 'buttons', buttons: [
@@ -194,9 +196,9 @@ export function rangeLabel(key, v) {
     return '';
 }
 
-export function renderSettingsForm(s, { variant = 'st', profiles = [], models = [], apiStatus = '', books = [], studied = [], open = {}, booksHtml = '', forgetHtml = '', version = '', updated = '' } = {}) {
+export function renderSettingsForm(s, { variant = 'st', profiles = [], models = [], apiStatus = '', books = [], studied = [], open = {}, booksHtml = '', forgetHtml = '', castHtml = '', version = '', updated = '', story = null } = {}) {
     const st = variant === 'st';
-    const schema = settingsSchema({ profiles, models: models.length ? models : s.apiModels, apiStatus, books, studied, booksHtml, forgetHtml });
+    const schema = settingsSchema({ profiles, models: models.length ? models : s.apiModels, apiStatus, books, studied, booksHtml, forgetHtml, castHtml });
     const sections = schema.map(sec => {
         const fieldsRaw = sec.fields.filter(f => !f.only || f.only === variant).map(f => {
             const hidden = f.show && !f.show(s) ? ' hidden' : '';
@@ -290,6 +292,9 @@ export function renderSettingsForm(s, { variant = 'st', profiles = [], models = 
             if (f.type === 'forget') {
                 return f.html ? `<div class="kb-f"${hidden}><div class="kb-f-label">${esc(f.label)}</div><div class="kb-forget-list">${f.html}</div>${hintHtml}</div>` : '';
             }
+            if (f.type === 'cast') {
+                return f.html ? `<div class="kb-f"${hidden}><div class="kb-f-label">${esc(f.label)}</div><div class="kb-cast-list">${f.html}</div>${hintHtml}</div>` : '';
+            }
             if (f.type === 'books' && f.html && !st) {
                 // в дневнике — тот же список с галочками, что у кнопки «Лорбук»
                 return `<div class="kb-f"${hidden}><div class="kb-f-label">${esc(f.label)}</div>${f.html}${hintHtml}</div>`;
@@ -303,6 +308,23 @@ export function renderSettingsForm(s, { variant = 'st', profiles = [], models = 
             }
             if (f.type === 'buttons') {
                 return `<div class="kb-f kb-f-buttons"${hidden}>${f.buttons.map(b => `<div class="kb-f-btn"><button type="button" class="${st ? 'menu_button' : 'kb-btn'}${b.danger ? ' kb-danger' : ''}" data-kb-action="${b.id}">${esc(b.label)}</button>${b.hint ? `<small class="kb-f-hint">${esc(b.hint)}</small>` : ''}</div>`).join('')}</div>`;
+            }
+            if (f.type === 'story') {
+                if (!story) return '';
+                const modeNames = { single: 'обычный бот', multi: 'мультибот', group: 'группа', gm: 'мир / режиссёр' };
+                const modeOpts = [
+                    ['auto', `авто — сейчас ${modeNames[story.resolved] || 'обычный бот'}`],
+                    ['single', 'обычный бот — один главный герой'],
+                    ['multi', 'мультибот — несколько главных'],
+                    ['group', 'группа'],
+                    ['gm', 'мир / режиссёр — карточка не персонаж'],
+                ].map(([v, label]) => `<option value="${v}"${story.mode === v ? ' selected' : ''}>${esc(label)}</option>`).join('');
+                const actorOpts = [
+                    ['auto', `авто — сейчас ${story.playerOn ? 'персона ведётся' : 'без персоны'}`],
+                    ['on', 'вести персону игрока'],
+                    ['off', 'без персоны — я режиссёр'],
+                ].map(([v, label]) => `<option value="${v}"${story.playerActor === v ? ' selected' : ''}>${esc(label)}</option>`).join('');
+                return `<div class="kb-f"${hidden}><div class="kb-f-label">${esc(f.label)}</div><div class="kb-story-row"><label class="kb-f-label">Сцена<select class="${st ? 'text_pole' : 'kb-select'}" data-kb-story="mode">${modeOpts}</select></label><label class="kb-f-label">Игрок<select class="${st ? 'text_pole' : 'kb-select'}" data-kb-story="playerActor">${actorOpts}</select></label></div><small class="kb-f-hint">${esc(f.hint || 'Если карточка описывает мир, а герои появляются по ходу, выбери «мир / режиссёр»: карточка не считается персонажем, а твои сообщения — режиссёрские указания. Персону игрока можно выключить отдельно.')}</small></div>`;
             }
             if (f.type === 'log') {
                 const stats = getLogStats();
