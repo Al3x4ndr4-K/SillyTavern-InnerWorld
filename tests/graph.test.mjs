@@ -4,6 +4,7 @@ import {
     findActor, upsertEdge, getEdge, mergeActors,
     storyOf, setStory, playerActorOn, sceneOf, setScene, importanceRank, isTracked,
     applyRelations, applyRelationStep, removeEdge, sceneEdges,
+    RELATION_KINDS, relationKindOf, setRelationKind, setRelationValue, setRelationNote,
 } from '../src/graph.js';
 import { emptyState, buildInjection, compactState, buildSystemPrompt, parseRelations } from '../src/core.js';
 import { renderPanel } from '../src/render.js';
@@ -327,10 +328,42 @@ test('buildInjection показывает связи между персонаж
     st.characters['Марк'] = { name: 'Марк', mood: 'зол' };
     st.order = ['Анна', 'Марк'];
     applyRelations(st, [{ from: 'Анна', to: 'Марк', friend: 35, why: 'спасла его' }]);
+    setRelationKind(st, 'Анна', 'Марк', 'family');
     const inj = buildInjection(st, { mood: true, impression: true }, 'Ты');
     assert.ok(inj.includes('Связи между персонажами'));
     assert.ok(inj.includes('Анна → Марк'));
     assert.ok(inj.includes('спасла его'));
+    assert.ok(inj.includes('они семья'), 'явное отношение попадает в подсказку');
+});
+
+test('связи: ручной ввод шкал, явное отношение и заметка', () => {
+    const st = emptyState();
+    st.characters['Анна'] = { name: 'Анна', id: 'a_anna' };
+    st.characters['Марк'] = { name: 'Марк', id: 'a_mark' };
+    st.order = ['Анна', 'Марк'];
+    setRelationValue(st, 'Анна', 'Марк', 'friend', 27);
+    setRelationValue(st, 'Анна', 'Марк', 'romance', 42);
+    setRelationNote(st, 'Анна', 'Марк', 'живут вместе');
+    setRelationKind(st, 'Анна', 'Марк', 'family');
+    const e = getEdge(st, 'Анна', 'Марк');
+    assert.equal(e.friend, 27);
+    assert.equal(e.romance, 42);
+    assert.equal(e.note, 'живут вместе');
+    assert.ok(e.manualAxes.friend && e.manualAxes.romance, 'ручные шкалы закреплены');
+    assert.equal(relationKindOf(st, e).label, RELATION_KINDS.family);
+    // явное отношение — свойство пары: появляется и на встречном ребре
+    upsertEdge(st, 'Марк', 'Анна', {});
+    assert.equal(getEdge(st, 'Марк', 'Анна').kind, 'family');
+    // своё название и очистка
+    setRelationKind(st, 'Анна', 'Марк', 'custom', 'соседи по квартире');
+    assert.equal(relationKindOf(st, getEdge(st, 'Анна', 'Марк')).label, 'соседи по квартире');
+    setRelationKind(st, 'Анна', 'Марк', '');
+    assert.equal(relationKindOf(st, getEdge(st, 'Анна', 'Марк')).label, '');
+    // разбор не откатывает ручную шкалу
+    setRelationKind(st, 'Анна', 'Марк', 'friends');
+    applyRelations(st, [{ from: 'Анна', to: 'Марк', dr: 10 }]);
+    assert.equal(getEdge(st, 'Анна', 'Марк').romance, 42);
+    assert.equal(getEdge(st, 'Анна', 'Марк').kind, 'friends', 'разбор не стирает явное отношение');
 });
 
 test('без модуля impression связи не просим и в шаблон не кладём', () => {
@@ -358,13 +391,27 @@ test('вкладка «Связи» делит узы на сцену и ост�
     ]);
     st.graph.scene.present = ['a_anna', 'a_mark'];
     applyRelationStep(st, 'Анна', 'Марк', 'friend', 5);
+    setRelationKind(st, 'Анна', 'Марк', 'friends');
     const html = renderPanel({ state: st, settings: { modules: {} }, theme: 'paper', view: 'web', busy: false, mains: ['Анна'], npcKeys: ['Марк', 'Олег'], roster: null });
     assert.ok(html.includes('kb-web'));
     assert.ok(html.includes('В сцене'));
     assert.ok(html.includes('Вне сцены'));
-    assert.ok(html.includes('data-kb-relstep'));
+    assert.ok(html.includes('data-kb-relset'), 'шкалы редактируются вводом');
+    assert.ok(html.includes('data-kb-relkind'), 'можно выбрать, кто они друг другу');
+    assert.ok(html.includes('data-kb-relnote'), 'есть заметка о связи');
     assert.ok(html.includes('data-kb-reldel'));
     assert.ok(html.includes('data-kb-relunlock'), 'ручная шкала показывает замок');
+});
+
+test('в режиме мира нет плашки «Нет главного героя»', () => {
+    const st = emptyState();
+    st.characters['Анна'] = { name: 'Анна', id: 'a_anna' };
+    st.order = ['Анна'];
+    const base = { state: st, settings: { modules: {} }, theme: 'paper', view: 'npc', busy: false, mains: [], npcKeys: ['Анна'], roster: null };
+    const gm = renderPanel({ ...base, story: { mode: 'gm', resolved: 'gm' } });
+    assert.ok(!gm.includes('kb-nomain-sticker'), 'в мире главного героя нет намеренно');
+    const single = renderPanel({ ...base, story: { mode: 'auto', resolved: 'single' } });
+    assert.ok(single.includes('kb-nomain-sticker'), 'в обычном чате плашка остаётся подсказкой');
 });
 
 test('первый разбор: можно выбрать мир / режиссёр', () => {

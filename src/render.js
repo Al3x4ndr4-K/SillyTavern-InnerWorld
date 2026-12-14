@@ -6,7 +6,7 @@ import { npcBadge } from './npc-icons.js';
 import { tokenPick } from './settings-ui.js';
 import { REL_THEMED } from './rel-themes.js';
 import { collectionOf, TIER_NAMES_RU, ACH_FACES, ACH_KINDS } from './showcase.js';
-import { sceneEdges } from './graph.js';
+import { sceneEdges, RELATION_KINDS, relationKindOf } from './graph.js';
 
 // Всё, что стоит отдельной строкой или плашкой, — с заглавной буквы (модель пишет со строчной).
 function cap(v) {
@@ -1837,6 +1837,7 @@ function renderWeb({ state, theme, roster, persona, mains = [] }) {
     ];
     const castNow = castKeys.map(key => ({ key, c: chars[key] })).filter(x => x.c && !x.c.persona && x.c.tracked !== false);
     const options = sel => castNow.map(({ key, c }) => `<option value="${esc(key)}"${key === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+    const kindOptions = sel => `<option value="">не задано</option>${Object.entries(RELATION_KINDS).map(([k, label]) => `<option value="${esc(k)}"${k === sel ? ' selected' : ''}>${esc(label)}</option>`).join('')}`;
     const addBox = castNow.length >= 2 ? `
   <details class="kb-rel-addbox">
     <summary>${icon('plus')} Добавить связь вручную</summary>
@@ -1844,39 +1845,48 @@ function renderWeb({ state, theme, roster, persona, mains = [] }) {
       <select class="kb-select kb-rel-add-from" aria-label="Кто чувствует">${options(castNow[0].key)}</select>
       <span class="kb-rel-add-arrow" aria-hidden="true">→</span>
       <select class="kb-select kb-rel-add-to" aria-label="К кому">${options(castNow[1].key)}</select>
+    </div>
+    <div class="kb-rel-add-row">
+      <span class="kb-rel-add-cap">Кто они друг другу</span>
+      <select class="kb-select kb-rel-add-kind" aria-label="Кто они друг другу">${kindOptions('')}</select>
       <button type="button" class="kb-btn kb-rel-add-go" data-kb-reladd="1">Добавить</button>
     </div>
-    <small class="kb-f-hint">Связь начнётся с нуля. Шкалы можно сразу поправить кнопками − / +.</small>
+    <small class="kb-f-hint">Связь начнётся с нуля. Шкалы и отношение можно сразу поправить в карточке: впиши число руками или выбери, кто они друг другу.</small>
   </details>` : '';
     const rows = sceneEdges(state, { skipPersona: true }).map(x => x)
         .sort((a, b) => (Math.abs(b.edge.friend || 0) + Math.abs(b.edge.romance || 0)) - (Math.abs(a.edge.friend || 0) + Math.abs(a.edge.romance || 0)));
-    const axis = (fromId, toId, key, label, value, manual) => {
+    const axis = (fromId, toId, key, label, value, manual, lo) => {
         const payload = `${esc(fromId)}|${esc(toId)}|${key}`;
-        const shown = signed ? signed(value) : String(value);
         const lock = manual
             ? `<button type="button" class="kb-rel-axis-manual" data-kb-relunlock="${payload}" title="Поправлено вручную: разбор эту шкалу не меняет. Нажми, чтобы снова отдать её модели" aria-label="Снять ручную правку: ${esc(label)}">${icon('lock')}</button>`
             : '';
         return `<div class="kb-rel-axis">
             <span class="kb-rel-axis-label">${esc(label)}${lock}</span>
-            <b class="kb-rel-axis-val">${esc(shown)}</b>
-            <span class="kb-rel-step">
-              <button type="button" class="kb-mini" data-kb-relstep="${payload}|-5" title="Уменьшить вручную" aria-label="Уменьшить ${esc(label)}">−</button>
-              <button type="button" class="kb-mini" data-kb-relstep="${payload}|5" title="Увеличить вручную" aria-label="Увеличить ${esc(label)}">+</button>
-            </span>
+            <input type="number" class="kb-rel-input" data-kb-relset="${payload}" value="${Number(value) || 0}" min="${lo}" max="100" step="1" inputmode="numeric" aria-label="${esc(label)}">
         </div>`;
     };
-    const card = ({ edge, from, to }) => `
+    const card = ({ edge, from, to }) => {
+        const kk = relationKindOf(state, edge);
+        const pair = `${esc(from.id)}|${esc(to.id)}`;
+        return `
         <article class="kb-rel-card">
           <div class="kb-rel-head"><span class="kb-rel-pair">${esc(from.name)} <span class="kb-rel-arrow" aria-hidden="true">→</span> ${esc(to.name)}</span>
-            <button type="button" class="kb-mini kb-rel-del" data-kb-reldel="${esc(from.id)}|${esc(to.id)}" title="Удалить связь" aria-label="Удалить связь">${icon('x')}</button>
+            <button type="button" class="kb-mini kb-rel-del" data-kb-reldel="${pair}" title="Удалить связь" aria-label="Удалить связь">${icon('x')}</button>
           </div>
+          <div class="kb-rel-kind">
+            <span class="kb-rel-kind-label">Кто они друг другу</span>
+            <select class="kb-select kb-rel-kind-sel" data-kb-relkind="${pair}" aria-label="Кто они друг другу">${kindOptions(kk.key)}</select>
+          </div>
+          ${kk.key === 'custom' ? `<input type="text" class="kb-input kb-rel-kind-text" data-kb-relkindtext="${pair}" value="${esc(kk.text)}" placeholder="например, соседи по квартире" maxlength="60" aria-label="Своё название отношения">` : ''}
           ${edge.why ? `<p class="kb-rel-why">${ce(edge.why)}</p>` : ''}
           <div class="kb-rel-axes">
-            ${axis(from.id, to.id, 'friend', 'дружба', edge.friend || 0, !!(edge.manualAxes && edge.manualAxes.friend))}
-            ${axis(from.id, to.id, 'romance', 'романтика', edge.romance || 0, !!(edge.manualAxes && edge.manualAxes.romance))}
-            ${axis(from.id, to.id, 'trust', 'доверие', edge.trust || 0, !!(edge.manualAxes && edge.manualAxes.trust))}
+            ${axis(from.id, to.id, 'friend', 'дружба', edge.friend || 0, !!(edge.manualAxes && edge.manualAxes.friend), -100)}
+            ${axis(from.id, to.id, 'romance', 'романтика', edge.romance || 0, !!(edge.manualAxes && edge.manualAxes.romance), 0)}
+            ${axis(from.id, to.id, 'trust', 'доверие', edge.trust || 0, !!(edge.manualAxes && edge.manualAxes.trust), 0)}
           </div>
+          <input type="text" class="kb-input kb-rel-note" data-kb-relnote="${pair}" value="${esc(edge.note || '')}" placeholder="заметка: что между ними" maxlength="240" aria-label="Заметка о связи">
         </article>`;
+    };
     // Сначала связи внутри отмеченной сцены, потом всё остальное — дневник не теряет старые узы,
     // когда герои расходятся по разным местам.
     const presentSet = new Set(present);
@@ -1893,7 +1903,7 @@ function renderWeb({ state, theme, roster, persona, mains = [] }) {
 <section class="kb-web">
   <div class="kb-web-head">
     <div class="kb-label">${esc(L.web || 'Клубок связей')}</div>
-    <p class="kb-muted">Кто что чувствует к другим героям сцены. Это отдельный слой: отношение к тебе живёт на страницах персонажей, а связи между ними — здесь. Любую связь можно поправить руками.</p>
+    <p class="kb-muted">Кто что чувствует к другим героям сцены. Это отдельный слой: отношение к тебе живёт на страницах персонажей, а связи между ними — здесь. Впиши числа руками и выбери, кто они друг другу: семья, друзья, любовники, коллеги или своё.</p>
   </div>
   <div class="kb-web-scene">
     <span class="kb-web-scene-cap">В сцене:</span>
@@ -2399,7 +2409,7 @@ ${renderCharacter(c, settings.modules, theme, Object.assign({ key, npc: true }, 
     } else {
         body = `<div class="kb-empty">${esc(L.empty)}</div>`;
     }
-    if (roster && roster.multi && roster.at && !roster.picked && /^(main:|npc)/.test(view)) body = renderMainsPick(state, roster, mains) + body;
+    if (roster && roster.multi && roster.at && !roster.picked && /^(main:|npc)/.test(view) && !(story && story.resolved === 'gm')) body = renderMainsPick(state, roster, mains) + body;
     const shopKey = settings.points !== false
         ? (view.startsWith('shop:') ? view.slice(5) : (current && state.characters[current] && !state.characters[current].persona && mains.includes(current) ? current : (mains.find(k => state.characters[k]) || null)))
         : null;
@@ -2413,7 +2423,7 @@ ${renderCharacter(c, settings.modules, theme, Object.assign({ key, npc: true }, 
   <div class="kb-margin" aria-hidden="true"></div>
   ${renderHeader(settings, theme, busy, false, wallet, shopKey ? { key: shopKey, on: view.startsWith('shop:') } : null, mobile ? analyzeButtons(busyKind, L, books, picked, linked, working || !!busyKind, off, !!persona) : '')}
   ${ROUGH_FILTER}
-  ${renderTabs({ state, mains, view, avatarFor, npc: npcInfo, busyKind, persona, labels: L, books, picked, linked, working, off, noActs: mobile, clock: clock && clock.t ? clock : null, customOrder: Array.isArray(settings.blockOrder) && settings.blockOrder.length > 0, carDir, multi: !!(roster && roster.multi), canSwitchMulti: !isGroup && !diaryEmpty })}
+  ${renderTabs({ state, mains, view, avatarFor, npc: npcInfo, busyKind, persona, labels: L, books, picked, linked, working, off, noActs: mobile, clock: clock && clock.t ? clock : null, customOrder: Array.isArray(settings.blockOrder) && settings.blockOrder.length > 0, carDir, multi: !!(roster && roster.multi), canSwitchMulti: !isGroup && !diaryEmpty && !(story && story.resolved === 'gm') })}
   <div class="kb-body${live && !live.hidden ? ' kb-live-on' : ''}">${live && !live.hidden ? renderLive(live, theme, L) : ''}${live && live.hidden ? livePeek(live) : ''}${topStatus}${renderClock(clock)}${body}</div>
   ${footHtml()}
 </div>`;

@@ -26202,6 +26202,12 @@ details[open] > summary .kb-case-pm .kb-ico + .kb-ico { display: inline-block; }
     color: var(--kb-muted);
 }
 
+.kb-rel-add-cap {
+    flex: none;
+    color: var(--kb-muted);
+    font-size: .9em;
+}
+
 .kb-rel-group-cap {
     color: var(--kb-muted);
     font-size: .85em;
@@ -26247,6 +26253,39 @@ details[open] > summary .kb-case-pm .kb-ico + .kb-ico { display: inline-block; }
     color: var(--kb-muted);
 }
 
+.kb-rel-kind {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 6px;
+    font-size: .9em;
+}
+
+.kb-rel-kind-label {
+    flex: none;
+    color: var(--kb-muted);
+}
+
+.kb-rel-kind-sel {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 260px;
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: .9em;
+}
+
+.kb-rel-kind-text {
+    margin-bottom: 6px;
+    height: 30px;
+}
+
+.kb-rel-note {
+    margin-top: 8px;
+    height: 30px;
+    font-size: .88em;
+}
+
 .kb-rel-axes {
     display: grid;
     gap: 4px;
@@ -26254,10 +26293,19 @@ details[open] > summary .kb-case-pm .kb-ico + .kb-ico { display: inline-block; }
 
 .kb-rel-axis {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px;
     font-size: .9em;
+}
+
+.kb-rel-input {
+    width: 74px;
+    max-width: 74px;
+    height: 28px;
+    padding: 0 6px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 .kb-rel-axis-label {

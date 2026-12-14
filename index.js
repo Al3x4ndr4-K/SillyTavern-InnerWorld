@@ -31,10 +31,10 @@ import { simsTipAt, renderPanel, renderToast, renderGroupToast, renderInfobarHtm
 import { renderSettingsForm, applySettingChange, rangeLabel } from './src/settings-ui.js';
 import { chatRequest, fetchModels, missingFields, rejectedParamsFromError, rejectedParamCacheKey, rememberRejectedParam, stripRejectedParams } from './src/api.js';
 import { logInfo, logWarn, logError, clearLogs, formatLogText } from './src/logger.js';
-import { migrateState, importanceRank, applyRelations, applyRelationStep, removeEdge, upsertEdge, getEdge } from './src/graph.js';
+import { migrateState, importanceRank, applyRelations, applyRelationStep, removeEdge, upsertEdge, getEdge, setRelationKind, setRelationValue, setRelationNote } from './src/graph.js';
 
 const VERSION = '2.0.0';
-const UPDATED = '14.12.2026'; // дата последнего обновления — видна внизу дневника и настроек
+const UPDATED = '15.12.2026'; // дата последнего обновления — видна внизу дневника и настроек
 setSignInfo(VERSION, UPDATED);
 const UI_CSS = new URL('./ui.css', import.meta.url).href;
 
@@ -492,8 +492,14 @@ function splitCast(state) {
         ? mn.filter(m => !mainsInState.some(k => isMain(k, [m])))
         : (mainsInState.length ? [] : mn.slice(0, 1));
     const mains = [...mainsInState, ...placeholders];
+    // Страховка: если главных выбрали вручную, но раскладка их не увидела (например, карточка-рассказчик),
+    // не показываем «Нет главного героя» — ведём выбранных. В режиме мира главных нет намеренно.
+    const fallback = (!mains.length && storyMode() !== 'gm' && Array.isArray(r.pickedMain))
+        ? r.pickedMain.filter(Boolean).slice(0, r.multi ? 8 : 1)
+        : [];
+    const allMains = mains.length ? mains : fallback;
     const npcKeys = state.order.filter(k => k !== pk && !mainsInState.includes(k));
-    return { mains, npcKeys, mn, placeholders, personaKey: pk };
+    return { mains: allMains, npcKeys, mn, placeholders, personaKey: pk };
 }
 
 // Аватарка персоны игрока — из модуля персон таверны (подгружаем один раз).
@@ -767,7 +773,7 @@ async function studyLore({ mode = 'lore', book = '', keepLive = false, fillGaps 
     rosterBusy = false;
     // мультибот: модель уже знает, кто есть в мире — спрашиваем главных героев прямо сейчас, до записи дневника
     const rr = rawRoster();
-    if (rr && rr.multi && !rr.picked && !c.groupId) {
+    if (rr && rr.multi && !rr.picked && !c.groupId && storyMode() !== 'gm') {
         const ok = await pickMainsDialog(rr);
         if (my !== runId || (loreChatId && ctx().getCurrentChatId?.() !== loreChatId)) return;
         if (!ok && rollbackRoster) {
@@ -5129,6 +5135,7 @@ async function onPanelClick(e) {
     }
     if (t.dataset.kbPickMain) {
         if (!hasChat() || ctx().groupId) return;
+        if (storyMode() === 'gm') return notice('В режиме мира главного героя нет: карточка — рассказчик. Отмечай важных героев в дневнике.', 'Клубок');
         if (busy || rosterBusy) return notice('Дождись окончания текущего разбора');
         const r = rawRoster(true);
         const prevMulti = !!r.multi;
@@ -6472,6 +6479,38 @@ async function onRelationStep(payload) {
     return ok;
 }
 
+async function onRelationSet(payload, raw) {
+    const [from, to, axis] = String(payload || '').split('|');
+    if (!from || !to || !axis) return false;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) return false;
+    const st = currentState();
+    if (!setRelationValue(st, from, to, axis, value)) return false;
+    const ok = await saveEditedState(st);
+    if (ok) { updateInjection(); renderAll(); }
+    return ok;
+}
+
+async function onRelationNote(payload, raw) {
+    const [from, to] = String(payload || '').split('|');
+    if (!from || !to) return false;
+    const st = currentState();
+    if (!setRelationNote(st, from, to, raw)) return false;
+    const ok = await saveEditedState(st);
+    if (ok) { updateInjection(); renderAll(); }
+    return ok;
+}
+
+async function onRelationKind(payload, kind, text = '') {
+    const [from, to] = String(payload || '').split('|');
+    if (!from || !to) return false;
+    const st = currentState();
+    if (!setRelationKind(st, from, to, kind, text)) return false;
+    const ok = await saveEditedState(st);
+    if (ok) { updateInjection(); renderAll(); }
+    return ok;
+}
+
 async function onRelationDelete(payload) {
     const [from, to] = String(payload || '').split('|');
     if (!from || !to) return false;
@@ -6486,10 +6525,12 @@ async function onRelationAdd(btn) {
     const box = btn && btn.closest ? btn.closest('.kb-rel-addbox') : null;
     const from = box && box.querySelector('.kb-rel-add-from')?.value;
     const to = box && box.querySelector('.kb-rel-add-to')?.value;
+    const kind = box && box.querySelector('.kb-rel-add-kind')?.value;
     if (!from || !to) return false;
     if (from === to) return notice('Для связи нужны два разных героя.', 'Клубок');
     const st = currentState();
     if (!upsertEdge(st, from, to, {})) return false;
+    if (kind) setRelationKind(st, from, to, kind);
     const ok = await saveEditedState(st);
     if (ok) { updateInjection(); renderAll(); }
     return ok;
@@ -6511,6 +6552,10 @@ async function onRelationUnlock(payload) {
 async function onPanelChange(e) {
     const el = e.target;
     if (el && el.matches && el.matches('[data-kb-relstep]')) return onRelationStep(el.dataset.kbRelstep);
+    if (el && el.matches && el.matches('[data-kb-relset]')) return onRelationSet(el.dataset.kbRelset, el.value);
+    if (el && el.matches && el.matches('[data-kb-relnote]')) return onRelationNote(el.dataset.kbRelnote, el.value);
+    if (el && el.matches && el.matches('[data-kb-relkind]')) return onRelationKind(el.dataset.kbRelkind, el.value);
+    if (el && el.matches && el.matches('[data-kb-relkindtext]')) return onRelationKind(el.dataset.kbRelkindtext, 'custom', el.value);
     if (el && el.matches && el.matches('[data-kb-reldel]')) return onRelationDelete(el.dataset.kbReldel);
     if (el && el.matches && el.matches('[data-kb-life]')) return onLifeEdit(el.dataset.kbLife, el.value);
     if (el && el.matches && el.matches('[data-kb-orient]')) {

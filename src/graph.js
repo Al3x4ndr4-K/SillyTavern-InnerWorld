@@ -36,6 +36,25 @@ export function emptyGraph() {
     };
 }
 
+// Явные отношения — то, что игрок видит как «кто они друг другу», а не только шкалы.
+// Ключ хранится в ребре, подпись — общая для показа, промпта и выпадающего списка.
+export const RELATION_KINDS = {
+    family: 'семья',
+    spouse: 'супруги',
+    friends: 'друзья',
+    best: 'лучшие друзья',
+    lovers: 'любовники',
+    crush: 'влюблённость',
+    exes: 'бывшие',
+    colleagues: 'коллеги',
+    mentor: 'наставник и ученик',
+    rivals: 'соперники',
+    enemies: 'враги',
+    neighbors: 'соседи',
+    acquaintances: 'знакомые',
+    custom: 'своё',
+};
+
 export function storyOf(state) {
     if (!state || typeof state !== 'object') return { mode: 'single', playerActor: 'on', personaId: null };
     if (!state.story || typeof state.story !== 'object') state.story = {};
@@ -259,6 +278,7 @@ export function upsertEdge(state, fromName, toName, patch = {}) {
     const b = findActor(state, toName);
     if (!a || !b || a.char === b.char) return null;
     const id = edgeKey(a.char.id, b.char.id);
+    const isNew = !state.graph.edges[id];
     const prev = state.graph.edges[id] || {
         from: a.char.id,
         to: b.char.id,
@@ -279,6 +299,14 @@ export function upsertEdge(state, fromName, toName, patch = {}) {
     }
     if (!Array.isArray(next.history)) next.history = [];
     if (!next.manualAxes || typeof next.manualAxes !== 'object') next.manualAxes = {};
+    // Новая встречная стрелка наследует явное отношение пары, чтобы «семья» не терялась.
+    if (isNew && !next.kind) {
+        const rev = state.graph.edges[edgeKey(b.char.id, a.char.id)];
+        if (rev && rev.kind) {
+            next.kind = rev.kind;
+            if (rev.kindText) next.kindText = rev.kindText;
+        }
+    }
     state.graph.edges[id] = next;
     return next;
 }
@@ -289,6 +317,85 @@ export function getEdge(state, fromName, toName) {
     const b = findActor(state, toName);
     if (!a || !b) return null;
     return state.graph.edges[edgeKey(a.char.id, b.char.id)] || null;
+}
+
+// Явная подпись связи: «семья», «друзья», «любовники»… Может быть задана на одном
+// направлении, а показываться и на встречном — для этого смотрим обратное ребро.
+export function relationKindOf(state, edge) {
+    if (!edge) return { key: '', text: '', label: '' };
+    let key = edge.kind || '';
+    let text = edge.kindText || '';
+    if (!key && validState(state) && state.graph && state.graph.edges) {
+        const rev = state.graph.edges[edgeKey(edge.to, edge.from)];
+        if (rev) {
+            key = rev.kind || '';
+            text = rev.kindText || '';
+        }
+    }
+    const label = key === 'custom' ? (text || 'своё') : (RELATION_KINDS[key] || '');
+    return { key, text, label };
+}
+
+// Ручная установка явного отношения. Зеркалим на встречное ребро, если оно уже есть:
+// «они семья» — свойство пары, а не одной стрелки.
+export function setRelationKind(state, fromName, toName, kind, text = '') {
+    if (!validState(state)) return null;
+    migrateState(state);
+    const a = findActor(state, fromName);
+    const b = findActor(state, toName);
+    if (!a || !b || a.char === b.char) return null;
+    const key = String(kind || '').trim().slice(0, 32);
+    const label = key === 'custom' ? String(text || '').trim().slice(0, 60) : '';
+    const edge = upsertEdge(state, a.char.id, b.char.id, {});
+    if (!edge) return null;
+    if (key) {
+        edge.kind = key;
+        if (key === 'custom') edge.kindText = label; else delete edge.kindText;
+    } else {
+        delete edge.kind;
+        delete edge.kindText;
+    }
+    const rev = state.graph.edges[edgeKey(b.char.id, a.char.id)];
+    if (rev) {
+        if (key) {
+            rev.kind = key;
+            if (key === 'custom') rev.kindText = label; else delete rev.kindText;
+        } else {
+            delete rev.kind;
+            delete rev.kindText;
+        }
+    }
+    return edge;
+}
+
+// Ручной ввод абсолютного значения шкалы (вместо многократных − / +).
+export function setRelationValue(state, fromName, toName, axis, value) {
+    if (!validState(state) || !['friend', 'romance', 'trust'].includes(axis)) return null;
+    migrateState(state);
+    const a = findActor(state, fromName);
+    const b = findActor(state, toName);
+    if (!a || !b || a.char === b.char) return null;
+    const edge = upsertEdge(state, a.char.id, b.char.id, {});
+    if (!edge) return null;
+    const lo = axis === 'friend' ? -100 : 0;
+    edge[axis] = clamp(value, lo, 100, Number(edge[axis]) || 0);
+    edge.manualAxes = Object.assign({}, edge.manualAxes || {}, { [axis]: true });
+    return edge;
+}
+
+// Личная заметка игрока о связи. Модель её не перезаписывает: её текст живёт в note,
+// а why остаётся описанием от разбора.
+export function setRelationNote(state, fromName, toName, text) {
+    if (!validState(state)) return null;
+    migrateState(state);
+    const a = findActor(state, fromName);
+    const b = findActor(state, toName);
+    if (!a || !b || a.char === b.char) return null;
+    const edge = upsertEdge(state, a.char.id, b.char.id, {});
+    if (!edge) return null;
+    const note = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+    if (note) edge.note = note; else delete edge.note;
+    return edge;
 }
 
 // Нормализовать шаг чувства: друг/романтика/доверие. friend — от -100, остальные от 0.
