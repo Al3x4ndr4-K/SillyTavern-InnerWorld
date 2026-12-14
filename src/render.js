@@ -1,5 +1,5 @@
 // Разметка дневника и всплывашек. Только строки — без обращений к таверне.
-import { buyBlock, dedupeSteps, settleMood, cleanKnown, purseOf, isHearsay, isDead, npcWeight, loveFor, loveToAttitude, moodletLeftLabel, WEIGHT_NAMES, WEIGHT_TURNS, eventTitle, eventText, signed, shownAliases, SHOWN_MOODLETS, FACE_NAMES, guessFace, moodFaces, plural, genderOf, gw, PTYPES, PTYPE_GROUPS, ptypeGroup, TEMPERS, ZODIAC, bornText, CHEM_NAMES, ATTRACT_CATALOG, CHEM_SCORE, CHEM_NOW_NAMES, chemLevelOf, CONTEXT_OPTIONS, CATCHUP_OPTIONS, catchUpTokens, BUDGET_CAP_OPTIONS, RESPONSE_LENGTH_OPTIONS, MODULES, MODULE_NAMES, LIFE_FIELDS, COUNT_WORDS, relStatus, friendLevel, romanceLevel, seedRel, ORIENTS, orientName, MEME_PIC, rumorPlain as rumorPlainIb, EXTRA_MODULES, cleanArt, safeFace, shouldSkipLife, isKinPlatonically } from './core.js';
+import { buyBlock, dedupeSteps, settleMood, cleanKnown, purseOf, isHearsay, isDead, npcWeight, loveFor, loveToAttitude, moodletLeftLabel, WEIGHT_NAMES, WEIGHT_TURNS, eventTitle, eventText, signed, shownAliases, SHOWN_MOODLETS, FACE_NAMES, guessFace, moodFaces, plural, genderOf, gw, PTYPES, PTYPE_GROUPS, ptypeGroup, TEMPERS, ZODIAC, bornText, CHEM_NAMES, ATTRACT_CATALOG, CHEM_SCORE, CHEM_NOW_NAMES, chemLevelOf, CONTEXT_OPTIONS, CATCHUP_OPTIONS, catchUpTokens, BUDGET_CAP_OPTIONS, RESPONSE_LENGTH_OPTIONS, MODULES, MODULE_NAMES, LIFE_FIELDS, COUNT_WORDS, relStatus, friendLevel, romanceLevel, seedRel, ORIENTS, orientName, MEME_PIC, rumorPlain as rumorPlainIb, EXTRA_MODULES, cleanArt, safeFace, shouldSkipLife, isKinPlatonically, normText } from './core.js';
 import { ageNow, annivText } from './clock.js';
 import { themeLabels, EVENT_ICONS, BLOCK_ICONS, toastKicker, errorKicker, icon, pictIcon, smileHtml, faceIcon, currencyIcon, bimboNicks, setIconTheme, iconStyle } from './themes.js';
 import { npcBadge } from './npc-icons.js';
@@ -35,7 +35,7 @@ const pnLong = t => { const w = Math.max(...String(t || '').split(/\s+/).map(x =
 
 // Данные для подбора значка НПС: роль из лорбука или от модели, черты, имя, пол.
 function badgeInfo(c, entry) {
-    return { who: (entry && entry.who) || c.who || '', traits: (entry && entry.traits) || [], name: c.name, g: genderOf(c.g && c.g !== 'n' ? c.g : (entry && entry.g), c.name, (entry && entry.who) || c.who || '') };
+    return { who: c.whoManual ? (c.who || '') : ((entry && entry.who) || c.who || ''), traits: (entry && entry.traits) || [], name: c.name, g: genderOf(c.g && c.g !== 'n' ? c.g : (entry && entry.g), c.name, (entry && entry.who) || c.who || '') };
 }
 
 // Невидимый фильтр «дрожащей линии» для рисованных тем.
@@ -50,6 +50,12 @@ const SCRIBBLE = '<svg class="kb-scribble" width="220" height="12" viewBox="0 0 
 
 function delBtn(kind, i) {
     return `<button type="button" class="kb-del" data-kb-del="${kind}:${i}" title="Убрать из дневника" aria-label="Убрать из дневника">${icon('x')}</button>`;
+}
+
+// Правка записи руками: имя, «кто это», настроение, желание, страх, черта, мечта.
+// Открывает маленькое окно темы с полями — не нужно ловить − / +.
+function editBtn(spec, title = 'Править') {
+    return `<button type="button" class="kb-edit" data-kb-edit="${esc(spec)}" title="${esc(title)}" aria-label="${esc(title)}">${icon('pen')}</button>`;
 }
 
 // Система спойлеров: стикер «Спойлер» поверх потенциально спойлерных мест; пользователь сам отдирает его кликом.
@@ -99,6 +105,18 @@ function nameFit(name) {
 
 // Сворачивание блоков: какие свёрнуты. У свёрнутого блока виден только заголовок.
 let FOLD = { collapsed: {} };
+
+// Состояние раздела «Связи»: что развёрнуто и что вбито в поиск. Живёт между перерисовками,
+// иначе каждая правка числа захлопывала бы карточку.
+let WEB_UI = { open: new Map(), q: '' };
+
+export function snapshotWebUi(root) {
+    const web = root && root.querySelector ? root.querySelector('.kb-web') : null;
+    if (!web) return;
+    const search = web.querySelector('[data-kb-relsearch]');
+    if (search) WEB_UI.q = String(search.value || '');
+    for (const d of web.querySelectorAll('details[data-kb-relkey]')) WEB_UI.open.set(d.dataset.kbRelkey, !!d.open);
+}
 
 function blockHead(kind, label, extra = '') {
     const folded = !!FOLD.collapsed[kind];
@@ -415,6 +433,7 @@ function renderMood(c, L, opts) {
           <span class="kb-feel-face" title="${esc(FACE_NAMES[face] || '')}">${faceIcon(face, '', !!(opts && opts.npc))}</span>
           <span class="kb-feel-name${[...String(m.emotion || '')].length > 15 ? ' kb-feel-xlong' : ([...String(m.emotion || '')].length > 11 ? ' kb-feel-long' : '')}">${ce(m.emotion)}</span>
           <span class="kb-feel-power">${ce(WEIGHT_NAMES[weight] || '')}</span>
+          ${editBtn('moodlet:' + i, 'Править эмоцию')}
           ${delBtn('moodlets', i)}
         </div>
         ${m.feel ? `<div class="kb-feel-inner">${ce(m.feel)}</div>` : ''}
@@ -431,7 +450,7 @@ function renderMood(c, L, opts) {
     const feels = shown;
     return `
     <section class="kb-block kb-b-mood">
-      ${blockHead('mood', esc(L.moodTitle))}
+      ${blockHead('mood', esc(L.moodTitle), editBtn('mood', 'Править настроение') + editBtn('moodlet:new', 'Добавить эмоцию'))}
       <div class="kb-mood-now"><span class="kb-mood-lead">${esc(L.moodLead)}</span> ${c.mood ? moodWord(c) : '<span class="kb-muted">— пока не понятно</span>'}</div>
       ${feels ? `<ul class="kb-feels kb-feels-flat">${feels}</ul>${more}` : '<div class="kb-muted">Ничего особенного</div>'}
     </section>`;
@@ -1199,12 +1218,12 @@ function renderWants(c, L) {
       <li class="kb-want${done ? ' done' : ''}${dropped ? ' dropped' : ''}${w.pinned && !done ? ' pinned' : ''}">
         <span class="kb-box">${done ? ICON_CHECK : ''}</span>${simsIco('w', w.text, 'kb-si-want')}
         <span class="kb-want-text">${ce(w.text)}${done && !w.unclaimed ? ' <b class="kb-tag">Сбылось</b>' : ''}${dropped ? ' <b class="kb-tag">Уже неважно</b>' : ''}${done && w.unclaimed ? `<br><button type="button" class="kb-claim" data-kb-want-claim="${i}" title="Желание сбылось! Забрать награду — монеты придут в кошелёк, желание уйдёт из списка">${icon('gift')}<span>Забрать награду</span><b>+${Number(w.unclaimed)}${icon('coin')}</b></button>` : ''}</span>
-        <span class="kb-row-tools">${pin}${done && w.unclaimed ? '' : delBtn('wants', i)}</span>
+        <span class="kb-row-tools">${pin}${editBtn('want:' + i, 'Править желание')}${done && w.unclaimed ? '' : delBtn('wants', i)}</span>
       </li>`;
     }).join('');
     return `
     <section class="kb-block kb-b-wants">
-      ${blockHead('wants', esc(L.wants), wishTools('wants'))}
+      ${blockHead('wants', esc(L.wants), wishTools('wants') + editBtn('want:new', 'Добавить желание'))}
       ${items ? `<ul class="kb-list">${items}</ul>` : '<div class="kb-muted">Ничего особенного</div>'}
       ${(() => {
         // несколько несобранных наград — одна кнопка на все сразу
@@ -1229,12 +1248,12 @@ function renderFears(c, L) {
       <li class="kb-fear kb-fs-${fs}${st !== 'active' ? ' ' + st : ''}">
         <span class="kb-fear-mark" aria-hidden="true">${icon('ghost')}</span>${simsIco('f', f.text, 'kb-si-fear')}
         <span class="kb-fear-text">${ce(f.text)}${st === 'realized' ? ' <b class="kb-tag">Сбылся</b>' : ''}${st === 'gone' ? ' <b class="kb-tag">Прошёл</b>' : ''}${st !== 'active' ? `<br><button type="button" class="kb-claim kb-fear-cross" data-kb-fear-cross="${i}" title="${st === 'realized' ? 'Страх сбылся — вычеркнуть его из списка' : 'Страх прошёл — вычеркнуть его из списка'}">${icon('check')}<span>Вычеркнуть</span></button>` : ''}</span>
-        <span class="kb-row-tools"><span class="kb-fear-power">${ce(f.level || FEAR_POWER[fs])}</span>${delBtn('fears', i)}</span>
+        <span class="kb-row-tools"><span class="kb-fear-power">${ce(f.level || FEAR_POWER[fs])}</span>${editBtn('fear:' + i, 'Править страх')}${delBtn('fears', i)}</span>
       </li>`;
     }).join('');
     return `
     <section class="kb-block kb-b-fears">
-      ${blockHead('fears', esc(L.fears), wishTools('fears'))}
+      ${blockHead('fears', esc(L.fears), wishTools('fears') + editBtn('fear:new', 'Добавить страх'))}
       ${items ? `<ul class="kb-list">${items}</ul>` : '<div class="kb-muted">Ничего не пугает</div>'}
     </section>`;
 }
@@ -1242,6 +1261,7 @@ function renderFears(c, L) {
 function dreamTools(c, busy) {
     const pinned = !!(c.dream && c.dream.pinned);
     return `<span class="kb-dream-tools">
+      ${editBtn('dream', 'Править мечту')}
       <button type="button" class="kb-mini${pinned ? ' on' : ''}" data-kb-dream="pin" title="${pinned ? 'Мечта закреплена — не изменится. Нажми, чтобы отпустить' : 'Закрепить мечту: она не будет меняться'}" aria-pressed="${pinned}">${icon(pinned ? 'pin' : 'unpin')}</button>
       ${busy
         ? `<button type="button" class="kb-mini kb-mini-stop" data-kb-stop="dream" title="Остановить: мечта останется прежней" aria-label="Остановить">${icon('stop')}</button>`
@@ -1286,8 +1306,8 @@ function traitChip(t, i) {
     const acquired = kind === 'new' || !!t.kept || (gone && t.was === 'new');
     const mark = kind === 'up' ? '<span class="kb-trait-mark">Усилилась</span>' : (kind === 'down' ? '<span class="kb-trait-mark">Слабеет</span>' : (gone ? '<span class="kb-trait-mark">Ушла</span>' : ''));
     const tools = gone
-        ? `<button type="button" class="kb-trait-tool" data-kb-trait="back:${i}" title="Вернуть черту: событие её не сломало" aria-label="Вернуть черту">${icon('rotate')}</button>`
-        : `${kind === 'new' ? `<button type="button" class="kb-trait-tool" data-kb-trait="keep:${i}" title="Сделать постоянной: перенести в основные черты" aria-label="Сделать постоянной">${icon('tobase')}</button>` : ''}${delBtn('traits', i)}`;
+        ? `${editBtn('trait:' + i, 'Править черту')}<button type="button" class="kb-trait-tool" data-kb-trait="back:${i}" title="Вернуть черту: событие её не сломало" aria-label="Вернуть черту">${icon('rotate')}</button>`
+        : `${editBtn('trait:' + i, 'Править черту')}${kind === 'new' ? `<button type="button" class="kb-trait-tool" data-kb-trait="keep:${i}" title="Сделать постоянной: перенести в основные черты" aria-label="Сделать постоянной">${icon('tobase')}</button>` : ''}${delBtn('traits', i)}`;
     const leftN = Math.max(0, Math.round(safeNum(t.left, 0)));
     const left = gone && leftN ? `<span class="kb-trait-left">${leftN > 1 ? 'исчезнет через ' + leftN + ' ' + plural(leftN, 'ответ', 'ответа', 'ответов') : 'исчезнет после следующего ответа'}</span>` : '';
     // «Подробнее»: откуда черта у персонажа, а у приобретённой — какое событие её породило.
@@ -1427,11 +1447,11 @@ function renderTraits(c, L) {
     const base = list.filter(x => !isNew(x.t));
     const gained = list.filter(x => isNew(x.t));
     if (!list.length) {
-        return `<section class="kb-block kb-b-traits">${blockHead('traits', esc(L.traits))}<span class="kb-muted">Пока не разобрались</span></section>`;
+        return `<section class="kb-block kb-b-traits">${blockHead('traits', esc(L.traits), editBtn('trait:new', 'Добавить черту'))}<span class="kb-muted">Пока не разобрались</span></section>`;
     }
     return `
     <section class="kb-block kb-b-traits">
-      ${blockHead('traits', esc(L.traits))}
+      ${blockHead('traits', esc(L.traits), editBtn('trait:new', 'Добавить черту'))}
       <div class="kb-trait-groups">
         <div class="kb-group">
           ${groupHead(L.traitsBase)}
@@ -1791,7 +1811,14 @@ export function renderCharacter(c, modules, theme, opts = {}) {
         blocks.sort((a, b) => order.indexOf(kindOf(a)) - order.indexOf(kindOf(b)));
         const collapsed = FOLD.collapsed;
         FOLD = { collapsed: {} };
-        return `${opts.key ? buffNotes(c, opts.key) : ''}<div class="kb-grid">${layoutBlocks(blocks, collapsed)}</div>`;
+        // У главного героя нет досье с именем и «кто это» — даём маленькую строку личности,
+        // чтобы и эти поля можно было поправить руками.
+        const idbar = (!opts.npc && !opts.persona && opts.key) ? `
+<div class="kb-idbar">
+  <div class="kb-idbar-line"><span class="kb-idbar-name${nameFit(c.name)}">${esc(c.name)}</span>${editBtn('name', 'Переименовать')}</div>
+  <div class="kb-idbar-who">${c.who ? ce(c.who) : '<span class="kb-muted">кто это — пока неизвестно</span>'}${editBtn('who', 'Править «кто это»')}</div>
+</div>` : '';
+        return `${opts.key ? buffNotes(c, opts.key) : ''}${idbar}<div class="kb-grid">${layoutBlocks(blocks, collapsed)}</div>`;
     } finally {
         SPOILERS = prevSpoilers;
     }
@@ -1855,6 +1882,12 @@ function renderWeb({ state, theme, roster, persona, mains = [] }) {
   </details>` : '';
     const rows = sceneEdges(state, { skipPersona: true }).map(x => x)
         .sort((a, b) => (Math.abs(b.edge.friend || 0) + Math.abs(b.edge.romance || 0)) - (Math.abs(a.edge.friend || 0) + Math.abs(a.edge.romance || 0)));
+    // Поиск и раскрытые карточки переживают перерисовку: правка шкалы или заметки не должна
+    // захлопывать строку, которую игрок только что открыл.
+    const q = normText(WEB_UI.q || '');
+    const searchOf = ({ edge, from, to }) => normText([from.name, to.name, relationKindOf(state, edge).label].filter(Boolean).join(' '));
+    const visible = row => !q || searchOf(row).includes(q);
+    const openAttr = (key, def) => (WEB_UI.open.has(key) ? WEB_UI.open.get(key) : def) ? ' open' : '';
     const axis = (fromId, toId, key, label, value, manual, lo) => {
         const payload = `${esc(fromId)}|${esc(toId)}|${key}`;
         const lock = manual
@@ -1868,49 +1901,74 @@ function renderWeb({ state, theme, roster, persona, mains = [] }) {
     const card = ({ edge, from, to }) => {
         const kk = relationKindOf(state, edge);
         const pair = `${esc(from.id)}|${esc(to.id)}`;
+        const num = v => Number(v) || 0;
+        const mini = (cls, ic, label, v) => {
+            const n = num(v);
+            return `<span class="kb-rel-mini-i kb-rel-mini-${cls}" title="${esc(label)}: ${signed(n)}">${icon(ic)}<b>${esc(signed(n))}</b></span>`;
+        };
+        const search = [from.name, to.name, kk.label].filter(Boolean).join(' ').toLowerCase();
         return `
-        <article class="kb-rel-card">
-          <div class="kb-rel-head"><span class="kb-rel-pair">${esc(from.name)} <span class="kb-rel-arrow" aria-hidden="true">→</span> ${esc(to.name)}</span>
-            <button type="button" class="kb-mini kb-rel-del" data-kb-reldel="${pair}" title="Удалить связь" aria-label="Удалить связь">${icon('x')}</button>
+        <details class="kb-rel-card" data-kb-relcard data-kb-relkey="${pair}" data-kb-reltext="${esc(search)}"${visible({ edge, from, to }) ? '' : ' hidden'}${openAttr(pair, false)}>
+          <summary class="kb-rel-head" title="Развернуть: шкалы, отношение и заметка">
+            <span class="kb-rel-pair">${esc(from.name)} <span class="kb-rel-arrow" aria-hidden="true">→</span> ${esc(to.name)}</span>
+            <span class="kb-rel-meta">
+              ${kk.label ? `<span class="kb-rel-kind-chip">${esc(kk.label)}</span>` : ''}
+              <span class="kb-rel-mini">${mini('friend', 'handshake', 'дружба', edge.friend)}${mini('romance', 'heart', 'романтика', edge.romance)}${mini('trust', 'shield', 'доверие', edge.trust)}</span>
+            </span>
+            <span class="kb-rel-chev" aria-hidden="true">${icon('chevron')}</span>
+          </summary>
+          <div class="kb-rel-body">
+            <div class="kb-rel-kind">
+              <span class="kb-rel-kind-label">Кто они друг другу</span>
+              <select class="kb-select kb-rel-kind-sel" data-kb-relkind="${pair}" aria-label="Кто они друг другу">${kindOptions(kk.key)}</select>
+            </div>
+            ${kk.key === 'custom' ? `<input type="text" class="kb-input kb-rel-kind-text" data-kb-relkindtext="${pair}" value="${esc(kk.text)}" placeholder="например, соседи по квартире" maxlength="60" aria-label="Своё название отношения">` : ''}
+            <div class="kb-rel-axes">
+              ${axis(from.id, to.id, 'friend', 'дружба', edge.friend || 0, !!(edge.manualAxes && edge.manualAxes.friend), -100)}
+              ${axis(from.id, to.id, 'romance', 'романтика', edge.romance || 0, !!(edge.manualAxes && edge.manualAxes.romance), 0)}
+              ${axis(from.id, to.id, 'trust', 'доверие', edge.trust || 0, !!(edge.manualAxes && edge.manualAxes.trust), 0)}
+            </div>
+            <input type="text" class="kb-input kb-rel-note" data-kb-relnote="${pair}" value="${esc(edge.note || '')}" placeholder="заметка: что между ними" maxlength="240" aria-label="Заметка о связи">
+            ${edge.why ? `<p class="kb-rel-why"><span class="kb-rel-why-cap">из разбора:</span> ${ce(edge.why)}</p>` : ''}
+            <div class="kb-rel-foot"><button type="button" class="kb-mini-btn kb-btn kb-rel-del" data-kb-reldel="${pair}">${icon('trash')}<span>Удалить связь</span></button></div>
           </div>
-          <div class="kb-rel-kind">
-            <span class="kb-rel-kind-label">Кто они друг другу</span>
-            <select class="kb-select kb-rel-kind-sel" data-kb-relkind="${pair}" aria-label="Кто они друг другу">${kindOptions(kk.key)}</select>
-          </div>
-          ${kk.key === 'custom' ? `<input type="text" class="kb-input kb-rel-kind-text" data-kb-relkindtext="${pair}" value="${esc(kk.text)}" placeholder="например, соседи по квартире" maxlength="60" aria-label="Своё название отношения">` : ''}
-          ${edge.why ? `<p class="kb-rel-why">${ce(edge.why)}</p>` : ''}
-          <div class="kb-rel-axes">
-            ${axis(from.id, to.id, 'friend', 'дружба', edge.friend || 0, !!(edge.manualAxes && edge.manualAxes.friend), -100)}
-            ${axis(from.id, to.id, 'romance', 'романтика', edge.romance || 0, !!(edge.manualAxes && edge.manualAxes.romance), 0)}
-            ${axis(from.id, to.id, 'trust', 'доверие', edge.trust || 0, !!(edge.manualAxes && edge.manualAxes.trust), 0)}
-          </div>
-          <input type="text" class="kb-input kb-rel-note" data-kb-relnote="${pair}" value="${esc(edge.note || '')}" placeholder="заметка: что между ними" maxlength="240" aria-label="Заметка о связи">
-        </article>`;
+        </details>`;
     };
     // Сначала связи внутри отмеченной сцены, потом всё остальное — дневник не теряет старые узы,
     // когда герои расходятся по разным местам.
     const presentSet = new Set(present);
     const inScene = present.length ? rows.filter(r => presentSet.has(r.from.id) && presentSet.has(r.to.id)) : rows;
     const outside = present.length ? rows.filter(r => !(presentSet.has(r.from.id) && presentSet.has(r.to.id))) : [];
-    const group = (title, list) => list.length
-        ? `<div class="kb-rel-group"><div class="kb-rel-group-cap">${esc(title)}</div><div class="kb-rel-list">${list.map(card).join('')}</div></div>`
-        : '';
+    const group = (title, list, key, open = false) => {
+        if (!list.length) return '';
+        const shown = list.filter(visible).length;
+        return `<details class="kb-rel-sec" data-kb-relkey="${esc(key)}"${shown ? '' : ' hidden'}${q ? ' open' : openAttr(key, open)}><summary class="kb-rel-sec-head"><span>${esc(title)}</span><b>${shown}</b>${icon('chevron')}</summary><div class="kb-rel-list">${list.map(card).join('')}</div></details>`;
+    };
     const lists = present.length
-        ? group('В сцене', inScene) + group('Вне сцены', outside)
-        : group('Все связи', rows);
+        ? group('В сцене', inScene, 'sec:scene', true) + group('Вне сцены', outside, 'sec:outside')
+        : group('Все связи', rows, 'sec:all', true);
+    const shownTotal = rows.filter(visible).length;
+    const tools = rows.length
+        ? `<div class="kb-rel-tools">
+    <label class="kb-rel-find"><span class="kb-rel-find-ico" aria-hidden="true">${icon('eye')}</span><input type="search" class="kb-input kb-rel-search" data-kb-relsearch value="${esc(WEB_UI.q || '')}" placeholder="Найти героя…" autocomplete="off" aria-label="Найти связь по имени героя"></label>
+    <span class="kb-rel-tools-btns"><button type="button" class="kb-mini-btn kb-btn" data-kb-relexpand="open">Развернуть все</button><button type="button" class="kb-mini-btn kb-btn" data-kb-relexpand="close">Свернуть</button></span>
+  </div>`
+        : '';
     return `
 <button type="button" class="kb-back" data-kb-view="${mains[0] ? `main:${esc(mains[0])}` : (persona && persona.key ? `me:${esc(persona.key)}` : 'npc')}">${icon('back')}<span>к дневнику</span></button>
 <section class="kb-web">
   <div class="kb-web-head">
     <div class="kb-label">${esc(L.web || 'Клубок связей')}</div>
-    <p class="kb-muted">Кто что чувствует к другим героям сцены. Это отдельный слой: отношение к тебе живёт на страницах персонажей, а связи между ними — здесь. Впиши числа руками и выбери, кто они друг другу: семья, друзья, любовники, коллеги или своё.</p>
+    <p class="kb-muted">Кто что чувствует к другим героям сцены. Это отдельный слой: отношение к тебе живёт на страницах персонажей, а связи между ними — здесь. Нажми на строку, чтобы развернуть шкалы и выбрать, кто они друг другу: семья, друзья, любовники, коллеги или своё.</p>
   </div>
   <div class="kb-web-scene">
     <span class="kb-web-scene-cap">В сцене:</span>
     ${chips || `<span class="kb-muted">ещё никого — сцена отметится после следующего разбора</span>`}
   </div>
   ${addBox}
+  ${tools}
   ${lists || `<div class="kb-web-empty"><span class="kb-muted">Связи появятся, когда двое персонажей вместе что-то переживут. Пока дневник ведёт только отношение героев к тебе.</span></div>`}
+  ${rows.length ? `<div class="kb-rel-noresult"${shownTotal ? ' hidden' : ''}><span class="kb-muted">Никого не нашли по этому имени.</span></div>` : ''}
 </section>`;
 }
 
@@ -1929,7 +1987,7 @@ export function renderNpcList({ state, npcKeys, roster, rosterBusy, avatarFor, s
         const c = state.characters[key];
         const entry = roster && roster.find ? roster.find(key) : null;
         if (entry) used.add(entry.name);
-        const who = (entry && entry.who) || c.who || '';
+        const who = c.whoManual ? (c.who || '') : ((entry && entry.who) || c.who || '');
         const dead = isDead(c, entry);
         if (isHearsay(c)) {
             const deadMark = dead ? '<span class="kb-dead-mark" aria-hidden="true"></span>' : '';
@@ -2302,7 +2360,7 @@ export function renderPanel({ state, settings, theme, view, busy, busyKind = '',
         const LL = themeLabels(theme, genderOf(c.g && c.g !== 'n' ? c.g : (entry && entry.g), c.name, (entry && entry.who) || c.who || ''));
         const hearsay0 = isHearsay(c);
         // знакомый понаслышке: «кто это» — только то, что знает персона, без лорбука
-        const who = hearsay0 ? (c.who || '') : ((entry && entry.who) || c.who || '');
+        const who = c.whoManual ? (c.who || '') : (hearsay0 ? (c.who || '') : ((entry && entry.who) || c.who || ''));
         const g = genderOf(c.g && c.g !== 'n' ? c.g : (entry && entry.g), c.name, who);
         const pName = (persona && persona.name) || 'твой герой';
         const pc0 = persona && state.characters[persona.key];
@@ -2329,11 +2387,11 @@ export function renderPanel({ state, settings, theme, view, busy, busyKind = '',
   ${dead && !hideDead ? '<span class="kb-dead-mark kb-dead-mark-lg" aria-hidden="true"></span>' : ''}
   <div class="kb-dossier-face">${npcBadge(badgeInfo(c, entry), 'kb-badge-lg')}</div>
   <div class="kb-dossier-main">
-    <div class="kb-npc-title${nameFit(c.name)}">${esc(c.name)}</div>
-    ${aliases.length ? `<div class="kb-npc-aka">Ещё зовут: ${esc(aliases.join(', '))}</div>` : ''}
+    <div class="kb-npc-title${nameFit(c.name)}">${esc(c.name)}${editBtn('name', 'Переименовать')}</div>
+    ${aliases.length ? `<div class="kb-npc-aka">Ещё зовут: ${esc(aliases.join(', '))}${editBtn('aliases', 'Править имена и прозвища')}</div>` : ''}
     <div class="kb-dossier-meta">${dead && !hideDead ? `<span class="kb-heard-chip kb-dead-chip">${icon('feather')}<span>нет в живых</span></span>` : ''}${hearsay ? `<span class="kb-heard-chip" title="${esc(pName)} и ${esc(c.name)} лично не встречались: ${esc(pName)} знает о ${gw(g, 'нём', 'ней', 'нём')} только по рассказам">${icon('feather')}<span>лично не знакомы — ${esc(pName)} знает понаслышке</span></span>` : ''}</div>
     <div class="kb-whois">
-      <span class="kb-whois-tag">${esc(LL.whois)}</span>
+      <span class="kb-whois-tag">${esc(LL.whois)}${editBtn('who', 'Править «кто это»')}</span>
       ${!hearsay && who ? spoilerWrap(npcSid, whoisInner, { cls: 'kb-sp-whois' }) : whoisInner}
     </div>
   </div>
@@ -2353,7 +2411,7 @@ export function renderPanel({ state, settings, theme, view, busy, busyKind = '',
         const entry = roster && roster.find ? roster.find(key) : null;
         current = key;
         const LL = themeLabels(theme, genderOf(c.g && c.g !== 'n' ? c.g : (entry && entry.g), c.name, (entry && entry.who) || c.who || ''));
-        const who = (entry && entry.who) || c.who || '';
+        const who = c.whoManual ? (c.who || '') : ((entry && entry.who) || c.who || '');
         const loreTraits = (entry && entry.traits) || [];
         const aliases = shownAliases(entry);
         const whoisInner = `
@@ -2366,11 +2424,11 @@ ${roster && roster.multi && !c.dead ? `<div class="kb-multi-bar kb-multi-npc">${
   <span class="kb-tape" aria-hidden="true"></span>
   <div class="kb-dossier-face">${npcBadge(badgeInfo(c, entry), 'kb-badge-lg')}</div>
   <div class="kb-dossier-main">
-    <div class="kb-npc-title${nameFit(c.name)}">${esc(c.name)}${titleFace(c)}</div>
-    ${aliases.length ? `<div class="kb-npc-aka">Ещё зовут: ${esc(aliases.join(', '))}</div>` : ''}
+    <div class="kb-npc-title${nameFit(c.name)}">${esc(c.name)}${editBtn('name', 'Переименовать')}${titleFace(c)}</div>
+    ${aliases.length ? `<div class="kb-npc-aka">Ещё зовут: ${esc(aliases.join(', '))}${editBtn('aliases', 'Править имена и прозвища')}</div>` : ''}
     <div class="kb-dossier-meta">${c.mood ? `<span class="kb-dossier-mood">${esc(LL.moodLead)} <span class="kb-hl kb-hl-main">${esc(c.mood)}</span></span>` : ''}${tabBorn(c, clock, key)}</div>
     <div class="kb-whois">
-      <span class="kb-whois-tag">${esc(LL.whois)}</span>
+      <span class="kb-whois-tag">${esc(LL.whois)}${editBtn('who', 'Править «кто это»')}${aliases.length ? '' : editBtn('aliases', 'Добавить имена и прозвища')}</span>
       ${who || loreTraits.length ? spoilerWrap(spoilerId('npc_who', c.name), whoisInner, { cls: 'kb-sp-whois' }) : whoisInner}
     </div>
     <div class="kb-dossier-acts"><button type="button" class="kb-heard-toggle" data-kb-dead="${esc(key)}:1" title="Отметить, что ${esc(c.name)} нет в живых: карточка станет серой, настроение и желания уберутся">нет в живых?</button>${persona ? `<button type="button" class="kb-heard-toggle" data-kb-met="${esc(key)}:0" title="Если ${esc(persona.name)} и ${esc(c.name)} лично не встречались — дневник оставит только то, что о ${esc(c.name)} слышно">не знакомы лично?</button>` : ''}</div>

@@ -650,6 +650,7 @@ const PATHS = {
     up: '<path d="M4 16.5l5.5-5.5 3.5 3.5L20 7.5"/><path d="M15 7.5h5v5"/>',
     down: '<path d="M4 7.5l5.5 5.5 3.5-3.5 7 7"/><path d="M15 16.5h5v-5"/>',
     chevron: '<path d="M6 9.5l6 6 6-6"/>',
+    pen: '<path d="M4.5 19.5l4.6-1.2L19.8 7.6a2 2 0 0 0-2.8-2.8L6.3 15.5z"/><path d="M14.8 6.7l2.8 2.8"/><path d="M4.5 19.5l1.2-4.2"/>',
     tick: '<path d="M5.5 12.5l4 4 9-9.5"/>',
     trash: '<path d="M5 7h14"/><path d="M9.5 7V4.8h5V7"/><path d="M6.8 7l.9 12.2h8.6L17.2 7"/><path d="M10.3 10.5v5.5M13.7 10.5v5.5"/>',
     arrowup: '<path d="M12 19V5.5"/><path d="M6.5 11L12 5.5 17.5 11"/>',

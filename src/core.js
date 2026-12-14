@@ -1979,6 +1979,12 @@ export function settleMood(c) {
         if (c.faceSaid === undefined && c.face) c.faceSaid = c.face;
         c.moodCalc = true;
     }
+    // Настроение, вписанное игроком руками, модель и угасающие эмоции не перебивают.
+    if (c.moodManual) {
+        c.mood = c.moodSaid || c.mood;
+        c.face = c.faceSaid || c.face || 'neutral';
+        return c;
+    }
     const dom = dominantMood(c.moodlets, c.moodKey || '');
     if (!dom) {
         // эмоций нет — как в «Симс»: «в порядке», если модель не сказала иного
@@ -1999,6 +2005,8 @@ export function settleMood(c) {
 // Если второе настроение набрало столько же очков и оно другого цвета — состояние смешанное, отдаём оба лица.
 export function moodFaces(c) {
     if (!c) return [];
+    // настроение вписано руками — лицо берём из него, а не из затухающих эмоций
+    if (c.moodManual) return c.face ? [c.face] : [];
     const dom = dominantMood(c.moodlets, c.moodKey || '');
     if (!dom) {
         if (!c.mood && !c.face) return [];
@@ -2122,9 +2130,9 @@ export function mergeDream(old, fresh, cycle) {
         const n = findByText(fresh.steps, s.text) || (fresh.steps || []).find(f => sameGoal(f.text, s.text));
         return { text: s.text, done: s.done || !!(n && n.done) };
     });
-    const out = { title: prev.title, steps, plus: prev.plus || '', pinned: !!prev.pinned };
+    const out = { title: prev.title, steps, plus: prev.plus || '', pinned: !!prev.pinned, manual: !!prev.manual };
     if (prev.history) out.history = prev.history.slice();
-    if (!prev.pinned && !cooling && fresh.why) {
+    if (!prev.pinned && !prev.manual && !cooling && fresh.why) {
         if (fresh.change === 'change' && normText(fresh.title) !== normText(prev.title)) {
             out.history = (out.history || []).concat([{ title: prev.title, plus: prev.plus || '' }]).slice(-4);
             out.title = fresh.title;
@@ -2283,12 +2291,12 @@ export function mergeCharacter(old, fresh, modules, mopts = {}) {
     }
 
     if (modules.mood && (!fillOnly || !old.mood)) {
-        if (fresh.mood) { out.mood = fresh.mood; out.moodSaid = fresh.mood; out.faceSaid = fresh.face || ''; }
-        else if (fresh.face) out.faceSaid = fresh.face;
+        if (fresh.mood && !out.moodManual) { out.mood = fresh.mood; out.moodSaid = fresh.mood; out.faceSaid = fresh.face || ''; }
+        else if (fresh.face && !out.moodManual) out.faceSaid = fresh.face;
         if (fresh.moodlets || fresh.ended) out.moodlets = mergeMoodlets(old && old.moodlets, fresh.moodlets, fresh.ended);
         // Слово модели без эмоции за ним — заводим эту эмоцию. Если в списке уже есть другие эмоции, новая — слабая (+1):
         // главное настроение считается по всем эмоциям, как в «Симс», и одно слово модели их не перевешивает.
-        if (fresh.mood && Array.isArray(out.moodlets)) {
+        if (fresh.mood && !out.moodManual && Array.isArray(out.moodlets)) {
             const face = (fresh.face && fresh.face !== 'neutral') ? fresh.face : guessFace(fresh.mood);
             const backed = face === 'neutral' || out.moodlets.some(m => (m.face || guessFace(m.emotion, m.tone)) === face);
             if (!backed) {

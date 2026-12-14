@@ -10,7 +10,7 @@ import {
     purseOf, claimWant,
     cancelReward,
     loveToAttitude, loveFor, npcWeight, isShortRecord, cleanWeather, cleanNightDream, cleanNightDreams, cleanRumor, bornFromText, ageFromText,
-    eventTitle, signed, WEIGHT_NAMES, moodFaces, settleMood, CHEM_NOW_NAMES, relStatus, seedRel, genderOf, gw,
+    eventTitle, signed, WEIGHT_NAMES, moodFaces, settleMood, guessFace, WEIGHT_TURNS, CHEM_NOW_NAMES, relStatus, seedRel, genderOf, gw,
     orientFromText, cleanPtype, cleanTemper, buildPersonaNotePrompt, parsePersonaNote,
     PTYPES, PTYPE_GROUPS, TEMPERS, ptypeGroup, applyPersonaChoice,
     achGate, memePublicGate, pickMemeAngle, pickMemeTone, pickMemeHook, cleanArt, buildArtPrompt, ACH_RATE_NAMES, buildWishesPrompt, parseWishes, buildAttractionPrompt, parseAttraction,
@@ -27,7 +27,7 @@ import {
 import { playSound, setVolume, setSilentMode } from './src/sound.js';
 import { THEMES, THEME_IDS, validTheme, themeFontUrls, themeParts, icon as iconHtml } from './src/themes.js';
 import { lifeEmpty, lifeText as lifeTextIb } from './src/core.js';
-import { simsTipAt, renderPanel, renderToast, renderGroupToast, renderInfobarHtml, ibShortName, renderErrorToast, renderFab, renderBooksField, setSignInfo, esc, orderOfBlocks, PTYPE_TEXT, PTYPE_TAIL, TEMPER_TEXT } from './src/render.js';
+import { simsTipAt, renderPanel, renderToast, renderGroupToast, renderInfobarHtml, ibShortName, renderErrorToast, renderFab, renderBooksField, setSignInfo, esc, orderOfBlocks, snapshotWebUi, PTYPE_TEXT, PTYPE_TAIL, TEMPER_TEXT } from './src/render.js';
 import { renderSettingsForm, applySettingChange, rangeLabel } from './src/settings-ui.js';
 import { chatRequest, fetchModels, missingFields, rejectedParamsFromError, rejectedParamCacheKey, rememberRejectedParam, stripRejectedParams } from './src/api.js';
 import { logInfo, logWarn, logError, clearLogs, formatLogText } from './src/logger.js';
@@ -476,20 +476,23 @@ function splitCast(state) {
     const r = roster();
     const mn = mainNames();
     const pk = personaKeyOf(state);
-    let mainsInState = state.order.filter(k => k !== pk && isMain(k, mn));
+    // ключ записи может остаться прежним после ручного переименования — смотрим и на имя на странице
+    const isMainKey = k => isMain(k, mn) || !!(state.characters[k] && isMain(state.characters[k].name, mn));
+    let mainsInState = state.order.filter(k => k !== pk && isMainKey(k));
     // В обычном (не мультибот) чате главный герой строго один — лишние не превращают шапку в мультибот
     if (!r.multi && !c.groupId && mainsInState.length > 1) {
         const ch = c.characters && c.characters[c.characterId];
         const chName = ch ? String(ch.name || '').trim() : '';
         const rMain = (r.main || [])[0] || '';
-        const best = (rMain && mainsInState.find(k => namesMatch(k, rMain)))
-            || (chName && mainsInState.find(k => cardMatchesChar(k, chName)))
+        const nameOf = k => (state.characters[k] && state.characters[k].name) || k;
+        const best = (rMain && mainsInState.find(k => namesMatch(k, rMain) || namesMatch(nameOf(k), rMain)))
+            || (chName && mainsInState.find(k => cardMatchesChar(k, chName) || cardMatchesChar(nameOf(k), chName)))
             || mainsInState[0];
         mainsInState = [best];
     }
     // пустая вкладка нужна, если главного в дневнике ещё нет (в мультиботе — для каждого недостающего главного)
     const placeholders = (r.multi || c.groupId)
-        ? mn.filter(m => !mainsInState.some(k => isMain(k, [m])))
+        ? mn.filter(m => !mainsInState.some(k => isMain(k, [m]) || (state.characters[k] && isMain(state.characters[k].name, [m]))))
         : (mainsInState.length ? [] : mn.slice(0, 1));
     const mains = [...mainsInState, ...placeholders];
     // Страховка: если главных выбрали вручную, но раскладка их не увидела (например, карточка-рассказчик),
@@ -3914,6 +3917,8 @@ function renderPanelNow() {
     const keepScroll = readScroll(el);
     // анимированные стикеры ВК при загрузке: переносим живые узлы в новую разметку, иначе анимация начиналась бы заново при каждой перерисовке
     const keepStickers = [...el.querySelectorAll('.kb-vk-st')];
+    // раздел «Связи»: запомнить раскрытые карточки и строку поиска до перерисовки
+    snapshotWebUi(el);
     const hs = showNpc ? historySeen() : { seen: [], pending: [] };
     const seenOnly = hs.seen.filter(e => !isIgnored(e.name))
         .filter(e => !npcKeys.some(k => namesMatch(k, e.name) || rosterFind(roster(), k) === e))
@@ -4890,7 +4895,9 @@ function kbDialog({ title = '', text = '', html = '', input = null, withExtra = 
         };
         const onKey = ev => {
             if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); done(null); }
-            if (ev.key === 'Enter' && field && wrap.contains(ev.composedPath()[0])) { ev.preventDefault(); pick(buttons.findIndex(b => b.kind === 'main')); }
+            const at = ev.composedPath()[0];
+            // Enter отправляет окно, но не мешает переносить строки в многострочных полях
+            if (ev.key === 'Enter' && field && wrap.contains(at) && at && at.tagName !== 'TEXTAREA') { ev.preventDefault(); pick(buttons.findIndex(b => b.kind === 'main')); }
         };
         document.addEventListener('keydown', onKey, true);
         wrap.addEventListener('click', ev => {
@@ -5091,6 +5098,12 @@ async function onPanelClick(e) {
     }
     if (t.dataset.kbStop !== undefined) return stopAnalysis(t.dataset.kbStop === 'dream' ? 'Остановлено: мечта осталась прежней' : t.dataset.kbStop === 'wishes' ? 'Остановлено: желания и страхи остались прежними' : '');
     if (t.dataset.kbAttr) return onAttrAction(t.dataset.kbAttr, t);
+    if (t.dataset.kbEdit) return onEditField(t.dataset.kbEdit);
+    if (t.dataset.kbRelexpand !== undefined) {
+        const web = t.closest('.kb-web');
+        if (web) for (const d of web.querySelectorAll('details.kb-rel-card, details.kb-rel-sec')) d.open = t.dataset.kbRelexpand === 'open';
+        return;
+    }
     if (t.dataset.kbRelstep) return onRelationStep(t.dataset.kbRelstep);
     if (t.dataset.kbReldel) return onRelationDelete(t.dataset.kbReldel);
     if (t.dataset.kbRelunlock) return onRelationUnlock(t.dataset.kbRelunlock);
@@ -6120,6 +6133,262 @@ async function regenShop(forKey = null, { quiet = false } = {}) {
     }
 }
 
+// ---------- Ручная правка записей персонажа ----------
+// Одно поле окна правки: обычный ввод, длинный текст или выбор из списка.
+function modalField(name, label, value, opts = {}) {
+    const v = value == null ? '' : String(value);
+    const cap = `<span class="kb-muted">${esc(label)}</span>`;
+    if (opts.type === 'select') {
+        const optsHtml = (opts.options || []).map(o => `<option value="${esc(o.value)}"${String(o.value) === v ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+        return `<label class="kb-modal-field">${cap}<select class="kb-modal-input kb-modal-select" data-kb-dlg="${esc(name)}">${optsHtml}</select></label>`;
+    }
+    if (opts.type === 'area') {
+        return `<label class="kb-modal-field">${cap}<textarea class="kb-modal-input kb-modal-area" data-kb-dlg="${esc(name)}" rows="${opts.rows || 4}" placeholder="${esc(opts.placeholder || '')}">${esc(v)}</textarea></label>`;
+    }
+    return `<label class="kb-modal-field">${cap}<input type="text" class="kb-modal-input" data-kb-dlg="${esc(name)}" value="${esc(v)}" placeholder="${esc(opts.placeholder || '')}" autocomplete="off"></label>`;
+}
+
+async function askEdit(title, text, fields) {
+    const got = await kbDialog({
+        title, text, html: fields.join(''), withExtra: true,
+        buttons: [{ text: 'Сохранить', value: 'ok', kind: 'main' }, { text: 'Отмена', value: null }],
+        onReady: wrap => setTimeout(() => { const f = wrap.querySelector('[data-kb-dlg]'); if (f) f.focus(); }, 40),
+    });
+    return got && got.value === 'ok' ? (got.extra || {}) : null;
+}
+
+// Имя героя меняется только на странице: ключ записи, связи и история остаются прежними.
+function syncRosterName(oldName, newName) {
+    if (!hasChat()) return;
+    const r = rawRoster();
+    const fix = n => (typeof n === 'string' && sameName(n, oldName) ? newName : n);
+    const fixEntry = e => {
+        if (!e) return e;
+        if (typeof e === 'string') return fix(e);
+        return e.name && sameName(e.name, oldName) ? Object.assign({}, e, { name: newName }) : e;
+    };
+    r.main = (r.main || []).map(fixEntry);
+    r.npc = (r.npc || []).map(fixEntry);
+    if (Array.isArray(r.pickedMain)) r.pickedMain = r.pickedMain.map(fixEntry);
+    saveChatRoster(r);
+}
+
+function syncRosterWho(name, who) {
+    if (!hasChat()) return;
+    const r = rawRoster();
+    const entry = [...(r.npc || []), ...(r.main || [])]
+        .find(e => e && e.name && (sameName(e.name, name) || namesMatch(e.name, name)));
+    if (!entry || typeof entry !== 'object') return;
+    if (who) entry.who = who; else delete entry.who;
+    saveChatRoster(r);
+}
+
+function async onEditField(spec) {
+    const [field, idxRaw] = String(spec || '').split(':');
+    const idx = Number(idxRaw);
+    const key = viewKey();
+    const st = currentState();
+    const ch = key && st.characters[key];
+    if (!ch || !field) return;
+
+    if (field === 'name') {
+        const ex = await askEdit(`Имя: ${ch.name}`, 'Новое имя появится в дневнике, шапке и списке НПС. Связи, история и записи останутся прежними.', [modalField('name', 'Имя', ch.name, { placeholder: 'Как зовут героя' })]);
+        if (!ex) return;
+        const newName = String(ex.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+        if (!newName) return notice('Имя не может быть пустым.', 'Клубок');
+        if (sameName(newName, ch.name)) return;
+        const clash = st.order.some(k => k !== key && st.characters[k] && sameName(st.characters[k].name, newName));
+        if (clash) return notice(`В дневнике уже есть ${newName}. Дай другое имя.`, 'Клубок');
+        const oldName = ch.name;
+        ch.name = newName;
+        if (oldName && !sameName(oldName, newName)) ch.aliases = [...new Set([...(ch.aliases || []), oldName])].slice(-8);
+        syncRosterName(oldName, newName);
+        await saveEditedState(st);
+        updateInjection();
+        notice(`${oldName} → ${newName}`, 'Клубок');
+        return renderAll();
+    }
+
+    if (field === 'who') {
+        const ex = await askEdit(`Кто это: ${ch.name}`, 'Коротко: роль, занятие, кем приходится героям. Это поле больше не перепишут карточка и лорбук. Оставь пустым, чтобы снова доверить модели.', [modalField('who', 'Кто это', ch.who || '', { type: 'area', rows: 4, placeholder: 'например, экономка Роберта, знает дом лучше хозяина' })]);
+        if (!ex) return;
+        const who = String(ex.who || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+        if (who) { ch.who = who; ch.whoManual = true; }
+        else { delete ch.who; delete ch.whoManual; }
+        syncRosterWho(ch.name, who);
+        await saveEditedState(st);
+        updateInjection();
+        notice(who ? `${ch.name}: «кто это» обновлено` : `${ch.name}: поле очищено — модель заполнит сама`, 'Клубок');
+        return renderAll();
+    }
+
+    if (field === 'aliases') {
+        const ex = await askEdit(`Имена и прозвища: ${ch.name}`, 'Через запятую: как героя ещё зовут в чате — имя, фамилия, прозвище, обращение.', [modalField('aliases', 'Ещё зовут', (ch.aliases || []).join(', '), { placeholder: 'Виктор, Витя, Громов' })]);
+        if (!ex) return;
+        ch.aliases = String(ex.aliases || '').split(/[,;]/).map(s => s.trim()).filter(Boolean).slice(0, 8);
+        ch.aliasesManual = true;
+        const r = rawRoster();
+        if (hasChat()) {
+            const entry = (r.npc || []).find(e => e && e.name && (sameName(e.name, ch.name) || namesMatch(e.name, ch.name)));
+            if (entry) { entry.aliases = ch.aliases.slice(); entry.aliasesChecked = true; saveChatRoster(r); }
+        }
+        await saveEditedState(st);
+        updateInjection();
+        return renderAll();
+    }
+
+    if (field === 'mood') {
+        const ex = await askEdit(`Настроение: ${ch.name}`, 'Одно-два слова, как продолжение фразы «Сейчас он…»: встревожена, не в духе, воодушевлён. Оставь пустым, чтобы модель снова считала настроение по эмоциям.', [modalField('mood', 'Настроение', ch.mood || '', { placeholder: 'например, встревожена' })]);
+        if (!ex) return;
+        const mood = String(ex.mood || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+        if (mood) {
+            ch.mood = mood;
+            ch.moodSaid = mood;
+            ch.moodManual = true;
+            const face = guessFace(mood);
+            ch.face = face;
+            ch.faceSaid = face;
+        } else {
+            delete ch.mood;
+            delete ch.moodSaid;
+            delete ch.moodManual;
+            settleMood(ch);
+        }
+        await saveEditedState(st);
+        updateInjection();
+        return renderAll();
+    }
+
+    if (field === 'moodlet') {
+        const old = idx >= 0 && ch.moodlets ? ch.moodlets[idx] : null;
+        if (idx >= 0 && !old) return;
+        const m = old || { emotion: '', feel: '', why: '', weight: 'medium', tone: 'mid' };
+        const ex = await askEdit(old ? `Эмоция: ${ch.name}` : `Новая эмоция: ${ch.name}`, 'Чувство, как оно ощущается и что его вызвало. Это правит карточку «Знак дня».', [
+            modalField('emotion', 'Чувство', m.emotion, { placeholder: 'тревога, нежность, обида' }),
+            modalField('feel', 'Как ощущается', m.feel, { placeholder: 'внутри теплеет, сжимается в груди' }),
+            modalField('why', 'Из-за чего', m.why, { placeholder: 'что именно это вызвало' }),
+            modalField('weight', 'Сила', m.weight || 'medium', { type: 'select', options: [{ value: 'light', label: 'слабая' }, { value: 'medium', label: 'заметная' }, { value: 'deep', label: 'сильная' }] }),
+            modalField('tone', 'Окраска', m.tone || 'mid', { type: 'select', options: [{ value: 'good', label: 'приятная' }, { value: 'mid', label: 'нейтральная' }, { value: 'bad', label: 'тяжёлая' }] }),
+        ]);
+        if (!ex) return;
+        const emotion = String(ex.emotion || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        if (!emotion) return notice('Назови чувство — без него эмоция не нужна.', 'Клубок');
+        const weight = ['light', 'medium', 'deep'].includes(ex.weight) ? ex.weight : 'medium';
+        const tone = ['good', 'mid', 'bad'].includes(ex.tone) ? ex.tone : 'mid';
+        const face = guessFace(emotion, tone);
+        const item = Object.assign({}, old || {}, {
+            emotion, feel: String(ex.feel || '').trim().slice(0, 140), why: String(ex.why || '').trim().slice(0, 160),
+            weight, tone, face, manual: true,
+            left: old && old.left != null ? old.left : WEIGHT_TURNS[weight][1],
+        });
+        if (!item.feel && !item.why) item.why = 'записано вручную';
+        ch.moodlets = Array.isArray(ch.moodlets) ? ch.moodlets.slice() : [];
+        if (idx >= 0) ch.moodlets[idx] = item; else ch.moodlets.push(item);
+        markEdited(ch, 'moodlets');
+        if (!ch.moodManual) settleMood(ch);
+        await saveEditedState(st);
+        updateInjection();
+        return renderAll();
+    }
+
+    if (field === 'want') {
+        const old = idx >= 0 && ch.wants ? ch.wants[idx] : null;
+        if (idx >= 0 && !old) return;
+        const w = old || { text: '', status: 'active' };
+        const ex = await askEdit(old ? `Желание: ${ch.name}` : `Новое желание: ${ch.name}`, 'Карточка «Карты желаний»: чего хочет сам герой. Исполненное и отпущенное отмечается здесь же.', [
+            modalField('text', 'Желание', w.text, { type: 'area', rows: 2, placeholder: 'чего хочет герой' }),
+            modalField('status', 'Состояние', w.status || 'active', { type: 'select', options: [{ value: 'active', label: 'хочет' }, { value: 'done', label: 'исполнилось' }, { value: 'dropped', label: 'уже неважно' }] }),
+        ]);
+        if (!ex) return;
+        const text = String(ex.text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+        if (!text) return notice('Желание не может быть пустым.', 'Клубок');
+        const status = ['active', 'done', 'dropped'].includes(ex.status) ? ex.status : 'active';
+        const item = Object.assign({}, old || {}, { text, status });
+        if (status !== 'active' && old && old.status === 'active') item.closedAt = ch.cycle;
+        ch.wants = Array.isArray(ch.wants) ? ch.wants.slice() : [];
+        if (idx >= 0) ch.wants[idx] = item; else ch.wants.push(item);
+        markEdited(ch, 'wants');
+        await saveEditedState(st);
+        updateInjection();
+        return renderAll();
+    }
+
+    if (field === 'fear') {
+        const old = idx >= 0 && ch.fears ? ch.fears[idx] : null;
+        if (idx >= 0 && !old) return;
+        const f = old || { text: '', level: '', strength: 2, status: 'active' };
+        const ex = await askEdit(old ? `Страх: ${ch.name}` : `Новый страх: ${ch.name}`, 'Карточка «Тени расклада»: чего боится герой и насколько сильно.', [
+            modalField('text', 'Страх', f.text, { type: 'area', rows: 2, placeholder: 'чего боится герой' }),
+            modalField('level', 'Слово', f.level || '', { placeholder: 'тревожит, пугает, в ужасе' }),
+            modalField('strength', 'Сила', String(f.strength || 2), { type: 'select', options: [{ value: '1', label: 'слабый' }, { value: '2', label: 'сильный' }, { value: '3', label: 'очень сильный' }] }),
+            modalField('status', 'Состояние', f.status || 'active', { type: 'select', options: [{ value: 'active', label: 'боится' }, { value: 'realized', label: 'сбылся' }, { value: 'gone', label: 'прошёл' }] }),
+        ]);
+        if (!ex) return;
+        const text = String(ex.text || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+        if (!text) return notice('Страх не может быть пустым.', 'Клубок');
+        const strength = [1, 2, 3].includes(Number(ex.strength)) ? Number(ex.strength) : 2;
+        const status = ['active', 'realized', 'gone'].includes(ex.status) ? ex.status : 'active';
+        const item = Object.assign({}, old || {}, { text, level: String(ex.level || '').trim().slice(0, 30), strength, status });
+        if (status !== 'active' && old && old.status === 'active') item.closedAt = ch.cycle;
+        ch.fears = Array.isArray(ch.fears) ? ch.fears.slice() : [];
+        if (idx >= 0) ch.fears[idx] = item; else ch.fears.push(item);
+        markEdited(ch, 'fears');
+        await saveEditedState(st);
+        updateInjection();
+        return renderAll();
+    }
+
+    if (field === 'trait') {
+        const old = idx >= 0 && ch.traits ? ch.traits[idx] : null;
+        if (idx >= 0 && !old) return;
+        const t = old || { name: '', about: '', kind: 'base' };
+        const ex = await askEdit(old ? `Черта: ${ch.name}` : `Новая черта: ${ch.name}`, 'Как в карточке «Черты характера»: название и пояснение, откуда она.', [
+            modalField('name', 'Черта', t.name, { placeholder: 'например, недоверчивая' }),
+            modalField('about', 'Подробнее', t.about || '', { type: 'area', rows: 3, placeholder: 'что это значит для героя' }),
+            modalField('kind', 'Вид', t.kind || 'base', { type: 'select', options: [{ value: 'base', label: 'основная' }, { value: 'new', label: 'приобретённая' }, { value: 'up', label: 'усилилась' }, { value: 'down', label: 'слабеет' }, { value: 'gone', label: 'ушла' }] }),
+        ]);
+        if (!ex) return;
+        const name = String(ex.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+        if (!name) return notice('У черты должно быть название.', 'Клубок');
+        const kind = ['base', 'new', 'up', 'down', 'gone'].includes(ex.kind) ? ex.kind : 'base';
+        const item = Object.assign({}, old || {}, { name, about: String(ex.about || '').trim().slice(0, 320), kind });
+        if (kind === 'gone' && !item.left) item.left = 2;
+        ch.traits = Array.isArray(ch.traits) ? ch.traits.slice() : [];
+        if (idx >= 0) ch.traits[idx] = item; else ch.traits.push(item);
+        markEdited(ch, 'traits');
+        await saveEditedState(st);
+        updateInjection();
+        return renderAll();
+    }
+
+    if (field === 'dream') {
+        const d = ch.dream || { title: '', plus: '', steps: [] };
+        const stepsText = (d.steps || []).map(s => `${s.done ? '[x] ' : ''}${s.text}`).join('\n');
+        const ex = await askEdit(`Мечта: ${ch.name}`, 'Название мечты, уточнение и этапы — по одному в строке. Выполненный этап помечай «[x]» в начале строки. Правка закрепляет мечту.', [
+            modalField('title', 'Мечта', d.title || '', { placeholder: 'например, открыть свою мастерскую' }),
+            modalField('plus', 'Уточнение', d.plus || '', { placeholder: 'необязательно: что именно' }),
+            modalField('steps', 'Этапы', stepsText, { type: 'area', rows: 5, placeholder: 'первый шаг\n[x] уже сделанный шаг\nследующий шаг' }),
+        ]);
+        if (!ex) return;
+        const title = String(ex.title || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        if (!title) return notice('У мечты должно быть название.', 'Клубок');
+        const oldSteps = d.steps || [];
+        const steps = String(ex.steps || '').split('\n').map(line => {
+            let raw = line.trim();
+            if (!raw) return null;
+            const done = /^\[x\]\s*/i.test(raw) || /^✔\s*/.test(raw);
+            raw = raw.replace(/^\[[ x]\]\s*/i, '').replace(/^✔\s*/, '').trim();
+            if (!raw) return null;
+            const prev = oldSteps.find(s => normText(s.text) === normText(raw));
+            return { text: raw.slice(0, 120), done: done || !!(prev && prev.done) };
+        }).filter(Boolean).slice(0, 7);
+        ch.dream = Object.assign({}, d, { title, plus: String(ex.plus || '').trim().slice(0, 120), steps, manual: true });
+        await saveEditedState(st);
+        updateInjection();
+        return renderAll();
+    }
+}
+
 // «Что привлекает»: убрать тег, переключить список, добавить из каталога или своё.
 async function onAttrAction(spec, btn) {
     const [act, list, ...rest] = spec.split(':');
@@ -6394,6 +6663,28 @@ function setLanguage(lang) {
 // Ползунок громкости: двигаешь — громкость меняется сразу, отпустил — слышно, как звучит.
 function onPanelInput(e) {
     const el = e.target;
+    // Поиск по связям — без перерисовки: прячем карточки на месте, чтобы поле не теряло фокус.
+    if (el && el.matches && el.matches('[data-kb-relsearch]')) {
+        const web = el.closest('.kb-web');
+        if (!web) return;
+        const q = normText(el.value || '');
+        let shown = 0;
+        for (const card of web.querySelectorAll('[data-kb-relcard]')) {
+            const hit = !q || normText(card.dataset.kbReltext || '').includes(q);
+            card.hidden = !hit;
+            if (hit) shown++;
+        }
+        for (const sec of web.querySelectorAll('.kb-rel-sec')) {
+            const n = [...sec.querySelectorAll('[data-kb-relcard]')].filter(x => !x.hidden).length;
+            sec.hidden = n === 0;
+            const b = sec.querySelector('.kb-rel-sec-head b');
+            if (b) b.textContent = String(n);
+            if (q && n) sec.open = true;
+        }
+        const none = web.querySelector('.kb-rel-noresult');
+        if (none) none.hidden = shown > 0 || !q;
+        return;
+    }
     const clkIn = el && el.dataset && el.dataset.kbClockIn;
     if (clkIn && (clkIn === 'cname' || clkIn === 'cera' || /^cm-(?:name|days)-\d+$/.test(clkIn) || /^cwd-\d+$/.test(clkIn))) {
         const now = clockNow();

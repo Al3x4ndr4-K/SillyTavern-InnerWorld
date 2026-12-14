@@ -6,7 +6,7 @@ import {
     applyRelations, applyRelationStep, removeEdge, sceneEdges,
     RELATION_KINDS, relationKindOf, setRelationKind, setRelationValue, setRelationNote,
 } from '../src/graph.js';
-import { emptyState, buildInjection, compactState, buildSystemPrompt, parseRelations } from '../src/core.js';
+import { emptyState, buildInjection, compactState, buildSystemPrompt, parseRelations, settleMood, mergeDream } from '../src/core.js';
 import { renderPanel } from '../src/render.js';
 
 let passed = 0;
@@ -401,6 +401,41 @@ test('вкладка «Связи» делит узы на сцену и ост�
     assert.ok(html.includes('data-kb-relnote'), 'есть заметка о связи');
     assert.ok(html.includes('data-kb-reldel'));
     assert.ok(html.includes('data-kb-relunlock'), 'ручная шкала показывает замок');
+    assert.ok(html.includes('data-kb-relsearch'), 'связи можно искать по имени');
+    assert.ok(html.includes('data-kb-relexpand'), 'все карточки раскрываются одной кнопкой');
+    assert.ok(html.includes('class="kb-rel-sec"'), 'связи сгруппированы');
+    assert.ok(html.includes('kb-rel-mini'), 'шкалы видны в свёрнутой строке');
+});
+
+test('дневник даёт править вручную имя, «кто это» и все блоки персонажа', () => {
+    const st = emptyState();
+    st.characters['Марк'] = {
+        name: 'Марк', id: 'a_mark', who: 'друг Анны', mood: 'зол',
+        moodlets: [{ emotion: 'гнев', why: 'предали', weight: 'medium', tone: 'bad', left: 3 }],
+        wants: [{ text: 'вернуть доверие', status: 'active' }],
+        fears: [{ text: 'остаться один', status: 'active', strength: 2 }],
+        traits: [{ name: 'гордый', kind: 'base' }],
+        dream: { title: 'свой дом', steps: [{ text: 'накопить', done: false }] },
+    };
+    st.order = ['Марк'];
+    const mods = { mood: true, impression: true, wants: true, fears: true, dream: true, traits: true, ptype: true, attraction: true, life: true, chronicle: true };
+    const html = renderPanel({ state: st, settings: { modules: mods }, theme: 'paper', view: 'npc:Марк', busy: false, mains: [], npcKeys: ['Марк'], roster: null });
+    for (const f of ['name', 'who', 'mood', 'moodlet:0', 'want:0', 'fear:0', 'trait:0', 'dream']) {
+        assert.ok(html.includes(`data-kb-edit="${f}"`), `правится поле ${f}`);
+    }
+    const main = renderPanel({ state: st, settings: { modules: mods }, theme: 'paper', view: 'main:Марк', busy: false, mains: ['Марк'], npcKeys: [], roster: null });
+    assert.ok(main.includes('data-kb-edit="name"'), 'у главного героя правится имя');
+    assert.ok(main.includes('data-kb-edit="who"'), 'у главного героя правится «кто это»');
+});
+
+test('ручные настроение и мечта не перебиваются разбором', () => {
+    const c = { name: 'Марк', mood: 'собран', moodSaid: 'собран', moodManual: true, face: 'focus', faceSaid: 'focus', moodlets: [{ emotion: 'гнев', why: 'предали', weight: 'deep', tone: 'bad', left: 5 }] };
+    settleMood(c);
+    assert.equal(c.mood, 'собран');
+    assert.equal(c.face, 'focus');
+    const dream = mergeDream({ dream: { title: 'свой дом', steps: [], manual: true }, dreamChangedAt: 9 }, { title: 'уехать', steps: [], why: 'новый разбор' }, 10);
+    assert.equal(dream.title, 'свой дом');
+    assert.equal(dream.manual, true);
 });
 
 test('в режиме мира нет плашки «Нет главного героя»', () => {
