@@ -2368,10 +2368,20 @@ async function upgradePromotedMains(names) {
 
 async function onMultiAction(d) {
     if (!hasChat()) return;
+    // Быстрый выбор «мир / режиссёр» на первой странице дневника: это режим истории,
+    // а не свойство ростера, поэтому хранится в метаданных чата.
+    if (d.kbStoryQuick !== undefined) {
+        if (d.kbStoryQuick !== 'gm') return;
+        setChatStory('mode', 'gm');
+        notice('Мир / режиссёр: карточка — это мир или ведущий, а не персонаж. Героев, которые появятся по ходу, отметишь в дневнике.');
+        return;
+    }
     const r = rawRoster(true);
     const cur = () => (Array.isArray(r.pickedMain) ? r.pickedMain.slice() : mainNames());
     const has = (list, n) => list.some(x => namesMatch(x, n));
     if (d.kbMulti !== undefined) {
+        // «Обычный бот» и «Мультибот» снимают явный режим мира: дальше сцена определяется сама.
+        if (chatStory().mode === 'gm') chatStory().mode = 'auto';
         r.multi = d.kbMulti === '1';
         r.modeSet = true;
         if (r.multi) { r.picked = false; if (!Array.isArray(r.pickedMain)) r.pickedMain = (r.main || []).slice(); }
@@ -3902,7 +3912,7 @@ function renderPanelNow() {
     const seenOnly = hs.seen.filter(e => !isIgnored(e.name))
         .filter(e => !npcKeys.some(k => namesMatch(k, e.name) || rosterFind(roster(), k) === e))
         .map(e => Object.assign({}, e, { checked: !hs.pending.includes(e) }));
-    el.innerHTML = renderPanel({ state, settings: s, theme: currentTheme, view, busy, busyKind, dreamBusy, shopBusy, status, avatarFor, mains, npcKeys, persona, roster: roster(), rosterBusy, seenOnly, settingsHtml: view === 'settings' ? settingsFormHtml('diary') : '', books: worldNames, picked: pickedBooks(), linked: linkedBooks, off: offBooks(), live, attrMode, attrOpen, attrMore, working: busy || rosterBusy || dreamBusy || shopBusy || !!wishBusy, wishBusy: wishBusy && wishBusy === viewKey() ? wishBusy : '', noteBusy, mobile: isPhone(), clock: safeClockView(), nextIn: nextAnalysisIn(), showcase: showcaseModel(), ignored: hasChat() ? ignoredNames() : [], giftTo, love: loveScoreInfo(), rumors: hasChat() && settings().rumors !== false ? (chatMeta().rumors || []) : null, memes: hasChat() && settings().memes !== false ? { list: chatMeta().memes || [], rerolling: [...memeRerolling], every: Math.max(1, Number(settings().memeEvery) || 6) } : null, nights: settings().dreams !== false, histOpen, carDir, spoilersOpen: hasChat() ? (chatMeta().spoilersOpen || {}) : {}, isGroup: !!ctx().groupId });
+    el.innerHTML = renderPanel({ state, settings: s, theme: currentTheme, view, busy, busyKind, dreamBusy, shopBusy, status, avatarFor, mains, npcKeys, persona, roster: roster(), rosterBusy, seenOnly, settingsHtml: view === 'settings' ? settingsFormHtml('diary') : '', books: worldNames, picked: pickedBooks(), linked: linkedBooks, off: offBooks(), live, attrMode, attrOpen, attrMore, working: busy || rosterBusy || dreamBusy || shopBusy || !!wishBusy, wishBusy: wishBusy && wishBusy === viewKey() ? wishBusy : '', noteBusy, mobile: isPhone(), clock: safeClockView(), nextIn: nextAnalysisIn(), showcase: showcaseModel(), ignored: hasChat() ? ignoredNames() : [], giftTo, love: loveScoreInfo(), rumors: hasChat() && settings().rumors !== false ? (chatMeta().rumors || []) : null, memes: hasChat() && settings().memes !== false ? { list: chatMeta().memes || [], rerolling: [...memeRerolling], every: Math.max(1, Number(settings().memeEvery) || 6) } : null, nights: settings().dreams !== false, histOpen, carDir, spoilersOpen: hasChat() ? (chatMeta().spoilersOpen || {}) : {}, isGroup: !!ctx().groupId, story: hasChat() ? { mode: chatStory().mode, resolved: storyMode() } : null });
     carDir = '';
     for (const n of el.querySelectorAll('.kb-vk-st')) {
         const i = keepStickers.findIndex(o => o.className === n.className);
@@ -5206,7 +5216,7 @@ async function onPanelClick(e) {
         renderAll();
         return;
     }
-    if (t.dataset.kbMulti !== undefined || t.dataset.kbMainpick !== undefined || t.dataset.kbMainsave !== undefined || t.dataset.kbPromote !== undefined || t.dataset.kbDemote !== undefined) {
+    if (t.dataset.kbMulti !== undefined || t.dataset.kbStoryQuick !== undefined || t.dataset.kbMainpick !== undefined || t.dataset.kbMainsave !== undefined || t.dataset.kbPromote !== undefined || t.dataset.kbDemote !== undefined) {
         return onMultiAction(t.dataset);
     }
     if (t.dataset.kbAnalyze) {

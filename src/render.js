@@ -2229,7 +2229,7 @@ export function renderClock(clock) {
 </details>`;
 }
 
-export function renderPanel({ state, settings, theme, view, busy, busyKind = '', dreamBusy = false, shopBusy = false, status, avatarFor, mains, npcKeys, persona = null, roster, rosterBusy, seenOnly = [], noChat = false, settingsHtml = '', books = [], picked = [], linked = [], working = false, off = [], live = null, attrMode = 'likes', attrOpen = false, attrMore = {}, mobile = false, clock = null, nextIn = 0, showcase = null, ignored = [], giftTo = 'owner', love = null, rumors = null, memes = null, nights = true, wishBusy = '', noteBusy = '', histOpen = {}, carDir = '', spoilersOpen = {}, isGroup = false }) {
+export function renderPanel({ state, settings, theme, view, busy, busyKind = '', dreamBusy = false, shopBusy = false, status, avatarFor, mains, npcKeys, persona = null, roster, rosterBusy, seenOnly = [], noChat = false, settingsHtml = '', books = [], picked = [], linked = [], working = false, off = [], live = null, attrMode = 'likes', attrOpen = false, attrMore = {}, mobile = false, clock = null, nextIn = 0, showcase = null, ignored = [], giftTo = 'owner', love = null, rumors = null, memes = null, nights = true, wishBusy = '', noteBusy = '', histOpen = {}, carDir = '', spoilersOpen = {}, isGroup = false, story = null }) {
     const prevSpoilers = SPOILERS;
     SPOILERS = { on: !!(settings && settings.spoilers), open: spoilersOpen || {} };
     try {
@@ -2280,7 +2280,7 @@ export function renderPanel({ state, settings, theme, view, busy, busyKind = '',
     } else if (view === 'showcase' && showcase) {
         body = renderShowcase({ state, theme, got: showcase.got || [], sel: showcase.sel || '', fold: showcase.fold || {}, art: showcase.art !== false, artBusy: showcase.artBusy || '', view: showcase.view || 'list' });
     } else if (diaryEmpty && /^(main:|npc|me:)/.test(view)) {
-        body = renderWaiting(mains[0] || '', settings, theme, roster);
+        body = renderWaiting(mains[0] || '', settings, theme, roster, story);
     } else if (view === 'npc' && showNpc) {
         const pc0 = persona && state.characters[persona.key];
         body = renderNpcList({ state, npcKeys, roster, rosterBusy, avatarFor, seenOnly, personaName: (persona && persona.name) || '', personaG: genderOf(pc0 && pc0.g, (persona && persona.name) || '', ''), clock, ignored });
@@ -2395,7 +2395,7 @@ ${renderCharacter(c, settings.modules, theme, Object.assign({ key, npc: true }, 
         if (settings.vkMusic !== false) topStatus = vkStatus(state.characters[current]);
         if (roster && roster.multi) body = `<div class="kb-multi-bar">${icon('users')}<span>Главный герой мультибота</span><button type="button" class="kb-mini-btn kb-btn" data-kb-demote="${esc(current)}" title="Перенести ${esc(state.characters[current].name)} в НПС: вкладка уйдёт, дневник сохранится">в НПС</button></div>${body}`;
     } else if (view.startsWith('main:')) {
-        body = renderWaiting(view.slice(5), settings, theme, roster);
+        body = renderWaiting(view.slice(5), settings, theme, roster, story);
     } else {
         body = `<div class="kb-empty">${esc(L.empty)}</div>`;
     }
@@ -2712,7 +2712,7 @@ function quickOpt(key, value, label, on) {
 }
 
 // Пустой дневник: что нажать и быстрые настройки запаса прямо здесь, до первого разбора.
-function renderWaiting(name, s, theme, roster) {
+function renderWaiting(name, s, theme, roster, story = null) {
     const entry = roster && roster.find ? roster.find(name) : null;
     const g = genderOf(entry && entry.g, name, entry && entry.who);
     const him = gw(g, 'у него', 'у неё', 'у персонажа');
@@ -2720,12 +2720,19 @@ function renderWaiting(name, s, theme, roster) {
     const caps = BUDGET_CAP_OPTIONS;
     const fixed = RESPONSE_LENGTH_OPTIONS;
     const budgetRow = auto ? tokenPick('budgetCap', s.budgetCap, caps) : tokenPick('responseLength', s.responseLength, fixed);
+    const gm = !!(story && story.resolved === 'gm');
+    const multi = !!(roster && roster.multi);
+    const cardHint = gm
+        ? 'Мир / режиссёр: карточка описывает мир, ведёт игру или просто задаёт тон, а герои появляются по ходу. Карточка не считается персонажем, твои сообщения — режиссёрские указания. НПС, которые важны, потом отметишь в дневнике.'
+        : multi
+            ? 'Мультибот: в карточке несколько главных героев (команда, экипаж, семья). После «Лорбука» выберешь, кто из них главный, а кто НПС, — и сможешь переносить их туда и обратно.'
+            : 'Обычный бот: главный — персонаж карточки, остальные люди мира — НПС. Если в карточке целая команда героев, выбери «Мультибот». Если это мир или игра с НПС — выбери «Мир / режиссёр».';
     return `
 <div class="kb-waiting">
   <div class="kb-waiting-text">
-    <p>Дневник ещё не заполнен. Отправь сообщение, и я запишу, что ${him} на душе. Или нажми кнопку разбора справа сверху:</p>
+    <p>${gm ? 'Дневник ещё не заполнен. Отправь сообщение — я запишу героев, которые появятся в сцене, и их отношение друг к другу. Или нажми кнопку разбора справа сверху:' : `Дневник ещё не заполнен. Отправь сообщение, и я запишу, что ${him} на душе. Или нажми кнопку разбора справа сверху:`}</p>
     <ul class="kb-waiting-list">
-      <li><b>«Чат»</b> — прочитаю историю и восстановлю настроение, желания, страхи и отношение к тебе;</li>
+      <li><b>«Чат»</b> — ${gm ? 'прочитаю историю и найду героев сцены: их характер, желания, страхи и связи;' : 'прочитаю историю и восстановлю настроение, желания, страхи и отношение к тебе;'}</li>
       <li><b>«Лорбук»</b> — разберу карточку и лорбуки: основу характера, мечту, тип личности и НПС;</li>
       <li><b>«Всё сразу»</b> — сведу и то, и другое в одну картину.</li>
     </ul>
@@ -2736,8 +2743,8 @@ function renderWaiting(name, s, theme, roster) {
       <span class="kb-quick-num">${icon('users')}</span>
       <div class="kb-quick-body">
         <div class="kb-quick-title">Какая это карточка</div>
-        <div class="kb-qrow"><button type="button" class="kb-qopt${roster && roster.multi ? '' : ' on'}" data-kb-multi="0" aria-pressed="${!(roster && roster.multi)}">Обычный бот</button><button type="button" class="kb-qopt${roster && roster.multi ? ' on' : ''}" data-kb-multi="1" aria-pressed="${!!(roster && roster.multi)}">Мультибот</button></div>
-        <div class="kb-quick-hint"><span>${roster && roster.multi ? 'Мультибот: в карточке несколько главных героев (команда, экипаж, семья). После «Лорбука» выберешь, кто из них главный, а кто НПС, — и сможешь переносить их туда и обратно.' : 'Обычный бот: главный — персонаж карточки, остальные люди мира — НПС. Если в карточке целая команда героев, выбери «Мультибот».'}</span></div>
+        <div class="kb-qrow"><button type="button" class="kb-qopt${!gm && !multi ? ' on' : ''}" data-kb-multi="0" aria-pressed="${!gm && !multi}">Обычный бот</button><button type="button" class="kb-qopt${!gm && multi ? ' on' : ''}" data-kb-multi="1" aria-pressed="${!gm && multi}">Мультибот</button><button type="button" class="kb-qopt${gm ? ' on' : ''}" data-kb-story-quick="gm" aria-pressed="${gm}">Мир / режиссёр</button></div>
+        <div class="kb-quick-hint"><span>${cardHint}</span></div>
       </div>
     </div>
     <div class="kb-quick-step kb-quick-spoilers">

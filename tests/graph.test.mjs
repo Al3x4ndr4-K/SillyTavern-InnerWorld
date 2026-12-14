@@ -367,4 +367,17 @@ test('вкладка «Связи» делит узы на сцену и ост�
     assert.ok(html.includes('data-kb-relunlock'), 'ручная шкала показывает замок');
 });
 
+test('первый разбор: можно выбрать мир / режиссёр', () => {
+    const base = { state: emptyState(), settings: { modules: {} }, theme: 'paper', view: 'npc', busy: false, mains: [], npcKeys: [], roster: null };
+    const plain = renderPanel(base);
+    assert.ok(plain.includes('data-kb-story-quick="gm"'), 'кнопка мира видна до первого разбора');
+    assert.ok(plain.includes('Мир / режиссёр'));
+    assert.ok(plain.includes('Обычный бот'));
+    assert.ok(plain.includes('Мультибот'));
+    const gm = renderPanel({ ...base, story: { mode: 'gm', resolved: 'gm' } });
+    assert.ok(gm.includes('data-kb-story-quick="gm" aria-pressed="true"'), 'режим мира выбран');
+    assert.ok(gm.includes('карточка описывает мир'), 'подсказка для мира');
+    assert.ok(gm.includes('героев, которые появятся в сцене'), 'текст ожидания для мира');
+});
+
 console.log(`graph: ${passed} проверок прошло`);
