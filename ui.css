@@ -26678,6 +26678,7 @@ details[open] > summary .kb-case-pm .kb-ico + .kb-ico { display: inline-block; }
 }
 
 /* ---------- Правка записей руками: карандаш у полей ---------- */
+/* Кнопка-кружок в тон блока — как соседние «свернуть» и «удалить», только с карандашом. */
 .kb-edit {
     display: inline-flex;
     align-items: center;
@@ -26686,55 +26687,69 @@ details[open] > summary .kb-case-pm .kb-ico + .kb-ico { display: inline-block; }
     width: 22px;
     height: 22px;
     padding: 0;
-    margin: 0 1px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--kb-muted) !important;
+    margin: 0 2px;
+    border: 1.5px solid color-mix(in srgb, currentColor 36%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+    color: inherit;
     cursor: pointer;
-    opacity: .5;
-    vertical-align: -4px;
-    transition: opacity .15s, background .15s, color .15s;
+    opacity: .8;
+    vertical-align: -6px;
+    transition: opacity .15s, background .15s, border-color .15s, box-shadow .15s;
 }
 
 .kb-edit:hover,
 .kb-edit:focus-visible {
     opacity: 1;
-    background: color-mix(in srgb, var(--kb-accent, var(--kb-ink)) 14%, transparent);
-    color: var(--kb-accent, var(--kb-ink)) !important;
+    border-color: currentColor;
+    background: color-mix(in srgb, currentColor 18%, transparent);
 }
 
 .kb-edit:focus-visible {
     outline: 2px solid var(--kb-accent, var(--kb-ink));
-    outline-offset: 1px;
+    outline-offset: 2px;
+}
+
+.kb-edit:active {
+    transform: translateY(1px);
 }
 
 .kb-edit .kb-ico {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.2;
 }
 
 .kb-feel:hover .kb-edit,
 .kb-want:hover .kb-edit,
 .kb-fear:hover .kb-edit,
 .kb-trait:hover .kb-edit {
-    opacity: .9;
+    opacity: 1;
 }
 
+/* в заголовке блока — вровень с круглой кнопкой сворачивания */
 .kb-block-head .kb-edit {
-    margin-left: 2px;
+    width: 26px;
+    height: 26px;
+    margin-left: 4px;
+    vertical-align: 0;
+}
+
+.kb-block-head .kb-edit .kb-ico {
+    width: 14px;
+    height: 14px;
 }
 
 .kb-whois-tag .kb-edit {
-    width: 18px;
-    height: 18px;
-    margin-left: 2px;
-    vertical-align: -3px;
+    width: 20px;
+    height: 20px;
+    margin-left: 4px;
+    vertical-align: -4px;
 }
 
 .kb-whois-tag .kb-edit .kb-ico {
-    width: 12px;
-    height: 12px;
+    width: 11px;
+    height: 11px;
 }
 
 .kb-npc-title .kb-edit {
@@ -26745,8 +26760,28 @@ details[open] > summary .kb-case-pm .kb-ico + .kb-ico { display: inline-block; }
 }
 
 .kb-npc-title .kb-edit .kb-ico {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
+}
+
+/* угловатые темы — угловатая кнопка, как у сворачивания */
+.kb-panel:is(.kb-theme-cyber, .kb-theme-pixel, .kb-theme-dossier, .kb-theme-grid) .kb-edit {
+    border-radius: 0;
+}
+
+.kb-panel.kb-theme-logbook .kb-edit {
+    border-radius: 6px;
+}
+
+.kb-panel.kb-theme-cyber .kb-edit {
+    border-color: currentColor;
+    box-shadow: 0 0 6px color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.kb-panel.kb-theme-pixel .kb-edit {
+    border: 2px solid currentColor;
+    background: rgba(255, 255, 255, .15);
+    opacity: 1;
 }
 
 /* Личность главного героя: имя и «кто это» правятся прямо на странице. */
