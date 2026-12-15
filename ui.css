@@ -17810,6 +17810,17 @@ ol {
 /* крестик «убрать дату» — справа в той же строке, рядом с названием, а не под датой */
 .kb-panel .kb-clock-pop .kb-clock-ev.kb-ev2:has(> .kb-ev-del) { grid-template-columns: 44px minmax(0, 1fr) 24px; }
 .kb-panel .kb-clock-pop .kb-clock-ev.kb-ev2 > .kb-ev-del { grid-column: 3; grid-row: 1 / span 2; align-self: center; justify-self: end; margin: 0; }
+.kb-panel .kb-clock-pop .kb-clock-ev.kb-ev2:has(> .kb-ev-acts) { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.kb-panel .kb-clock-pop .kb-clock-ev.kb-ev2 > .kb-ev-acts {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: center;
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+.kb-clock-ev .kb-ev-acts .kb-ev-del { margin-left: 0; }
 @media (max-width: 760px) {
     .kb-panel .kb-clock-cols > .kb-clock-evrest { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
 }
@@ -18264,6 +18275,11 @@ details[open] > summary .kb-case-pm .kb-ico + .kb-ico { display: inline-block; }
 .kb-clock-add-row .kb-clock-add-d { width: 70px; }
 .kb-clock-add-row select { flex: 1; min-width: 110px; }
 .kb-clock-add-hint { font-size: .85em; }
+.kb-clock-add-row .kb-clock-add-y { width: 74px; }
+.kb-clock-add-note { width: 100%; }
+.kb-clock-add-actions { margin-top: 2px; }
+.kb-clock-mydates { margin-top: 2px; }
+.kb-clock-mysub { margin-top: 8px; }
 .kb-rumor-town, .kb-rumor-about { font-style: italic; opacity: .8; }
 
 /* сбывшийся или прошедший страх: зачёркнут, с кнопкой «Вычеркнуть» — как сбывшееся желание */

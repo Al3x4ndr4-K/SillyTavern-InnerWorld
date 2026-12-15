@@ -4,7 +4,7 @@ import { buildRosterPrompt, mergeRoster, buildSystemPrompt, buildUserPrompt, sam
 import { logInfo, logWarn, logError, getLogs, getLogStats, clearLogs, formatLogText, redactString, sanitizeData } from '../src/logger.js';
 import { renderSettingsForm, settingsSchema, applySettingChange } from '../src/settings-ui.js';
 import { memeBody, memePost, rumorBody, renderPanel, renderCharacter, renderNpcList, renderClock, renderTabs, renderInfobarHtml, buffNotes, renderShop } from '../src/render.js';
-import { normCalendar, fmtDate, fmtTime, parseCalendarAnswer, sceneTimeFix, parseClockCommand, monthGrid, partOfDay, MONTHS_RU, findSkip, atHour, applySkip, buildCustomCalendar, advance } from '../src/clock.js';
+import { normCalendar, fmtDate, fmtTime, parseCalendarAnswer, sceneTimeFix, parseClockCommand, monthGrid, partOfDay, MONTHS_RU, findSkip, atHour, applySkip, buildCustomCalendar, advance, upcoming } from '../src/clock.js';
 import { baseUrl, rejectedParamsFromError, rejectedParamFromError, rejectedParamCacheKey, rememberRejectedParam, clearRejectedParamCache, stripRejectedParams, geminiThinkingConfig, chatRequest } from '../src/api.js';
 import { THEME_IDS, themeFontUrls } from '../src/themes.js';
 
@@ -897,6 +897,32 @@ test('часы: свободный парсинг дат, установка с 
     // buildSystemPrompt с clockMissing просит scene_time даже без clockNow
     const sys = buildSystemPrompt(DEFAULT_SETTINGS, { botName: 'Витя', userName: 'Ева', mainNames: ['Витя'], clockMissing: true });
     assert.ok(sys.includes('scene_time — часы сцены ещё не заведены'));
+});
+
+test('свои даты в календаре: upcoming отдаёт индекс и признак user, renderClock даёт добавить и править без времени сцены', () => {
+    const cal = normCalendar({ type: 'greg', source: 'user' });
+    cal.holidays = [
+        { m: 5, d: 9, name: 'День Победы' },
+        { m: 6, d: 12, name: 'Выпускной', user: true, from: 2007, to: 2007, about: 'школа' },
+    ];
+    const t = { y: 2007, m: 6, d: 1, h: 12, mi: 0 };
+    const own = upcoming(cal, t, [], 60).find(e => e.name === 'Выпускной');
+    assert.ok(own && own.user === true && own.hi === 1, 'своя дата приходит с индексом');
+    // разовая дата с годом не повторяется в следующем году
+    assert.ok(!upcoming(cal, { ...t, y: 2008 }, [], 60).some(e => e.name === 'Выпускной'));
+
+    const html = renderClock({
+        unset: true, cal, t: null, draft: { y: 2007, m: 6, d: 1, h: 12, mi: 0 },
+        draftChanged: true, draftDate: '', draftPart: 'день', grid: null, busy: false, open: true,
+        monthNames: MONTHS_RU, today: [], upcoming: [], holidays: [], holMonth: 6, addOpen: true, holEdit: null,
+        userDates: [{ idx: 1, name: 'Выпускной', who: '', m: 6, d: 12, year: 2007, about: 'школа', dateText: '12 июня 2007' }],
+    });
+    assert.ok(html.includes('data-kb-clock="hol-add"'), 'форма добавления');
+    assert.ok(html.includes('data-kb-clock-in="hyear"'), 'поле года');
+    assert.ok(html.includes('data-kb-clock-in="hnote"'), 'поле заметки');
+    assert.ok(html.includes('data-kb-clock="ev-edit:1"'), 'правка своей даты');
+    assert.ok(html.includes('data-kb-clock="ev-del-i:1"'), 'удаление своей даты');
+    assert.ok(html.includes('каждый год') || html.includes('только 2007'), 'подпись повторяемости');
 });
 
 test('имена EN/RU, тёзки, единый язык в промпте и полный переразбор ростера (replace)', () => {

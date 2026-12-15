@@ -102,6 +102,7 @@ let clockSetOpen = false;
 let clockDraft = null;     // выбранные в листке дата и время — применяются только кнопкой «Поставить»
 let clockHolMonth = 0;     // месяц для нового праздника
 let clockAddOpen = false;  // открыта ли форма «своя дата»
+let clockHolEdit = null;   // индекс своей даты, которую сейчас правим
 // ключ даты в списке: чтобы убрать её из «Праздники и личные даты»
 const evKey = e => [e.kind || '', e.who || '', e.name || '', e.m || 0, e.d || 0, e.months ? 'm' : (e.years ? 'y' : '')].join('|');
 let clockCalOpen = false;
@@ -1519,7 +1520,45 @@ function clearChatClock(c) {
     clockCalDraft = null;
     clockCalOpen = false;
     clockAddOpen = false;
+    clockHolEdit = null;
     clockEvOpen = false;
+}
+
+// Свои даты, добавленные руками: их видно и до того, как выставлено время сцены.
+function userDatesOf(cal) {
+    return (cal && Array.isArray(cal.holidays) ? cal.holidays : [])
+        .map((h, idx) => ({ h, idx }))
+        .filter(({ h }) => h && h.user && h.m && h.d)
+        .map(({ h, idx }) => {
+            // год задан — дата разовая, без года — повторяется каждый год
+            const one = !h.rule && h.from && h.to && h.from === h.to;
+            return {
+                idx,
+                name: h.name,
+                who: h.who || '',
+                m: h.m,
+                d: h.d,
+                year: one ? h.from : null,
+                about: h.about || '',
+                dateText: `${h.d} ${monthName(cal, h.m, true)}${one ? ` ${h.from}` : ''}`,
+            };
+        });
+}
+
+// Поля формы для правки своей даты; null — форма добавляет новую.
+function holEditOf(cal) {
+    if (clockHolEdit === null) return null;
+    const h = cal && Array.isArray(cal.holidays) ? cal.holidays[clockHolEdit] : null;
+    if (!h || !h.user) return null;
+    const one = !h.rule && h.from && h.to && h.from === h.to;
+    return {
+        idx: clockHolEdit,
+        name: h.who ? `${h.who}: ${h.name}` : h.name,
+        d: h.d,
+        m: h.m,
+        year: one ? h.from : '',
+        about: h.about || '',
+    };
 }
 
 // Модель часов для дневника: что показать в полоске и в листке.
@@ -1531,10 +1570,11 @@ function clockView() {
     if (!now || !now.cal || !now.t) {
         const cal = (now && now.cal) || normCalendar({ type: 'greg', source: 'user' });
         const draft = normTime(cal, clockDraft || defaultDraftTime(cal));
+        const people = clockPeople(liveState());
         let grid = null;
         if (cal.type !== 'days') {
             const vm = clockMonth || { y: draft.y, m: draft.m };
-            grid = monthGrid(cal, vm.y, vm.m, []);
+            grid = monthGrid(cal, vm.y, vm.m, monthMarks(cal, vm.y, vm.m, people));
         }
         return {
             unset: true,
@@ -1550,10 +1590,13 @@ function clockView() {
             typeName: CALENDAR_TYPES[cal.type] || '',
             calName: cal.name || '',
             monthNames: cal.type === 'custom' ? cal.months.map(x => x.name) : MONTHS_RU,
+            holMonth: clockHolMonth || draft.m || 1,
+            addOpen: clockAddOpen,
+            holEdit: holEditOf(cal),
+            userDates: userDatesOf(cal),
             today: [],
             upcoming: [],
             holidays: [],
-            addOpen: false,
         };
     }
     const { cal, t } = now;
@@ -1598,6 +1641,8 @@ function clockView() {
         monthNames: cal.type === 'custom' ? cal.months.map(x => x.name) : MONTHS_RU,
         holMonth: clockHolMonth || draft.m || 1,
         addOpen: clockAddOpen,
+        holEdit: holEditOf(cal),
+        userDates: userDatesOf(cal),
         monthsText: cal.type === 'custom' ? cal.months.map(x => `${x.name} (${x.days})`).join(', ') : '',
         weekdaysText: cal.type === 'custom' && cal.weekdays ? cal.weekdays.join(', ') : '',
         // в списке — только праздники, которые уже (и ещё) отмечают в год сцены; годы появления не показываем
@@ -1787,25 +1832,73 @@ async function onClockAction(spec) {
         notice('Изменения календаря сброшены');
         return renderAll();
     }
-    if (!cal || !t) return;
+    // ручные даты работают и без выставленного времени сцены: календарь уже есть
+    const baseCal = cal || workCal;
+    if (cmd === 'add-open') {
+        clockAddOpen = !clockAddOpen;
+        if (!clockAddOpen) clockHolEdit = null;
+        return renderAll();
+    }
+    if (cmd === 'add-cancel') {
+        clockAddOpen = false;
+        clockHolEdit = null;
+        return renderAll();
+    }
+    if (cmd === 'ev-edit') {
+        const i = Number(arg);
+        if (baseCal.holidays && baseCal.holidays[i] && baseCal.holidays[i].user) {
+            clockHolEdit = i;
+            clockAddOpen = true;
+            const h = baseCal.holidays[i];
+            clockHolMonth = h.m;
+        }
+        return renderAll();
+    }
     if (cmd === 'hol-add') {
         const v = clockInputs();
-        let name = String(v('hname') || '').trim();
+        let name = String(v('hname') || '').replace(/\s+/g, ' ').trim();
         const d = Number(v('hd'));
         const m = Number(v('hm')) || clockHolMonth || draft.m || 1;
-        if (!name || !d) return notice('Напиши название и число.');
-        if (d > monthDays(cal, 2000, m)) return notice('В этом месяце нет такого числа.');
-        // «Виктор: годовщина» — личная дата персонажа
+        const yearRaw = String(v('hyear') || '').trim();
+        const year = /^\d{1,5}$/.test(yearRaw) ? Number(yearRaw) : null;
+        const about = String(v('hnote') || '').replace(/\s+/g, ' ').trim();
+        if (!name) return notice('Напиши название даты.');
+        if (!Number.isFinite(d) || d < 1) return notice('Укажи число месяца.');
+        if (d > monthDays(baseCal, year || 2000, m)) return notice('В этом месяце нет такого числа.');
         const h = { m, d, name, user: true };
+        // год заполнен — дата разовая; пусто — повторяется каждый год
+        if (year) Object.assign(h, { from: year, to: year });
+        if (about) h.about = about;
+        // «Виктор: годовщина» — личная дата персонажа
         const who = name.match(/^([^:]{2,40}):\s*(.+)$/);
         if (who) Object.assign(h, { kind: 'canon', who: who[1].trim(), name: who[2].trim() });
-        meta.calendar = Object.assign({}, cal, { holidays: [...(cal.holidays || []), h] });
+        const list = (baseCal.holidays || []).slice();
+        if (clockHolEdit !== null && list[clockHolEdit] && list[clockHolEdit].user) list[clockHolEdit] = h;
+        else list.push(h);
+        meta.calendar = Object.assign({}, baseCal, { holidays: list });
+        clockHolMonth = m;
         clockAddOpen = false;
+        clockHolEdit = null;
         ctx().saveMetadataDebounced?.();
         updateInjection();
         return renderAll();
     }
-    if (cmd === 'add-open') { clockAddOpen = !clockAddOpen; return renderAll(); }
+    if (cmd === 'ev-del-i') {
+        const i = Number(arg);
+        const list = (baseCal.holidays || []).slice();
+        const h = list[i];
+        if (!h || !h.user) return;
+        const label = h.who ? `${h.who}: ${h.name}` : h.name;
+        if (!(await confirmDelete(label, 'Дата уйдёт из календаря.'))) return;
+        list.splice(i, 1);
+        meta.calendar = Object.assign({}, baseCal, { holidays: list });
+        if (clockHolEdit === i) { clockHolEdit = null; clockAddOpen = false; }
+        else if (clockHolEdit !== null && clockHolEdit > i) clockHolEdit -= 1;
+        ctx().saveMetadataDebounced?.();
+        updateInjection();
+        return renderAll();
+    }
+    if (!cal || !t) return;
     if (cmd === 'ev-del') {
         const key = decodeURIComponent(arg || '');
         const [kind, who, name, m, d] = key.split('|');

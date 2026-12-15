@@ -613,8 +613,8 @@ export function upcoming(cal, t, people = [], days = 60) {
         return false;
     };
     const add = (m, d, item) => { for (const y of [t.y, t.y + 1]) if (addAt(y, m, d, item)) break; };
-    for (const h of cal.holidays || []) {
-        const item = { name: h.name, kind: h.kind === 'canon' ? 'canon' : 'holiday', about: h.about, who: h.who };
+    for (const [hi, h] of (cal.holidays || []).entries()) {
+        const item = { name: h.name, kind: h.kind === 'canon' ? 'canon' : 'holiday', about: h.about, who: h.who, hi, user: !!h.user };
         if (h.len) item.len = h.len;
         let done = false;
         // многодневный праздник, который уже идёт, — «сегодня»

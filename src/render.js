@@ -2239,12 +2239,37 @@ export function renderClock(clock) {
     </div>`;
     }
     // ближайшие праздники и личные даты: первые четыре видны сразу, остальные — «ещё»
-    const evRow = e => `<li class="kb-clock-ev kb-ev2 kb-clock-${safeCls(e.kind, 'holiday')}${e.inDays === 0 ? ' kb-ev-now' : ''}" title="${esc([e.dateText, e.about].filter(Boolean).join(' — '))}">${evDateBox(e)}<span class="kb-ev-body"><span class="kb-ev-name"><span class="kb-ev-title">${esc(clockEventText(e))}</span></span>${e.about ? `<small>${esc(e.about)}</small>` : ''}</span><em class="kb-ev-in">${esc(clockWhen(e))}</em>${e.key ? `<button type="button" class="kb-mini kb-clock-x kb-ev-del" data-kb-clock="ev-del:${esc(encodeURIComponent(e.key))}" title="Убрать эту дату" aria-label="Убрать">${icon('x')}</button>` : ''}</li>`;
+    const evRow = e => `<li class="kb-clock-ev kb-ev2 kb-clock-${safeCls(e.kind, 'holiday')}${e.inDays === 0 ? ' kb-ev-now' : ''}" title="${esc([e.dateText, e.about].filter(Boolean).join(' — '))}">${evDateBox(e)}<span class="kb-ev-body"><span class="kb-ev-name"><span class="kb-ev-title">${esc(clockEventText(e))}</span></span>${e.about ? `<small>${esc(e.about)}</small>` : ''}</span><em class="kb-ev-in">${esc(clockWhen(e))}</em>${e.user && e.hi != null ? `<span class="kb-ev-acts"><button type="button" class="kb-mini kb-clock-x kb-ev-del" data-kb-clock="ev-edit:${e.hi}" title="Изменить эту дату" aria-label="Изменить">${icon('pen')}</button><button type="button" class="kb-mini kb-clock-x kb-ev-del" data-kb-clock="ev-del-i:${e.hi}" title="Убрать эту дату" aria-label="Убрать">${icon('x')}</button></span>` : (e.key ? `<button type="button" class="kb-mini kb-clock-x kb-ev-del" data-kb-clock="ev-del:${esc(encodeURIComponent(e.key))}" title="Убрать эту дату" aria-label="Убрать">${icon('x')}</button>` : '')}</li>`;
     const evAll = clock.upcoming || [];
     // справа — ближайшие; «ещё» раскрывается под календарём и часами двумя столбиками: правый продолжает список, слева добавляется
     const SHOWN = 3;
     const events = evAll.length ? `<ul class="kb-clock-events">${evAll.slice(0, SHOWN).map(evRow).join('')}</ul>${evAll.length > SHOWN ? `<button type="button" class="kb-clock-evtoggle${clock.evOpen ? ' on' : ''}" data-kb-clock="evmore" aria-expanded="${!!clock.evOpen}">${icon('chevron')}<span>${clock.evOpen ? 'Свернуть' : `Ещё ${evAll.length - SHOWN}`}</span></button>` : ''}` : '<p class="kb-muted kb-clock-noev">В ближайший год ничего не отмечено</p>';
     const evMore = evAll.length > SHOWN && clock.evOpen ? `<ul class="kb-clock-events kb-clock-evrest">${evAll.slice(SHOWN).map(evRow).join('')}</ul>` : '';
+    // свои даты: список виден и без выставленного времени сцены
+    const ed = clock.holEdit || null;
+    const hmSel = ed ? ed.m : (Number(clock.holMonth) || 1);
+    const userDates = clock.userDates || [];
+    const myRow = u => `<li class="kb-clock-ev kb-ev2 kb-clock-canon" title="${esc([u.dateText, u.about].filter(Boolean).join(' — '))}">${evDateBox({ kind: 'canon', dateText: u.dateText })}<span class="kb-ev-body"><span class="kb-ev-name"><span class="kb-ev-title">${esc(clockEventText({ kind: u.who ? 'canon' : 'holiday', who: u.who, name: u.name }))}</span></span><small>${esc([u.about, u.year ? `только ${u.year}` : 'каждый год'].filter(Boolean).join(' · '))}</small></span><span class="kb-ev-acts"><button type="button" class="kb-mini kb-clock-x kb-ev-del" data-kb-clock="ev-edit:${u.idx}" title="Изменить свою дату" aria-label="Изменить">${icon('pen')}</button><button type="button" class="kb-mini kb-clock-x kb-ev-del" data-kb-clock="ev-del-i:${u.idx}" title="Убрать свою дату" aria-label="Убрать">${icon('x')}</button></span></li>`;
+    const myList = userDates.length ? `<ul class="kb-clock-events kb-clock-mydates">${userDates.map(myRow).join('')}</ul>` : '';
+    // даты, которые не попали в «ближайший год» (прошлый год или другой год разовой даты) — всё равно держим под рукой
+    const shownOwn = new Set(evAll.filter(e => e.user && e.hi != null).map(e => e.hi));
+    const myRest = userDates.filter(u => !shownOwn.has(u.idx));
+    const myRestList = myRest.length ? `<div class="kb-clock-sub kb-clock-mysub">Свои даты вне ближайшего года</div><ul class="kb-clock-events kb-clock-mydates">${myRest.map(myRow).join('')}</ul>` : '';
+    const dateForm = clock.addOpen ? `
+        <div class="kb-clock-add">
+          <input type="text" class="kb-input" data-kb-clock-in="hname" maxlength="60" value="${esc(ed ? ed.name : '')}" placeholder="Название — или «Кассиан: годовщина»" aria-label="Название даты">
+          <div class="kb-clock-add-row">
+            <input type="number" class="kb-input kb-clock-add-d" data-kb-clock-in="hd" min="1" max="31" value="${ed ? safeNum(ed.d, '') : ''}" placeholder="число" aria-label="Число">
+            ${(clock.monthNames && clock.monthNames.length) ? `<select class="kb-input" data-kb-clock-in="hm" aria-label="Месяц">${clock.monthNames.map((n, i) => `<option value="${i + 1}"${i + 1 === hmSel ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}
+            <input type="number" class="kb-input kb-clock-add-y" data-kb-clock-in="hyear" min="1" max="9999" value="${ed && ed.year ? safeNum(ed.year, '') : ''}" placeholder="год" title="Пусто — дата повторяется каждый год; с годом — только в этот год" aria-label="Год (необязательно)">
+          </div>
+          <input type="text" class="kb-input kb-clock-add-note" data-kb-clock-in="hnote" maxlength="120" value="${esc(ed ? ed.about : '')}" placeholder="Заметка: что за дата (необязательно)" aria-label="Заметка">
+          <div class="kb-clock-add-row kb-clock-add-actions">
+            <button type="button" class="kb-btn kb-mini-btn" data-kb-clock="hol-add">${icon(ed ? 'tick' : 'plus')}<span>${ed ? 'Сохранить' : 'Добавить'}</span></button>
+            ${ed ? `<button type="button" class="kb-btn kb-mini-btn" data-kb-clock="add-cancel">${icon('back')}<span>Отменить</span></button>` : ''}
+          </div>
+          <div class="kb-muted kb-clock-add-hint">Праздник для всех — просто название. Личная дата героя — «Имя: что за дата». Год — только для разовой даты.</div>
+        </div>` : '';
     const barContent = unset
         ? `
     <span class="kb-clock-ico">${icon('clock')}</span>
@@ -2281,14 +2306,10 @@ export function renderClock(clock) {
             ${!unset && changed ? `<button type="button" class="kb-btn kb-mini-btn kb-clock-reset" data-kb-clock="reset" title="Вернуть как сейчас в истории" aria-label="Как было">${icon('back')}<span>Как было</span></button>` : ''}
           </span>
         </div>
-        ${unset ? '' : `
+        ${cal.type === 'days' ? '' : `
         <div class="kb-clock-sub kb-clock-evhead"><span class="kb-doodle-mark" aria-hidden="true"></span>Праздники и личные даты<button type="button" class="kb-mini kb-clock-addbtn${clock.addOpen ? ' on' : ''}" data-kb-clock="add-open" title="${clock.addOpen ? 'Свернуть' : 'Добавить свою дату'}" aria-expanded="${!!clock.addOpen}">${icon(clock.addOpen ? 'minus' : 'plus')}</button></div>
-        ${clock.addOpen ? `<div class="kb-clock-add">
-          <input type="text" class="kb-input" data-kb-clock-in="hname" maxlength="60" placeholder="Название — или «Кассиан: годовщина»">
-          <div class="kb-clock-add-row"><input type="number" class="kb-input kb-clock-add-d" data-kb-clock-in="hd" min="1" max="31" placeholder="число">${(clock.monthNames && clock.monthNames.length) ? `<select class="kb-input" data-kb-clock-in="hm">${clock.monthNames.map((n, i) => `<option value="${i + 1}"${i + 1 === Number(clock.holMonth) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<button type="button" class="kb-btn kb-mini-btn" data-kb-clock="hol-add">${icon('plus')}<span>Добавить</span></button></div>
-          <div class="kb-muted kb-clock-add-hint">Праздник для всех — просто название. Личная дата героя — «Имя: что за дата».</div>
-        </div>` : ''}
-        ${events}`}
+        ${dateForm}
+        ${unset ? (myList || '<p class="kb-muted kb-clock-noev">Своих дат пока нет — нажми «＋», чтобы добавить.</p>') : events + myRestList}`}
         <button type="button" class="kb-btn kb-mini-btn kb-clock-redo${clock.busy ? ' busy' : ''}" data-kb-clock="detect"${clock.busy ? ' disabled' : ''} title="Заново составить календарь по карточке и лорбуку: месяцы, дни недели и праздники под сеттинг. Дата и время в истории останутся, свои праздники — тоже">${icon(clock.busy ? 'rotate' : 'dice')}<span>${clock.busy ? (unset ? 'Определяю…' : 'Составляю…') : (unset ? 'Определить по истории' : 'Пересобрать календарь')}</span></button>
       </div>
       ${evMore}
