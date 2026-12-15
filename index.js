@@ -6183,7 +6183,7 @@ function syncRosterWho(name, who) {
     saveChatRoster(r);
 }
 
-function async onEditField(spec) {
+async function onEditField(spec) {
     const [field, idxRaw] = String(spec || '').split(':');
     const idx = Number(idxRaw);
     const key = viewKey();
