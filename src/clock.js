@@ -200,6 +200,33 @@ export function monthDays(cal, y, m) {
     return [31, leap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1] || 30;
 }
 
+// Своя дата в календаре из окна правки: собираем запись или объясняем, что не так.
+// Год пустой — дата повторяется каждый год, с годом — только в этот год.
+export function buildUserHoliday(cal, raw = {}) {
+    const r = raw && typeof raw === 'object' ? raw : {};
+    let name = clean(r.name).replace(/\s+/g, ' ').slice(0, 100);
+    let who = clean(r.who).replace(/\s+/g, ' ').slice(0, 40);
+    const month = int(r.m, 0);
+    const day = int(r.d, 0);
+    const yearRaw = clean(r.year).trim();
+    if (!name) return { error: 'Напиши название даты.' };
+    if (yearRaw && !/^\d{1,5}$/.test(yearRaw)) return { error: 'Год — цифры или пусто.' };
+    if (!month || month > monthCount(cal)) return { error: 'Выбери месяц.' };
+    if (!day || day < 1) return { error: 'Укажи число месяца.' };
+    if (day > monthDays(cal, Number(yearRaw) || 2000, month)) return { error: 'В этом месяце нет такого числа.' };
+    // «Виктор: годовщина» в одном поле — тоже поймём
+    if (!who) {
+        const w = name.match(/^([^:]{2,40}):\s*(.+)$/);
+        if (w) { who = w[1].trim(); name = w[2].trim(); }
+    }
+    const h = { m: month, d: day, name, user: true };
+    if (who) Object.assign(h, { kind: 'canon', who });
+    if (yearRaw) Object.assign(h, { from: Number(yearRaw), to: Number(yearRaw) });
+    const about = clean(r.about).replace(/\s+/g, ' ').slice(0, 120);
+    if (about) h.about = about;
+    return { h };
+}
+
 export function monthName(cal, m, gen = false) {
     if (cal && cal.type === 'custom') {
         const x = cal.months[m - 1];

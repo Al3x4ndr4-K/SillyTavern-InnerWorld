@@ -4,7 +4,7 @@ import { buildRosterPrompt, mergeRoster, buildSystemPrompt, buildUserPrompt, sam
 import { logInfo, logWarn, logError, getLogs, getLogStats, clearLogs, formatLogText, redactString, sanitizeData } from '../src/logger.js';
 import { renderSettingsForm, settingsSchema, applySettingChange } from '../src/settings-ui.js';
 import { memeBody, memePost, rumorBody, renderPanel, renderCharacter, renderNpcList, renderClock, renderTabs, renderInfobarHtml, buffNotes, renderShop } from '../src/render.js';
-import { normCalendar, fmtDate, fmtTime, parseCalendarAnswer, sceneTimeFix, parseClockCommand, monthGrid, partOfDay, MONTHS_RU, findSkip, atHour, applySkip, buildCustomCalendar, advance, upcoming } from '../src/clock.js';
+import { normCalendar, fmtDate, fmtTime, parseCalendarAnswer, sceneTimeFix, parseClockCommand, monthGrid, partOfDay, MONTHS_RU, findSkip, atHour, applySkip, buildCustomCalendar, advance, upcoming, buildUserHoliday } from '../src/clock.js';
 import { baseUrl, rejectedParamsFromError, rejectedParamFromError, rejectedParamCacheKey, rememberRejectedParam, clearRejectedParamCache, stripRejectedParams, geminiThinkingConfig, chatRequest } from '../src/api.js';
 import { THEME_IDS, themeFontUrls } from '../src/themes.js';
 
@@ -899,7 +899,7 @@ test('часы: свободный парсинг дат, установка с 
     assert.ok(sys.includes('scene_time — часы сцены ещё не заведены'));
 });
 
-test('свои даты в календаре: upcoming отдаёт индекс и признак user, renderClock даёт добавить и править без времени сцены', () => {
+test('свои даты в календаре: upcoming отдаёт индекс и признак user, renderClock показывает список без формы в календаре', () => {
     const cal = normCalendar({ type: 'greg', source: 'user' });
     cal.holidays = [
         { m: 5, d: 9, name: 'День Победы' },
@@ -914,15 +914,39 @@ test('свои даты в календаре: upcoming отдаёт индек�
     const html = renderClock({
         unset: true, cal, t: null, draft: { y: 2007, m: 6, d: 1, h: 12, mi: 0 },
         draftChanged: true, draftDate: '', draftPart: 'день', grid: null, busy: false, open: true,
-        monthNames: MONTHS_RU, today: [], upcoming: [], holidays: [], holMonth: 6, addOpen: true, holEdit: null,
+        monthNames: MONTHS_RU, today: [], upcoming: [], holidays: [],
         userDates: [{ idx: 1, name: 'Выпускной', who: '', m: 6, d: 12, year: 2007, about: 'школа', dateText: '12 июня 2007' }],
     });
-    assert.ok(html.includes('data-kb-clock="hol-add"'), 'форма добавления');
-    assert.ok(html.includes('data-kb-clock-in="hyear"'), 'поле года');
-    assert.ok(html.includes('data-kb-clock-in="hnote"'), 'поле заметки');
+    assert.ok(html.includes('data-kb-clock="add-open"'), 'кнопка «добавить дату»');
+    assert.ok(!html.includes('data-kb-clock="hol-add"'), 'форма больше не занимает место в календаре');
     assert.ok(html.includes('data-kb-clock="ev-edit:1"'), 'правка своей даты');
     assert.ok(html.includes('data-kb-clock="ev-del-i:1"'), 'удаление своей даты');
     assert.ok(html.includes('каждый год') || html.includes('только 2007'), 'подпись повторяемости');
+});
+
+test('buildUserHoliday: своя дата собирается из окна, год делает её разовой', () => {
+    const cal = normCalendar({ type: 'greg', source: 'user' });
+    const own = buildUserHoliday(cal, { name: 'День урожая', m: 9, d: 21 });
+    assert.deepEqual(own.h, { m: 9, d: 21, name: 'День урожая', user: true });
+    const one = buildUserHoliday(cal, { name: 'Выпускной', m: 6, d: 12, year: '2007', about: 'школа' });
+    assert.equal(one.h.from, 2007);
+    assert.equal(one.h.to, 2007);
+    assert.equal(one.h.about, 'школа');
+    // «Имя: дата» без отдельного поля — личная дата героя
+    const canon = buildUserHoliday(cal, { name: 'Виктор: годовщина', m: 3, d: 14 });
+    assert.equal(canon.h.kind, 'canon');
+    assert.equal(canon.h.who, 'Виктор');
+    assert.equal(canon.h.name, 'годовщина');
+    // понятные ошибки вместо кривой записи
+    assert.ok(buildUserHoliday(cal, { name: '', m: 3, d: 1 }).error);
+    assert.ok(buildUserHoliday(cal, { name: 'X', m: 2, d: 30 }).error);
+    assert.ok(buildUserHoliday(cal, { name: 'X', m: 3, d: 1, year: '20x7' }).error);
+    assert.ok(buildUserHoliday(cal, { name: 'X', m: 13, d: 1 }).error);
+    // свой календарь: месяцы и число дней берём из него
+    const cus = normCalendar({ type: 'custom', months: [{ name: 'Янв', days: 10 }, { name: 'Фев', days: 10 }] });
+    assert.ok(buildUserHoliday(cus, { name: 'X', m: 3, d: 1 }).error, 'третьего месяца нет');
+    assert.ok(buildUserHoliday(cus, { name: 'X', m: 2, d: 11 }).error, 'в феврале только 10 дней');
+    assert.equal(buildUserHoliday(cus, { name: 'X', m: 2, d: 10 }).h.d, 10);
 });
 
 test('имена EN/RU, тёзки, единый язык в промпте и полный переразбор ростера (replace)', () => {

@@ -22,7 +22,7 @@ import { cleanAchievement, addAchievement } from './src/showcase.js';
 import {
     normCalendar, normTime, advance, findStamp, stampToTime, addMinutes, atHour, toMinutes, fmtDate, fmtTime, fmtSpan, partOfDay, seasonOf,
     upcoming, monthGrid, monthMarks, shiftMonth, monthName, monthCount, monthDays, clockInjection, buildCalendarPrompt, parseCalendarAnswer, sceneTimeFix,
-    parseClockCommand, CALENDAR_TYPES, MONTHS_RU, WEEKDAYS_RU, buildCustomCalendar, dayIndex, plainForClock,
+    parseClockCommand, CALENDAR_TYPES, MONTHS_RU, WEEKDAYS_RU, buildCustomCalendar, dayIndex, plainForClock, buildUserHoliday,
 } from './src/clock.js';
 import { playSound, setVolume, setSilentMode } from './src/sound.js';
 import { THEMES, THEME_IDS, validTheme, themeFontUrls, themeParts, icon as iconHtml } from './src/themes.js';
@@ -100,9 +100,7 @@ let clockOpen = false;
 let clockBusy = false;
 let clockSetOpen = false;
 let clockDraft = null;     // выбранные в листке дата и время — применяются только кнопкой «Поставить»
-let clockHolMonth = 0;     // месяц для нового праздника
-let clockAddOpen = false;  // открыта ли форма «своя дата»
-let clockHolEdit = null;   // индекс своей даты, которую сейчас правим
+let clockDayPicked = '';   // день, выбранный кликом: повторный клик по нему открывает окно своей даты
 // ключ даты в списке: чтобы убрать её из «Праздники и личные даты»
 const evKey = e => [e.kind || '', e.who || '', e.name || '', e.m || 0, e.d || 0, e.months ? 'm' : (e.years ? 'y' : '')].join('|');
 let clockCalOpen = false;
@@ -1516,11 +1514,10 @@ function clearChatClock(c) {
     delete meta.clockLocked;
     delete meta.sceneDay;
     clockDraft = null;
+    clockDayPicked = '';
     clockMonth = null;
     clockCalDraft = null;
     clockCalOpen = false;
-    clockAddOpen = false;
-    clockHolEdit = null;
     clockEvOpen = false;
 }
 
@@ -1545,20 +1542,91 @@ function userDatesOf(cal) {
         });
 }
 
-// Поля формы для правки своей даты; null — форма добавляет новую.
-function holEditOf(cal) {
-    if (clockHolEdit === null) return null;
-    const h = cal && Array.isArray(cal.holidays) ? cal.holidays[clockHolEdit] : null;
-    if (!h || !h.user) return null;
-    const one = !h.rule && h.from && h.to && h.from === h.to;
-    return {
-        idx: clockHolEdit,
-        name: h.who ? `${h.who}: ${h.name}` : h.name,
-        d: h.d,
-        m: h.m,
-        year: one ? h.from : '',
-        about: h.about || '',
-    };
+// Поля формы для окна «своя дата»: число и месяц уже стоят по выбранному дню.
+// Окно отдельное, чтобы форма не занимала место в календаре.
+async function holidayDialog({ idx = null, y = null, m = null, d = null } = {}) {
+    if (!hasChat()) return;
+    const now = clockNow();
+    const meta = chatMeta();
+    const cal = (now && now.cal) || normCalendar({ type: 'greg', source: 'user' });
+    const months = cal.type === 'custom' && Array.isArray(cal.months) ? cal.months.map(x => x.name) : MONTHS_RU;
+    const total = months.length || 12;
+    const list = Array.isArray(cal.holidays) ? cal.holidays : [];
+    const src = idx !== null && list[idx] && list[idx].user ? list[idx] : null;
+    const base = normTime(cal, clockDraft || (now && now.t) || defaultDraftTime(cal));
+    const fitM = v => Math.min(Math.max(Number(v) || base.m || 1, 1), total);
+    const fitD = (mo, day, year) => Math.min(Math.max(Number(day) || 1, 1), monthDays(cal, Number(year) || base.y, mo));
+    const oneYear = h => (h && !h.rule && h.from && h.to && h.from === h.to ? String(h.from) : '');
+    let pre = src
+        ? {
+            name: src.name || '',
+            who: src.who || '',
+            m: fitM(src.m),
+            d: fitD(fitM(src.m), src.d, src.from || base.y),
+            year: oneYear(src),
+            about: src.about || '',
+        }
+        : {
+            name: '',
+            who: '',
+            m: fitM(m),
+            d: fitD(fitM(m), d || base.d, y || base.y),
+            year: '',
+            about: '',
+        };
+    for (;;) {
+        const monthOpts = months.map((n, i) => `<option value="${i + 1}"${i + 1 === Number(pre.m) ? ' selected' : ''}>${esc(n)}</option>`).join('');
+        const html = `
+<label class="kb-modal-field"><span class="kb-muted">Название</span><input type="text" class="kb-modal-input" data-kb-dlg="name" value="${esc(pre.name)}" maxlength="60" placeholder="День урожая" autocomplete="off"></label>
+<label class="kb-modal-field"><span class="kb-muted">Чья дата — герой (необязательно)</span><input type="text" class="kb-modal-input" data-kb-dlg="who" value="${esc(pre.who)}" maxlength="40" placeholder="пусто — праздник для всех" autocomplete="off"></label>
+<div class="kb-hol-row">
+  <label class="kb-modal-field"><span class="kb-muted">Месяц</span><select class="kb-modal-input kb-modal-select" data-kb-dlg="month">${monthOpts}</select></label>
+  <label class="kb-modal-field"><span class="kb-muted">Число</span><input type="number" class="kb-modal-input" data-kb-dlg="day" value="${esc(String(pre.d || ''))}" min="1" max="31"></label>
+  <label class="kb-modal-field"><span class="kb-muted">Год</span><input type="number" class="kb-modal-input" data-kb-dlg="year" value="${esc(pre.year)}" min="1" max="9999" placeholder="каждый год" title="Пусто — дата повторяется каждый год; с годом — только в этот год"></label>
+</div>
+<label class="kb-modal-field"><span class="kb-muted">Заметка (необязательно)</span><input type="text" class="kb-modal-input" data-kb-dlg="about" value="${esc(pre.about)}" maxlength="120" placeholder="что это за дата" autocomplete="off"></label>
+<p class="kb-modal-text kb-muted kb-hol-hint">Год можно оставить пустым — тогда дата повторяется каждый год. С годом она будет только в этот год.</p>`;
+        const got = await kbDialog({
+            title: src ? 'Поправить свою дату' : 'Своя дата в календаре',
+            html, withExtra: true,
+            buttons: src
+                ? [{ text: 'Сохранить', value: 'ok', kind: 'main' }, { text: 'Удалить', value: 'del', kind: 'danger' }, { text: 'Отмена', value: null }]
+                : [{ text: 'Добавить', value: 'ok', kind: 'main' }, { text: 'Отмена', value: null }],
+            onReady: wrap => setTimeout(() => {
+                const f = wrap.querySelector('[data-kb-dlg="name"]');
+                if (f) { f.focus(); f.select && f.select(); }
+            }, 40),
+        });
+        if (!got) return;
+        if (got.value === 'del') {
+            const next = list.slice();
+            next.splice(idx, 1);
+            meta.calendar = Object.assign({}, cal, { holidays: next });
+            ctx().saveMetadataDebounced?.();
+            updateInjection();
+            notice('Дата убрана из календаря');
+            return renderAll();
+        }
+        const ex = got.extra || {};
+        pre = {
+            name: String(ex.name || ''),
+            who: String(ex.who || ''),
+            m: Number(ex.month) || pre.m,
+            d: String(ex.day || ''),
+            year: String(ex.year || '').trim(),
+            about: String(ex.about || ''),
+        };
+        const built = buildUserHoliday(cal, { name: pre.name, who: pre.who, m: pre.m, d: pre.d, year: pre.year, about: pre.about });
+        if (built.error) { notice(built.error); continue; }
+        const next = list.slice();
+        if (src) next[idx] = built.h;
+        else next.push(built.h);
+        meta.calendar = Object.assign({}, cal, { holidays: next });
+        ctx().saveMetadataDebounced?.();
+        updateInjection();
+        notice(src ? 'Дата обновлена' : 'Дата добавлена в календарь');
+        return renderAll();
+    }
 }
 
 // Модель часов для дневника: что показать в полоске и в листке.
@@ -1590,9 +1658,6 @@ function clockView() {
             typeName: CALENDAR_TYPES[cal.type] || '',
             calName: cal.name || '',
             monthNames: cal.type === 'custom' ? cal.months.map(x => x.name) : MONTHS_RU,
-            holMonth: clockHolMonth || draft.m || 1,
-            addOpen: clockAddOpen,
-            holEdit: holEditOf(cal),
             userDates: userDatesOf(cal),
             today: [],
             upcoming: [],
@@ -1639,9 +1704,6 @@ function clockView() {
         country: cal.country || '',
         why: cal.why || '',
         monthNames: cal.type === 'custom' ? cal.months.map(x => x.name) : MONTHS_RU,
-        holMonth: clockHolMonth || draft.m || 1,
-        addOpen: clockAddOpen,
-        holEdit: holEditOf(cal),
         userDates: userDatesOf(cal),
         monthsText: cal.type === 'custom' ? cal.months.map(x => `${x.name} (${x.days})`).join(', ') : '',
         weekdaysText: cal.type === 'custom' && cal.weekdays ? cal.weekdays.join(', ') : '',
@@ -1718,31 +1780,39 @@ async function onClockAction(spec) {
     if (cmd === 'month') {
         const next = shiftMonth(workCal, view.y, view.m, Number(arg) || 0);
         clockMonth = next;
+        clockDayPicked = '';
         clockDraft = Object.assign({}, draft, { y: next.y, m: next.m, d: Math.min(draft.d || 1, monthDays(workCal, next.y, next.m)) });
         return renderAll();
     }
     if (cmd === 'year') {
         const y = view.y + (Number(arg) || 0);
         clockMonth = { y, m: view.m };
+        clockDayPicked = '';
         clockDraft = Object.assign({}, draft, { y, m: view.m, d: Math.min(draft.d || 1, monthDays(workCal, y, view.m)) });
         return renderAll();
     }
     if (cmd === 'vmonth') {
         const m = Number(arg) || 1;
         clockMonth = { y: view.y, m };
+        clockDayPicked = '';
         clockDraft = Object.assign({}, draft, { y: view.y, m, d: Math.min(draft.d || 1, monthDays(workCal, view.y, m)) });
         return renderAll();
     }
     if (cmd === 'day') {
-        // выбор дня только отмечает его — время меняется кнопкой «Поставить»
+        // выбор дня только отмечает его — время меняется кнопкой «Поставить»;
+        // повторный клик по тому же дню открывает окно своей даты
         const d = Math.min(Number(arg) || 1, monthDays(workCal, view.y, view.m));
+        const key = `${view.y}:${view.m}:${d}`;
+        const again = clockDayPicked === key;
+        clockDayPicked = again ? '' : key;
         clockDraft = Object.assign({}, draft, { y: view.y, m: view.m, d });
+        if (again) return holidayDialog({ y: view.y, m: view.m, d });
         return renderAll();
     }
     if (cmd === 'dday') { clockDraft = Object.assign({}, draft, { d: Math.max(1, draft.d + (Number(arg) || 0)) }); return renderAll(); }
     if (cmd === 'h') { clockDraft = Object.assign({}, draft, { h: Number(arg) || 0 }); return renderAll(); }
     if (cmd === 'mi') { clockDraft = Object.assign({}, draft, { mi: Number(arg) || 0 }); return renderAll(); }
-    if (cmd === 'reset') { clockDraft = null; clockMonth = null; return renderAll(); }
+    if (cmd === 'reset') { clockDraft = null; clockMonth = null; clockDayPicked = ''; return renderAll(); }
     if (cmd === 'set') {
         const v = clockInputs();
         const patched = Object.assign({}, draft);
@@ -1759,6 +1829,7 @@ async function onClockAction(spec) {
         const nt = normTime(workCal, patched);
         clockDraft = null;
         clockMonth = null;
+        clockDayPicked = '';
         return setClockManual(nt);
     }
     if (cmd === 'cal-open') {
@@ -1834,55 +1905,8 @@ async function onClockAction(spec) {
     }
     // ручные даты работают и без выставленного времени сцены: календарь уже есть
     const baseCal = cal || workCal;
-    if (cmd === 'add-open') {
-        clockAddOpen = !clockAddOpen;
-        if (!clockAddOpen) clockHolEdit = null;
-        return renderAll();
-    }
-    if (cmd === 'add-cancel') {
-        clockAddOpen = false;
-        clockHolEdit = null;
-        return renderAll();
-    }
-    if (cmd === 'ev-edit') {
-        const i = Number(arg);
-        if (baseCal.holidays && baseCal.holidays[i] && baseCal.holidays[i].user) {
-            clockHolEdit = i;
-            clockAddOpen = true;
-            const h = baseCal.holidays[i];
-            clockHolMonth = h.m;
-        }
-        return renderAll();
-    }
-    if (cmd === 'hol-add') {
-        const v = clockInputs();
-        let name = String(v('hname') || '').replace(/\s+/g, ' ').trim();
-        const d = Number(v('hd'));
-        const m = Number(v('hm')) || clockHolMonth || draft.m || 1;
-        const yearRaw = String(v('hyear') || '').trim();
-        const year = /^\d{1,5}$/.test(yearRaw) ? Number(yearRaw) : null;
-        const about = String(v('hnote') || '').replace(/\s+/g, ' ').trim();
-        if (!name) return notice('Напиши название даты.');
-        if (!Number.isFinite(d) || d < 1) return notice('Укажи число месяца.');
-        if (d > monthDays(baseCal, year || 2000, m)) return notice('В этом месяце нет такого числа.');
-        const h = { m, d, name, user: true };
-        // год заполнен — дата разовая; пусто — повторяется каждый год
-        if (year) Object.assign(h, { from: year, to: year });
-        if (about) h.about = about;
-        // «Виктор: годовщина» — личная дата персонажа
-        const who = name.match(/^([^:]{2,40}):\s*(.+)$/);
-        if (who) Object.assign(h, { kind: 'canon', who: who[1].trim(), name: who[2].trim() });
-        const list = (baseCal.holidays || []).slice();
-        if (clockHolEdit !== null && list[clockHolEdit] && list[clockHolEdit].user) list[clockHolEdit] = h;
-        else list.push(h);
-        meta.calendar = Object.assign({}, baseCal, { holidays: list });
-        clockHolMonth = m;
-        clockAddOpen = false;
-        clockHolEdit = null;
-        ctx().saveMetadataDebounced?.();
-        updateInjection();
-        return renderAll();
-    }
+    if (cmd === 'add-open') { clockDayPicked = ''; return holidayDialog({ y: view.y, m: view.m, d: draft.d }); }
+    if (cmd === 'ev-edit') return holidayDialog({ idx: Number(arg) });
     if (cmd === 'ev-del-i') {
         const i = Number(arg);
         const list = (baseCal.holidays || []).slice();
@@ -1892,8 +1916,6 @@ async function onClockAction(spec) {
         if (!(await confirmDelete(label, 'Дата уйдёт из календаря.'))) return;
         list.splice(i, 1);
         meta.calendar = Object.assign({}, baseCal, { holidays: list });
-        if (clockHolEdit === i) { clockHolEdit = null; clockAddOpen = false; }
-        else if (clockHolEdit !== null && clockHolEdit > i) clockHolEdit -= 1;
         ctx().saveMetadataDebounced?.();
         updateInjection();
         return renderAll();
