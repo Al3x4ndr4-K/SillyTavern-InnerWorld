@@ -167,6 +167,8 @@ export function normCalendar(raw) {
             if (h.about) x.about = clean(h.about).slice(0, 160);
             const k = h.kind || kind;
             if (k === 'canon') { x.kind = 'canon'; if (h.who) x.who = clean(h.who).slice(0, 60); }
+            // свои даты, добавленные или поправленные руками, переживают пересборку календаря
+            if (h.user) x.user = true;
             return x;
         };
         const hol = (Array.isArray(r.holidays) ? r.holidays : []).map(h => one(h, 'holiday')).filter(Boolean).slice(0, 30);
@@ -202,7 +204,10 @@ export function monthDays(cal, y, m) {
 
 // Своя дата в календаре из окна правки: собираем запись или объясняем, что не так.
 // Год пустой — дата повторяется каждый год, с годом — только в этот год.
-export function buildUserHoliday(cal, raw = {}) {
+// prev — запись из календаря, которую правят (праздник модели или уже своя дата):
+// тогда правка становится «своей» и не теряется при пересборке календаря,
+// а годы праздника и плавающая дата (Пасха, n-й день недели) сохраняются, если их не трогали.
+export function buildUserHoliday(cal, raw = {}, prev = null) {
     const r = raw && typeof raw === 'object' ? raw : {};
     let name = clean(r.name).replace(/\s+/g, ' ').slice(0, 100);
     let who = clean(r.who).replace(/\s+/g, ' ').slice(0, 40);
@@ -211,18 +216,33 @@ export function buildUserHoliday(cal, raw = {}) {
     const yearRaw = clean(r.year).trim();
     if (!name) return { error: 'Напиши название даты.' };
     if (yearRaw && !/^\d{1,5}$/.test(yearRaw)) return { error: 'Год — цифры или пусто.' };
-    if (!month || month > monthCount(cal)) return { error: 'Выбери месяц.' };
-    if (!day || day < 1) return { error: 'Укажи число месяца.' };
-    if (day > monthDays(cal, Number(yearRaw) || 2000, month)) return { error: 'В этом месяце нет такого числа.' };
     // «Виктор: годовщина» в одном поле — тоже поймём
     if (!who) {
         const w = name.match(/^([^:]{2,40}):\s*(.+)$/);
         if (w) { who = w[1].trim(); name = w[2].trim(); }
     }
+    const about = clean(r.about).replace(/\s+/g, ' ').slice(0, 120);
+    // плавающую дату не превращаем в фиксированное число, если её не трогали
+    if (prev && prev.rule && r.keepRule && !yearRaw) {
+        const h = Object.assign({}, prev, { name, user: true });
+        if (who) { h.kind = 'canon'; h.who = who; }
+        else { if (h.kind === 'canon') delete h.kind; delete h.who; }
+        delete h.about;
+        if (about) h.about = about;
+        return { h };
+    }
+    if (!month || month > monthCount(cal)) return { error: 'Выбери месяц.' };
+    if (!day || day < 1) return { error: 'Укажи число месяца.' };
+    if (day > monthDays(cal, Number(yearRaw) || 2000, month)) return { error: 'В этом месяце нет такого числа.' };
     const h = { m: month, d: day, name, user: true };
     if (who) Object.assign(h, { kind: 'canon', who });
     if (yearRaw) Object.assign(h, { from: Number(yearRaw), to: Number(yearRaw) });
-    const about = clean(r.about).replace(/\s+/g, ' ').slice(0, 120);
+    else if (prev && (prev.from || prev.to) && !(prev.from && prev.to && prev.from === prev.to)) {
+        // у праздника из календаря были годы («с 1991», «до 1992», «1992–2001») — без года в окне их сохраняем
+        if (prev.from) h.from = prev.from;
+        if (prev.to) h.to = prev.to;
+    }
+    if (prev && prev.len >= 2) h.len = Math.min(40, prev.len);
     if (about) h.about = about;
     return { h };
 }

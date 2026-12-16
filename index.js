@@ -22,7 +22,7 @@ import { cleanAchievement, addAchievement } from './src/showcase.js';
 import {
     normCalendar, normTime, advance, findStamp, stampToTime, addMinutes, atHour, toMinutes, fmtDate, fmtTime, fmtSpan, partOfDay, seasonOf,
     upcoming, monthGrid, monthMarks, shiftMonth, monthName, monthCount, monthDays, clockInjection, buildCalendarPrompt, parseCalendarAnswer, sceneTimeFix,
-    parseClockCommand, CALENDAR_TYPES, MONTHS_RU, WEEKDAYS_RU, buildCustomCalendar, dayIndex, plainForClock, buildUserHoliday,
+    parseClockCommand, CALENDAR_TYPES, MONTHS_RU, WEEKDAYS_RU, buildCustomCalendar, dayIndex, plainForClock, buildUserHoliday, holidayDate,
 } from './src/clock.js';
 import { playSound, setVolume, setSilentMode } from './src/sound.js';
 import { THEMES, THEME_IDS, validTheme, themeFontUrls, themeParts, icon as iconHtml } from './src/themes.js';
@@ -1544,6 +1544,8 @@ function userDatesOf(cal) {
 
 // Поля формы для окна «своя дата»: число и месяц уже стоят по выбранному дню.
 // Окно отдельное, чтобы форма не занимала место в календаре.
+// Править можно и дату, которую придумала модель: после правки она становится «своей»
+// и не теряется при пересборке календаря.
 async function holidayDialog({ idx = null, y = null, m = null, d = null } = {}) {
     if (!hasChat()) return;
     const now = clockNow();
@@ -1552,19 +1554,34 @@ async function holidayDialog({ idx = null, y = null, m = null, d = null } = {}) 
     const months = cal.type === 'custom' && Array.isArray(cal.months) ? cal.months.map(x => x.name) : MONTHS_RU;
     const total = months.length || 12;
     const list = Array.isArray(cal.holidays) ? cal.holidays : [];
-    const src = idx !== null && list[idx] && list[idx].user ? list[idx] : null;
+    const editing = idx !== null && idx !== undefined;
+    const src = editing ? list[Number(idx)] || null : null;
+    if (editing && !src) return;
     const base = normTime(cal, clockDraft || (now && now.t) || defaultDraftTime(cal));
     const fitM = v => Math.min(Math.max(Number(v) || base.m || 1, 1), total);
     const fitD = (mo, day, year) => Math.min(Math.max(Number(day) || 1, 1), monthDays(cal, Number(year) || base.y, mo));
     const oneYear = h => (h && !h.rule && h.from && h.to && h.from === h.to ? String(h.from) : '');
+    // плавающая дата (Пасха, n-й день недели): в окне показываем её число в этот год
+    let ruleYear = base.y;
+    if (src && src.rule) {
+        if (src.from && ruleYear < src.from) ruleYear = src.from;
+        if (src.to && ruleYear > src.to) ruleYear = src.to;
+    }
+    const ruleAt = src && src.rule ? holidayDate(cal, src, ruleYear) : null;
+    const srcM = ruleAt ? ruleAt.m : (src && src.m) || base.m;
+    const srcD = ruleAt ? ruleAt.d : (src && src.d) || base.d;
+    const yearRule = src && (src.from || src.to) && !(src.from && src.to && src.from === src.to)
+        ? [src.from ? `с ${src.from}` : '', src.to ? `по ${src.to}` : ''].filter(Boolean).join(' ')
+        : '';
     let pre = src
         ? {
             name: src.name || '',
             who: src.who || '',
-            m: fitM(src.m),
-            d: fitD(fitM(src.m), src.d, src.from || base.y),
+            m: fitM(srcM),
+            d: fitD(fitM(srcM), srcD, ruleYear),
             year: oneYear(src),
             about: src.about || '',
+            keepRule: !!src.rule,
         }
         : {
             name: '',
@@ -1573,9 +1590,16 @@ async function holidayDialog({ idx = null, y = null, m = null, d = null } = {}) 
             d: fitD(fitM(m), d || base.d, y || base.y),
             year: '',
             about: '',
+            keepRule: false,
         };
     for (;;) {
         const monthOpts = months.map((n, i) => `<option value="${i + 1}"${i + 1 === Number(pre.m) ? ' selected' : ''}>${esc(n)}</option>`).join('');
+        const ruleBox = src && src.rule
+            ? `<label class="kb-modal-check"><input type="checkbox" data-kb-dlg="keepRule"${pre.keepRule ? ' checked' : ''}><span>Оставить плавающей датой — каждый год число пересчитывается само</span></label>`
+            : '';
+        const rangeHint = yearRule
+            ? `<p class="kb-modal-text kb-muted kb-hol-hint">Годы этой даты из календаря сохранятся: ${esc(yearRule)}. Заполни «Год», если хочешь оставить её только на один год.</p>`
+            : '';
         const html = `
 <label class="kb-modal-field"><span class="kb-muted">Название</span><input type="text" class="kb-modal-input" data-kb-dlg="name" value="${esc(pre.name)}" maxlength="60" placeholder="День урожая" autocomplete="off"></label>
 <label class="kb-modal-field"><span class="kb-muted">Чья дата — герой (необязательно)</span><input type="text" class="kb-modal-input" data-kb-dlg="who" value="${esc(pre.who)}" maxlength="40" placeholder="пусто — праздник для всех" autocomplete="off"></label>
@@ -1585,23 +1609,39 @@ async function holidayDialog({ idx = null, y = null, m = null, d = null } = {}) 
   <label class="kb-modal-field"><span class="kb-muted">Год</span><input type="number" class="kb-modal-input" data-kb-dlg="year" value="${esc(pre.year)}" min="1" max="9999" placeholder="каждый год" title="Пусто — дата повторяется каждый год; с годом — только в этот год"></label>
 </div>
 <label class="kb-modal-field"><span class="kb-muted">Заметка (необязательно)</span><input type="text" class="kb-modal-input" data-kb-dlg="about" value="${esc(pre.about)}" maxlength="120" placeholder="что это за дата" autocomplete="off"></label>
-<p class="kb-modal-text kb-muted kb-hol-hint">Год можно оставить пустым — тогда дата повторяется каждый год. С годом она будет только в этот год.</p>`;
+${ruleBox}
+<p class="kb-modal-text kb-muted kb-hol-hint">Год можно оставить пустым — тогда дата повторяется каждый год. С годом она будет только в этот год.</p>
+${rangeHint}`;
         const got = await kbDialog({
-            title: src ? 'Поправить свою дату' : 'Своя дата в календаре',
+            title: src ? 'Поправить дату' : 'Своя дата в календаре',
             html, withExtra: true,
             buttons: src
                 ? [{ text: 'Сохранить', value: 'ok', kind: 'main' }, { text: 'Удалить', value: 'del', kind: 'danger' }, { text: 'Отмена', value: null }]
                 : [{ text: 'Добавить', value: 'ok', kind: 'main' }, { text: 'Отмена', value: null }],
-            onReady: wrap => setTimeout(() => {
+            onReady: wrap => {
                 const f = wrap.querySelector('[data-kb-dlg="name"]');
-                if (f) { f.focus(); f.select && f.select(); }
-            }, 40),
+                if (f) setTimeout(() => { f.focus(); f.select && f.select(); }, 40);
+                // пока дата плавающая, месяц и число считаются по правилу — руками их не меняем
+                if (src && src.rule) {
+                    const box = wrap.querySelector('[data-kb-dlg="keepRule"]');
+                    const mo = wrap.querySelector('[data-kb-dlg="month"]');
+                    const dy = wrap.querySelector('[data-kb-dlg="day"]');
+                    const sync = () => {
+                        const on = !!(box && box.checked);
+                        if (mo) mo.disabled = on;
+                        if (dy) dy.disabled = on;
+                    };
+                    if (box) box.addEventListener('change', sync);
+                    sync();
+                }
+            },
         });
         if (!got) return;
+        const fresh = chatMeta().calendar || cal;
         if (got.value === 'del') {
-            const next = list.slice();
-            next.splice(idx, 1);
-            meta.calendar = Object.assign({}, cal, { holidays: next });
+            const next = (Array.isArray(fresh.holidays) ? fresh.holidays : list).slice();
+            next.splice(Number(idx), 1);
+            meta.calendar = Object.assign({}, fresh, { holidays: next });
             ctx().saveMetadataDebounced?.();
             updateInjection();
             notice('Дата убрана из календаря');
@@ -1615,13 +1655,14 @@ async function holidayDialog({ idx = null, y = null, m = null, d = null } = {}) 
             d: String(ex.day || ''),
             year: String(ex.year || '').trim(),
             about: String(ex.about || ''),
+            keepRule: ex.keepRule === '1' || ex.keepRule === true,
         };
-        const built = buildUserHoliday(cal, { name: pre.name, who: pre.who, m: pre.m, d: pre.d, year: pre.year, about: pre.about });
+        const built = buildUserHoliday(cal, { name: pre.name, who: pre.who, m: pre.m, d: pre.d, year: pre.year, about: pre.about, keepRule: pre.keepRule }, src);
         if (built.error) { notice(built.error); continue; }
-        const next = list.slice();
-        if (src) next[idx] = built.h;
+        const next = (Array.isArray(fresh.holidays) ? fresh.holidays : list).slice();
+        if (src) next[Number(idx)] = built.h;
         else next.push(built.h);
-        meta.calendar = Object.assign({}, cal, { holidays: next });
+        meta.calendar = Object.assign({}, fresh, { holidays: next });
         ctx().saveMetadataDebounced?.();
         updateInjection();
         notice(src ? 'Дата обновлена' : 'Дата добавлена в календарь');
@@ -1911,7 +1952,7 @@ async function onClockAction(spec) {
         const i = Number(arg);
         const list = (baseCal.holidays || []).slice();
         const h = list[i];
-        if (!h || !h.user) return;
+        if (!h) return;
         const label = h.who ? `${h.who}: ${h.name}` : h.name;
         if (!(await confirmDelete(label, 'Дата уйдёт из календаря.'))) return;
         list.splice(i, 1);
@@ -5005,7 +5046,7 @@ function kbDialog({ title = '', text = '', html = '', input = null, withExtra = 
             const b = buttons[i];
             if (!b) return done(null);
             const extra = {};
-            for (const x of wrap.querySelectorAll('[data-kb-dlg]')) extra[x.dataset.kbDlg] = x.value;
+            for (const x of wrap.querySelectorAll('[data-kb-dlg]')) extra[x.dataset.kbDlg] = x.type === 'checkbox' ? (x.checked ? '1' : '') : x.value;
             done((input || withExtra) ? (b.value === null || b.value === undefined ? null : { value: b.value, input: field ? field.value : '', extra }) : b.value);
         };
         const onKey = ev => {

@@ -922,6 +922,20 @@ test('свои даты в календаре: upcoming отдаёт индек�
     assert.ok(html.includes('data-kb-clock="ev-edit:1"'), 'правка своей даты');
     assert.ok(html.includes('data-kb-clock="ev-del-i:1"'), 'удаление своей даты');
     assert.ok(html.includes('каждый год') || html.includes('только 2007'), 'подпись повторяемости');
+
+    // дата от модели (не user) тоже правится: карандаш и удаление по индексу, а не только крестик-скрытие
+    const modelEvHtml = renderClock({
+        unset: false, cal, t, draft: t, draftChanged: false,
+        draftDate: fmtDate(cal, t), draftPart: 'день', time: '12:00', part: 'день', date: fmtDate(cal, t),
+        grid: null, busy: false, open: true, monthNames: MONTHS_RU, today: [], holidays: [],
+        upcoming: [
+            { m: 5, d: 9, y: 2007, inDays: 0, name: 'День Победы', kind: 'holiday', hi: 0, user: false, key: 'holiday||День Победы|5|9|', dateText: '9 мая', inDaysText: '0 дней' },
+            { m: 5, d: 10, y: 2007, inDays: 1, name: 'Виктор', kind: 'birthday', key: 'birthday||Виктор|5|10|', dateText: '10 мая', inDaysText: '1 день' },
+        ],
+    });
+    assert.ok(modelEvHtml.includes('data-kb-clock="ev-edit:0"'), 'правка даты модели');
+    assert.ok(modelEvHtml.includes('data-kb-clock="ev-del-i:0"'), 'удаление даты модели');
+    assert.ok(!modelEvHtml.includes('data-kb-clock="ev-edit:1"'), 'день рождения не правится как праздник');
 });
 
 test('buildUserHoliday: своя дата собирается из окна, год делает её разовой', () => {
@@ -947,6 +961,52 @@ test('buildUserHoliday: своя дата собирается из окна, г
     assert.ok(buildUserHoliday(cus, { name: 'X', m: 3, d: 1 }).error, 'третьего месяца нет');
     assert.ok(buildUserHoliday(cus, { name: 'X', m: 2, d: 11 }).error, 'в феврале только 10 дней');
     assert.equal(buildUserHoliday(cus, { name: 'X', m: 2, d: 10 }).h.d, 10);
+
+    // ручные правки помечаются user и переживают normCalendar / пересборку календаря
+    const kept = normCalendar({ type: 'greg', source: 'user', holidays: [{ m: 9, d: 1, name: 'День знаний', user: true }, { m: 1, d: 1, name: 'Новый год' }] });
+    assert.equal(kept.holidays[0].user, true);
+    assert.equal(kept.holidays[1].user, undefined);
+
+    // правка праздника модели: становится своим, сохраняет «с какого года» и длину
+    const fromPrev = { m: 1, d: 7, name: 'Рождество Христово', from: 1991 };
+    const fromEdit = buildUserHoliday(cal, { name: 'Рождество', m: 1, d: 7 }, fromPrev);
+    assert.equal(fromEdit.h.user, true);
+    assert.equal(fromEdit.h.from, 1991);
+    assert.equal(fromEdit.h.to, undefined);
+    assert.equal(fromEdit.h.name, 'Рождество');
+    // разовая дата модели (from === to) без года в окне снова становится ежегодной
+    const onceEdit = buildUserHoliday(cal, { name: 'Выпускной', m: 6, d: 12, year: '' }, { m: 6, d: 12, name: 'Выпускной', from: 2007, to: 2007 });
+    assert.equal(onceEdit.h.from, undefined);
+    assert.equal(onceEdit.h.to, undefined);
+    assert.equal(onceEdit.h.user, true);
+    // многодневный праздник модели сохраняет длину
+    const lenEdit = buildUserHoliday(cal, { name: 'Январские каникулы', m: 1, d: 1 }, { m: 1, d: 1, len: 8, name: 'Каникулы' });
+    assert.equal(lenEdit.h.len, 8);
+    // личная дата модели: кто был — тот и остался; убрали имя — стала общим праздником
+    const canonPrev = { m: 3, d: 14, name: 'годовщина', kind: 'canon', who: 'Виктор' };
+    const canonEdit = buildUserHoliday(cal, { name: 'годовщина', who: 'Виктор', m: 3, d: 15 }, canonPrev);
+    assert.equal(canonEdit.h.kind, 'canon');
+    assert.equal(canonEdit.h.who, 'Виктор');
+    assert.equal(canonEdit.h.d, 15);
+    const canonOff = buildUserHoliday(cal, { name: 'годовщина', who: '', m: 3, d: 15 }, canonPrev);
+    assert.equal(canonOff.h.kind, undefined);
+    assert.equal(canonOff.h.who, undefined);
+    // плавающая дата (Пасха): с галочкой правило остаётся, без неё — обычное число
+    const easterPrev = { rule: 'easter_o', offset: 0, name: 'Пасха' };
+    const keptRule = buildUserHoliday(cal, { name: 'Пасха светлая', m: 4, d: 8, keepRule: '1' }, easterPrev);
+    assert.equal(keptRule.h.rule, 'easter_o');
+    assert.equal(keptRule.h.user, true);
+    assert.equal(keptRule.h.name, 'Пасха светлая');
+    assert.equal(keptRule.h.m, undefined);
+    const fixedRule = buildUserHoliday(cal, { name: 'Пасха', m: 4, d: 8, keepRule: '' }, easterPrev);
+    assert.equal(fixedRule.h.rule, undefined);
+    assert.equal(fixedRule.h.m, 4);
+    assert.equal(fixedRule.h.d, 8);
+    // год у плавающей даты превращает её в разовую обычную дату
+    const onceRule = buildUserHoliday(cal, { name: 'Пасха', m: 4, d: 8, year: '2026', keepRule: '1' }, easterPrev);
+    assert.equal(onceRule.h.rule, undefined);
+    assert.equal(onceRule.h.from, 2026);
+    assert.equal(onceRule.h.to, 2026);
 });
 
 test('имена EN/RU, тёзки, единый язык в промпте и полный переразбор ростера (replace)', () => {
